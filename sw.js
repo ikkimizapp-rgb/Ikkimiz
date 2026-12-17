@@ -1,5 +1,5 @@
 // Ikkimiz — internetsiz ishlash. Yangi versiya chiqqanda VERSION ni o'zgartiring.
-const VERSION = "ikkimiz-v6";
+const VERSION = "ikkimiz-v7";
 const FILES = [
   "./", "index.html", "privacy.html", "manifest.webmanifest",
   "css/app.css", "css/fonts.css",

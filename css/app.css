@@ -15,7 +15,7 @@ main{max-width:520px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) 16
 .top{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px}
 .gear[aria-expanded=true],#mus.on{color:var(--gold)}
 #mus.on{box-shadow:inset 0 0 0 2px rgba(242,196,109,.5)}
-.gamebtn{display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(0,0,0,.3);border-radius:16px;min-height:52px;font-weight:800;font-size:16px;padding:0 14px 0 18px}
+.gamebtn{display:flex;align-items:center;justify-content:flex-start;gap:8px;background:rgba(0,0,0,.3);border-radius:16px;min-height:52px;font-weight:800;font-size:16px;padding:0 14px 0 10px}
 .gamebtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gamebtn svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--gold);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
 .gamebtn[aria-expanded=true] svg{transform:rotate(180deg)}
@@ -148,3 +148,28 @@ input[type=range]{padding:0;min-height:36px;accent-color:var(--rose);background:
 .gbar i{display:block;height:100%;background:var(--gold);transition:width 1s linear}
 .gfree{font-size:13px;color:var(--mut);font-weight:700}
 @media(prefers-reduced-motion:reduce){.zone{animation:none}}
+/* Bosh ekran */
+.home{position:fixed;inset:0;z-index:4;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:radial-gradient(120% 70% at 50% 0%,#5c1328 0%,var(--bg) 55%,var(--deep) 100%) fixed}
+.hin{max-width:520px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) 16px calc(env(safe-area-inset-bottom) + 24px);display:grid;gap:12px}
+.htop{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:8px}
+.hlogo{width:44px;height:44px;border-radius:12px}
+.hbrand{margin:0;font:600 28px/1 "Playfair Display",serif}
+.htop .gear{min-height:52px}
+.cont{display:flex;align-items:center;gap:14px;text-align:start;padding:12px 16px;min-height:72px;border-radius:20px;background:linear-gradient(135deg,var(--rose),#c9364f);color:#fff;box-shadow:0 10px 30px rgba(255,92,122,.35)}
+.cont .play{flex:none;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.22);display:grid;place-items:center}
+.cont .play svg{width:22px;height:22px;fill:#fff;margin-left:3px}
+.cont .ct{display:grid;gap:2px}
+.cont b{font-size:17px}
+.cont small{font-size:14px;opacity:.9}
+.home .lbl{margin:6px 2px 0;font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:12px}
+.today{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:0 -16px;padding:2px 16px;scroll-padding:0 16px}
+.today::-webkit-scrollbar{display:none}
+.tcard{flex:0 0 100%;scroll-snap-align:center;display:grid;align-content:end;gap:4px;text-align:start;min-height:190px;padding:18px;border-radius:22px;background:linear-gradient(180deg,rgba(26,5,12,.1) 20%,rgba(26,5,12,.92)),var(--pic) center/cover no-repeat,#3a0d1a;box-shadow:0 14px 40px rgba(0,0,0,.45),0 0 0 4px rgba(255,92,122,.15)}
+.tcard small{color:var(--gold);font-weight:800;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.tcard b{font:600 24px/1.2 "Playfair Display",serif}
+.tcard span{font-size:14px;color:var(--mut)}
+.tcard.q b{font:600 19px/1.35 "Nunito Sans",sans-serif}
+.dots{display:flex;justify-content:center;gap:8px;margin-top:-2px}
+.dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.25);transition:all .2s}
+.dots i.on{background:var(--rose);width:22px;border-radius:4px}
+.hgrp{display:grid;gap:10px}

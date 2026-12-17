@@ -165,7 +165,9 @@
   }
 
   // ---- Qadam-baqadam qo'llanmalar (massaj, yaqinlik) ----
-  let GS = { i: -1, left: 0, paused: false, done: false }, gT = null, WL = null;
+  let GS = { mode: null, i: -1, left: 0, paused: false, done: false }, gT = null, WL = null;
+  { const g = load("gs", null); if (g && window.GUIDES[g.mode] && g.i < window.GUIDES[g.mode].steps.length) GS = { mode: g.mode, i: g.i, left: g.left, paused: true, done: false }; }
+  const saveGS = () => store("gs", GS.i >= 0 && !GS.done ? { mode: GS.mode, i: GS.i, left: GS.left } : null);
   const gdata = () => window.GUIDES[S.mode];
   async function wake(on) {
     try {
@@ -175,10 +177,16 @@
   }
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && gT && !GS.paused) wake(true); });
   const mmss = n => String(Math.floor(n / 60)).padStart(2, "0") + ":" + String(n % 60).padStart(2, "0");
-  function guideReset() { clearInterval(gT); gT = null; GS = { i: -1, left: 0, paused: false, done: false }; wake(false); }
+  function guideReset() { clearInterval(gT); gT = null; GS = { mode: S.mode, i: -1, left: 0, paused: false, done: false }; wake(false); saveGS(); }
+  // Bosh ekranga chiqqanda — to'xtatib saqlaymiz; qaytganda — o'sha joydan davom
+  function guideLeave() { if (gT) { clearInterval(gT); gT = null; GS.paused = true; wake(false); } saveGS(); }
+  function guideEnter() {
+    if (GS.mode !== S.mode) { clearInterval(gT); gT = null; GS = { mode: S.mode, i: -1, left: 0, paused: false, done: false }; return; }
+    if (GS.i >= 0 && !GS.done) { GS.paused = false; clearInterval(gT); gT = setInterval(guideTick, 1000); wake(true); }
+  }
   function guideTick() {
     if (GS.paused || GS.left <= 0) return;
-    GS.left--;
+    GS.left--; if (GS.left % 5 === 0) saveGS();
     const st = gdata().steps[GS.i], t = $("card").querySelector(".gtime"), bar = $("card").querySelector(".gbar i");
     if (t) t.textContent = mmss(GS.left);
     if (bar) bar.style.width = (100 - GS.left / (st.m * 60) * 100) + "%";
@@ -188,36 +196,38 @@
     const G = gdata(), n = G.steps.length;
     if (GS.done) { guideReset(); renderCard(true); renderGuideBtns(); return; }
     if (GS.i >= n - 1) {
-      clearInterval(gT); gT = null; GS.done = true; wake(false); chime();
+      clearInterval(gT); gT = null; GS.done = true; wake(false); chime(); saveGS();
       renderCard(true); renderGuideBtns();
       if (S.mode === "massage" && S.who === "turn") { turn ^= 1; }
       return;
     }
-    GS.i++; GS.left = G.steps[GS.i].m * 60; GS.paused = false;
+    GS.mode = S.mode; GS.i++; GS.left = G.steps[GS.i].m * 60; GS.paused = false; saveGS();
     clearInterval(gT); gT = setInterval(guideTick, 1000); wake(true);
     curPeople = people(); renderCard(true); renderGuideBtns(); renderTurn();
   }
   function guidePause() {
     if (GS.i < 0 || GS.done) return;
-    GS.paused = !GS.paused; wake(!GS.paused); renderGuideBtns();
+    GS.paused = !GS.paused; wake(!GS.paused); saveGS(); renderGuideBtns();
   }
   function renderGuideBtns() {
+    const GS_ = GS.mode === S.mode ? GS : { i: -1, done: false, paused: false, left: 0 };
     const g = game();
     if (g.type !== "guide") { $("skip").textContent = T("skip"); $("skip").style.visibility = ""; return; }
-    const n = gdata().steps.length, st = gdata().steps[GS.i];
-    $("draw").innerHTML = T(GS.done ? "gAgain" : GS.i < 0 ? "gStart" : GS.i >= n - 1 ? "gFinish" : "gNext");
-    $("skip").style.visibility = GS.i >= 0 && !GS.done && st && st.m ? "" : "hidden";
-    $("skip").textContent = T(GS.paused ? "gResume" : "gPause");
+    const n = gdata().steps.length, st = gdata().steps[GS_.i];
+    $("draw").innerHTML = T(GS_.done ? "gAgain" : GS_.i < 0 ? "gStart" : GS_.i >= n - 1 ? "gFinish" : "gNext");
+    $("skip").style.visibility = GS_.i >= 0 && !GS_.done && st && st.m ? "" : "hidden";
+    $("skip").textContent = T(GS_.paused ? "gResume" : "gPause");
   }
   function guideHtml() {
+    const GS_ = GS.mode === S.mode ? GS : { i: -1, done: false, paused: false, left: 0 };
     const G = gdata(), pp = curPeople || people(), tx = a => esc(fill({ uz: a[0], ru: a[1] }, pp));
-    if (GS.done) return `<div class="gd"><h2>${esc(T("gThanks"))}</h2><p>${tx(G.done)}</p></div>`;
-    if (GS.i < 0) return `<div class="gd"><small>${esc(T("gImportant"))}</small><h2>${esc(T("g_" + S.mode))}</h2><p>${tx(G.intro)}</p></div>`;
-    const st = G.steps[GS.i], B = window.BODY;
+    if (GS_.done) return `<div class="gd"><h2>${esc(T("gThanks"))}</h2><p>${tx(G.done)}</p></div>`;
+    if (GS_.i < 0) return `<div class="gd"><small>${esc(T("gImportant"))}</small><h2>${esc(T("g_" + S.mode))}</h2><p>${tx(G.intro)}</p></div>`;
+    const st = G.steps[GS_.i], B = window.BODY;
     const body = st.z ? `<svg class="body" viewBox="0 0 100 200" aria-hidden="true">${B.svg}<g class="zone">${B.zones[st.z]}</g></svg>` : "";
-    const tm = st.m ? `<span class="gtime">${mmss(GS.left)}</span>` : `<span class="gfree">${esc(T("gNoTimer"))}</span>`;
-    const bar = st.m ? `<div class="gbar"><i style="width:${100 - GS.left / (st.m * 60) * 100}%"></i></div>` : "";
-    return `<div class="gd"><div class="ghead"><small>${GS.i + 1} / ${G.steps.length}</small>${tm}</div>${bar}<h2>${tx(st.t)}</h2>${body}<p>${tx(st.x)}</p></div>`;
+    const tm = st.m ? `<span class="gtime">${mmss(GS_.left)}</span>` : `<span class="gfree">${esc(T("gNoTimer"))}</span>`;
+    const bar = st.m ? `<div class="gbar"><i style="width:${100 - GS_.left / (st.m * 60) * 100}%"></i></div>` : "";
+    return `<div class="gd"><div class="ghead"><small>${GS_.i + 1} / ${G.steps.length}</small>${tm}</div>${bar}<h2>${tx(st.t)}</h2>${body}<p>${tx(st.x)}</p></div>`;
   }
 
   function skip() {
@@ -290,12 +300,45 @@
     $("calnote").parentNode.hidden = game().type !== "cards";
     $("ordbox").hidden = game().type !== "cards";
     renderMusic(); renderGuideBtns();
-    renderCal(); renderGames(); renderLimits();
+    renderCal(); renderHome(); renderLimits();
   }
   // O'yinlar menyusi
-  function renderGames() {
+  // ---- Bosh ekran ----
+  const GROUPS = [["gGames", ["main", "blind", "dice", "wheel", "qa"]], ["gGuides", ["massage", "guide"]], ["gUs", ["limits"]]];
+  const tile = id => id === "limits"
+    ? `<button type="button" class="game" data-go="limits" style="--pic:${esc(ART.lips)}"><b>${esc(T("limitsBtn"))}</b><span>${esc(T("gd_limits"))}</span></button>`
+    : `<button type="button" class="game" data-go="${id}" style="--pic:${esc(ART[GAMES.find(g => g.id === id).art])}"><b>${esc(T("g_" + id))}</b><span>${esc(T("gd_" + id))}</span></button>`;
+  function daySeed() { let h = 7; for (const ch of dayKey()) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; }
+  function renderHome() {
     $("gamename").textContent = T("g_" + S.mode);
-    $("gamelist").innerHTML = GAMES.map(g => `<button type="button" class="game" data-v="${g.id}" aria-pressed="${S.mode === g.id}" style="--pic:${ART[g.art]}"><b>${esc(T("g_" + g.id))}</b><span>${esc(T("gd_" + g.id))}</span></button>`).join("");
+    // Davom etish
+    const last = S.last && GAMES.find(g => g.id === S.last);
+    $("cont").hidden = !last;
+    if (last) {
+      let t = T("g_" + last.id);
+      if (last.type === "guide" && GS.mode === last.id && GS.i >= 0 && !GS.done) t += ` · ${GS.i + 1}/${window.GUIDES[last.id].steps.length} ${T("step")}`;
+      $("contname").textContent = t;
+    }
+    // Bugungi takliflar (har kuni soat 6:00 da yangilanadi)
+    const h = daySeed(), games = GROUPS[0][1], guides = GROUPS[1][1];
+    const qs = D.filter(c => c.s === "qa" && allowed(c)), q = qs[h % Math.max(1, qs.length)];
+    const g1 = games[h % games.length], g2 = guides[(h >> 3) % guides.length];
+    const items = [
+      `<button type="button" class="tcard" data-go="${g1}" style="--pic:${esc(ART[GAMES.find(g => g.id === g1).art])}"><small>${esc(T("tdGame"))}</small><b>${esc(T("g_" + g1))}</b><span>${esc(T("gd_" + g1))}</span></button>`,
+      `<button type="button" class="tcard" data-go="${g2}" style="--pic:${esc(ART[GAMES.find(g => g.id === g2).art])}"><small>${esc(T("tdGuide"))}</small><b>${esc(T("g_" + g2))}</b><span>${esc(T("gd_" + g2))}</span></button>`
+    ];
+    if (q) items.push(`<button type="button" class="tcard q" data-go="qa" style="--pic:${esc(ART.lips)}"><small>${esc(T("tdQ"))}</small><b>${esc(fill(q, [1, 2]))}</b><span>${esc(T("g_qa"))} ›</span></button>`);
+    const sl = $("today").scrollLeft;
+    $("today").innerHTML = items.join("");
+    $("today").scrollLeft = sl;
+    $("dots").innerHTML = items.map(() => "<i></i>").join("");
+    paintDots();
+    $("groups").innerHTML = GROUPS.map(([k, ids]) => `<div class="hgrp"><div class="lbl">${esc(T(k))}</div>${ids.map(tile).join("")}</div>`).join("");
+    $("hprivacy").href = "privacy.html#" + S.lang;
+  }
+  function paintDots() {
+    const el = $("today"), i = Math.round(el.scrollLeft / Math.max(1, el.clientWidth));
+    [...$("dots").children].forEach((d, k) => d.classList.toggle("on", k === i));
   }
   // Chegaralar, o'z kartalarim, sevimlilar soni
   function renderLimits() {
@@ -466,31 +509,47 @@
     $("tminus").onclick = () => { S.t = Math.max(15, S.t - 15); saveS(); if (!timer) $("tval").textContent = S.t; };
     for (const k of ["n1", "n2"]) $(k).addEventListener("input", () => { S[k] = $(k).value; saveS(); renderTurn(); renderSettings(); if (cur) renderCard(false); });
     // Oynalar: bir vaqtda faqat bittasi ochiq
-    const SHEETS = ["sheet", "games", "limits", "music"];
+    const SHEETS = ["sheet", "limits", "music"];
     const open = id => {
       for (const s of SHEETS) $(s).hidden = s !== id;
       $("gear").setAttribute("aria-expanded", id === "sheet");
-      $("gamebtn").setAttribute("aria-expanded", id === "games");
       $("mus").setAttribute("aria-expanded", id === "music");
       if (id === "sheet") renderCal();
       if (id === "limits") renderLimits();
     };
     $("gear").onclick = () => open($("sheet").hidden ? "sheet" : null);
-    $("gamebtn").onclick = () => open($("games").hidden ? "games" : null);
+    // Bosh ekran va o'yinga kirish
+    const showHome = v => {
+      $("home").hidden = !v; open(null);
+      if (v) { if (game().type === "guide") guideLeave(); stopT(); renderHome(); }
+    };
+    const enter = id => {
+      const changed = S.mode !== id;
+      S.mode = S.last = id; saveS();
+      if (changed) { cur = null; }
+      if (game().type === "guide") guideEnter();
+      renderSettings(); renderTurn(); renderCard(false);
+      showHome(false);
+      if (changed && S.mode === "blind") open("sheet");
+    };
+    $("gamebtn").onclick = () => showHome(true);
+    let limHome = false;
+    $("home").onclick = e => {
+      const b = e.target.closest("[data-go]"); if (!b) return;
+      if (b.dataset.go === "limits") { limHome = true; open("limits"); return; }
+      enter(b.dataset.go);
+    };
+    $("cont").onclick = () => enter(S.last);
+    $("today").addEventListener("scroll", paintDots, { passive: true });
+    $("hgear").onclick = () => open("sheet");
+    $("hmus").onclick = () => open("music");
     $("done").onclick = () => open(null);
     $("openlim").onclick = () => open("limits");
     $("mus").onclick = () => open($("music").hidden ? "music" : null);
     $("musdone").onclick = () => open(null);
     $("vol").oninput = () => { S.vol = +$("vol").value; saveS(); if (mNode) mNode.gain.setTargetAtTime(S.vol / 100 * 0.6, AC.currentTime, 0.1); };
-    $("limdone").onclick = () => { open("sheet"); renderCal(); };
-    $("gamelist").onclick = e => {
-      const b = e.target.closest("button"); if (!b) return;
-      const changed = S.mode !== b.dataset.v;
-      S.mode = b.dataset.v; saveS(); open(null);
-      if (!changed) return;
-      cur = null; guideReset(); renderSettings(); renderTurn(); renderCard(false);
-      if (S.mode === "blind") open("sheet");
-    };
+    $("limdone").onclick = () => { open(limHome ? null : "sheet"); limHome = false; renderCal(); };
+    $("openlim").addEventListener("click", () => { limHome = false; });
     // Chegaralar
     $("limlist").onclick = e => {
       const b = e.target.closest("button"); if (!b) return;

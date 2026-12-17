@@ -82,6 +82,10 @@
     gPause: "Pauza", gResume: "Davom ettirish", gNoTimer: "Taymersiz — o'z vaqtingizda",
     gImportant: "Muhim", gThanks: "Tamom",
     massTurn: "Massaj: <b>{a}</b> → <b>{b}</b>", guideTurn: "<b>{a}</b> va <b>{b}</b>",
+    home: "Bosh sahifa", cont: "Davom etish", step: "qadam", today: "Bugun siz uchun",
+    tdGame: "Bugungi o'yin", tdGuide: "Bugungi qo'llanma", tdQ: "Kun savoli",
+    gGames: "O'yinlar", gGuides: "Qo'llanmalar", gUs: "Biz uchun",
+    gd_limits: "Chegaralar, sevimlilar va o'z kartalaringiz",
     volume: "Ovoz balandligi", dA: "Harakat", dP: "Joy", dT: "Vaqt",
     musicNote: "Telefoningizdagi o'z musiqangizni ham yoqishingiz mumkin — Ikkimiz uni to'xtatmaydi."
   };
@@ -168,6 +172,10 @@
     gPause: "Пауза", gResume: "Продолжить", gNoTimer: "Без таймера — в своём темпе",
     gImportant: "Важно", gThanks: "Готово",
     massTurn: "Массаж: <b>{a}</b> → <b>{b}</b>", guideTurn: "<b>{a}</b> и <b>{b}</b>",
+    home: "Главная", cont: "Продолжить", step: "шаг", today: "Сегодня для вас",
+    tdGame: "Игра дня", tdGuide: "Путеводитель дня", tdQ: "Вопрос дня",
+    gGames: "Игры", gGuides: "Путеводители", gUs: "Для нас",
+    gd_limits: "Границы, избранное и свои карты",
     volume: "Громкость", dA: "Действие", dP: "Место", dT: "Время",
     musicNote: "Можно включить и свою музыку на телефоне — Ikkimiz её не остановит."
   };

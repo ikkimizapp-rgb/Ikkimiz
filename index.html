@@ -44,17 +44,30 @@
 </div>
 
 <div class="toast" id="toast" role="status" hidden></div>
+<!-- Bosh ekran -->
+<div class="home" id="home">
+  <div class="hin">
+    <div class="htop">
+      <img class="hlogo" src="icons/icon-192.png" alt="">
+      <h1 class="hbrand">Ikkimiz</h1>
+      <button class="gear" id="hmus" data-ta="music"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg></button>
+      <button class="gear" id="hgear" data-ta="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+    </div>
+    <button class="cont" id="cont" hidden><span class="play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span><span class="ct"><b data-t="cont"></b><small id="contname"></small></span></button>
+    <div class="lbl" data-t="today"></div>
+    <div class="today" id="today"></div>
+    <div class="dots" id="dots"></div>
+    <div id="groups"></div>
+    <p class="foot"><a id="hprivacy" href="privacy.html" data-t="privacy"></a></p>
+  </div>
+</div>
+
 <main>
   <div class="top">
-    <button class="gamebtn" id="gamebtn" aria-expanded="false"><span id="gamename"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    <button class="gamebtn" id="gamebtn" data-ta="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span id="gamename"></span></button>
     <button class="gear" id="mus" data-ta="music" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg></button>
     <button class="gear" id="gear" data-ta="settings" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
   </div>
-
-  <section class="panel sheet" id="games" hidden>
-    <p class="sub" data-t="pickGame"></p>
-    <div class="games" id="gamelist"></div>
-  </section>
 
   <section class="panel sheet" id="music" hidden>
     <div class="lbl" data-t="music"></div>
