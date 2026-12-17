@@ -396,3 +396,13 @@ input[type=range]{padding:0;min-height:36px;accent-color:var(--rose);background:
 .cardx.alarm{animation:alarm 1s ease-in-out infinite}
 @keyframes alarm{0%,100%{box-shadow:0 24px 60px rgba(0,0,0,.5),0 0 0 6px rgba(255,40,60,.35)}50%{box-shadow:0 24px 60px rgba(0,0,0,.5),0 0 0 12px rgba(255,40,60,.85)}}
 @media (prefers-reduced-motion:reduce){.cardx.alarm{animation:none;box-shadow:0 0 0 8px rgba(255,40,60,.8)}}
+.how{padding:12px 14px;border-radius:14px;background:rgba(242,196,109,.12);border:1px solid rgba(242,196,109,.35);font-size:14.5px;line-height:1.45}
+.how b{color:var(--gold)}.how ol{margin:6px 0 0;padding-inline-start:20px;display:grid;gap:6px}
+.memo2{font-size:13.5px;font-weight:700;color:var(--gold);text-align:center}
+.stt.mini{background:transparent;border-color:rgba(255,255,255,.18);color:var(--mut);font-size:13px}
+.cq{display:grid;gap:4px;padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.3)}
+.cq span{font-weight:800;font-size:14.5px}.cq small{color:var(--mut);text-transform:none;letter-spacing:0;font-size:13px;font-weight:600;text-shadow:none}
+.yn{display:flex;gap:8px;margin-top:4px}
+.yn button{flex:1;min-height:44px;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);color:#fff;font-weight:800}
+.yn button[aria-pressed=true]{background:#3fae62;border-color:#3fae62}
+.yn button[data-y="0"][aria-pressed=true]{background:#8a3a4a;border-color:#8a3a4a}
