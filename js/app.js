@@ -3,7 +3,7 @@
   "use strict";
   const $ = id => document.getElementById(id);
   const D = window.CARDS, ART = window.ART, I18N = window.I18N;
-  const BG = { rom: "act", mas: "cmd", blind: "pose", ice: "cmd", boss: "lips", talk: "act", strip: "act", wall: "cmd", oral: "lips", pose: "pose" };
+  const BG = { qa: "lips", dice: "cmd", wheel: "pose", rom: "act", mas: "cmd", blind: "pose", ice: "cmd", boss: "lips", talk: "act", strip: "act", wall: "cmd", oral: "lips", pose: "pose" };
   const LS = "ikkimiz:";
   const load = (k, d) => { try { const v = localStorage.getItem(LS + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
   const store = (k, v) => { try { localStorage.setItem(LS + k, JSON.stringify(v)); } catch (e) {} };
@@ -17,7 +17,7 @@
     return "uz";
   }
   // ---- Holat (sozlamalar telefonda saqlanadi) ----
-  const S = Object.assign({ lang: detectLang(), mode: "main", who: "turn", bl: "2", ord: "0", tmr: "0", snd: "1", t: 60, n1: "", n2: "", off: [] }, load("settings", {}));
+  const S = Object.assign({ mus: "off", vol: 50, lang: detectLang(), mode: "main", who: "turn", bl: "2", ord: "0", tmr: "0", snd: "1", t: 60, n1: "", n2: "", off: [] }, load("settings", {}));
   if (!Array.isArray(S.off)) S.off = [];
   let turn = 0, cur = null, curPeople = null;
   const T = k => (I18N[S.lang] || I18N.uz)[k];
@@ -62,9 +62,13 @@
   }
   // ---- O'yinlar ro'yxati (keyingi o'yinlar shu yerga qo'shiladi) ----
   const GAMES = [
-    { id: "main", art: "act" },
-    { id: "blind", art: "pose" }
+    { id: "main", art: "act", type: "cards", start: "startMain", btn: "draw" },
+    { id: "blind", art: "pose", type: "cards", start: "startBlind", btn: "draw" },
+    { id: "qa", art: "lips", type: "cards", start: "startQa", btn: "draw" },
+    { id: "dice", art: "cmd", type: "dice", start: "startDice", btn: "drawDice" },
+    { id: "wheel", art: "pose", type: "wheel", start: "startWheel", btn: "drawWheel" }
   ];
+  const game = () => GAMES.find(g => g.id === S.mode) || GAMES[0];
 
   // ---- Chegaralar: karta mavzulari (bo'lim va matndan aniqlanadi) ----
   const TAGS = {
@@ -85,7 +89,8 @@
   const allCards = () => D.concat(MINE);
   const allowed = c => !BAN.has(c.id) && !(TAGOF.get(c.id) || []).some(t => S.off.includes(t));
 
-  const inMode = c => (S.mode === "blind") === (c.s === "blind") && (!c.g || c.g === (S.bl === "1" ? "w" : "m"));
+  const inMode = c => S.mode === "main" ? c.s !== "blind" && c.s !== "qa"
+    : c.s === S.mode && (!c.g || c.g === (S.bl === "1" ? "w" : "m"));
 
   // ---- Qizg'inlik (yumshoqdan qizg'inga tartibi uchun) ----
   const HOT = /og['‘’]iz|oral|\btil|nozik|ichki son|sonlar|pastga|pastroq|dadil|qattiq|oxirigacha|echin|cho'qqi|taslim|bo'ysun|izmingga|kuchli/gi;
@@ -94,6 +99,8 @@
   // ---- Karta tortish ----
   function draw() {
     unlockAudio();
+    if (game().type === "dice") return rollDice();
+    if (game().type === "wheel") return spinWheel();
     let pool = allCards().filter(c => inMode(c) && allowed(c));
     if (!pool.length) { cur = null; renderCard(false, true); return; }
     const seen = new Set(CAL[dayKey()] || []);
@@ -108,22 +115,75 @@
     setTimeout(chime, 0);
     turn ^= 1; renderTurn(); stopT();
   }
+  // ---- Zar: harakat × joy × vaqt ----
+  let lastDice = [];
+  function rollDice() {
+    const X = window.DICE, r = (n, k) => { let v; do { v = Math.floor(Math.random() * n); } while (n > 1 && v === lastDice[k]); return v; };
+    const i = r(X.act.length, 0), j = r(X.part.length, 1), k = Math.floor(Math.random() * X.time.length);
+    lastDice = [i, j];
+    const [au, ar] = X.act[i], [pu, pr] = X.part[j], [tu, tr] = X.time[k];
+    cur = { id: "d", gen: 1, s: "dice", uz: `{b}ning ${pu} ${au} · ${tu}`, ru: `${ar} {b:его|её} ${pr} · ${tr}` };
+    curPeople = people(); renderCard(true);
+    setTimeout(chime, 0); turn ^= 1; renderTurn(); stopT();
+  }
+
+  // ---- G'ildirak ----
+  let wRot = 0, wIdx = -1, spinning = false;
+  function wheelSvg() {
+    const W = window.WHEEL, n = W.length, a = 360 / n, R = 100, ru = S.lang === "ru";
+    const C = ["#ff5c7a", "#5c1328", "#c9364f", "#3a0d1a"];
+    const pt = deg => { const t = (deg - 90) * Math.PI / 180; return [R + R * Math.cos(t), R + R * Math.sin(t)].map(v => v.toFixed(2)).join(" "); };
+    let out = "";
+    W.forEach((w, i) => {
+      const c = i * a, lab = ru ? w[1] : S.lang === "uz-cyrl" ? window.toCyr(w[0]) : w[0];
+      out += `<path d="M${R} ${R} L${pt(c - a / 2)} A${R} ${R} 0 0 1 ${pt(c + a / 2)}Z" fill="${C[i % 4]}" stroke="#2a0a14" stroke-width="1.5"/>`;
+      out += `<text transform="rotate(${c} ${R} ${R})" x="${R}" y="${R - 58}" text-anchor="middle">${esc(lab)}</text>`;
+    });
+    return `<svg class="w" viewBox="0 0 200 200" aria-hidden="true">${out}<circle cx="100" cy="100" r="16" fill="#f2c46d"/><circle cx="100" cy="100" r="98" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="2"/></svg><svg class="ptr" viewBox="0 0 26 30" aria-hidden="true"><path d="M13 30L0 0h26z"/></svg>`;
+  }
+  function spinWheel() {
+    if (spinning) return;
+    const n = window.WHEEL.length; let k;
+    do { k = Math.floor(Math.random() * n); } while (k === wIdx);
+    const now = ((wRot % 360) + 360) % 360, want = ((-k * 360 / n) % 360 + 360) % 360;
+    wRot += 360 * 5 + ((want - now + 360) % 360);
+    wIdx = k; spinning = true; cur = null; stopT();
+    const w = $("card").querySelector(".w"), p = $("card").querySelector(".wheelbox p");
+    if (p) p.textContent = "…";
+    if (w) w.style.setProperty("--r", wRot + "deg");
+    setTimeout(() => {
+      spinning = false;
+      if (S.mode !== "wheel") return;
+      const W = window.WHEEL[k];
+      cur = { id: "w", gen: 1, s: "wheel", uz: W[2], ru: W[3] };
+      curPeople = people(); renderCard(false); chime();
+      turn ^= 1; renderTurn();
+    }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 50 : 3500);
+  }
+
   function skip() { if (!cur) return draw(); turn ^= 1; draw(); }
 
   // ---- Chizish ----
   function renderCard(anim, empty) {
-    const el = $("card");
-    $("fav").style.visibility = $("ban").style.visibility = cur ? "" : "hidden";
+    const el = $("card"), g = game();
+    $("fav").style.visibility = $("ban").style.visibility = cur && !cur.gen ? "" : "hidden";
+    el.classList.remove("dice");
+    if (g.type === "wheel") {
+      el.style.setProperty("--pic", ART.pose);
+      el.innerHTML = `<div class="wheelbox"><div class="wheel" style="--r:${wRot}deg">${wheelSvg()}</div><p>${esc(cur ? fill(cur, curPeople) : T(g.start))}</p></div>`;
+      el.querySelector(".w").style.setProperty("--r", wRot + "deg");
+      return;
+    }
     $("fav").setAttribute("aria-pressed", !!(cur && FAV.has(cur.id)));
     if (!cur) {
       el.style.setProperty("--pic", S.mode === "blind" ? ART.pose : ART.act);
-      el.innerHTML = `<p>${esc(T(empty ? "emptyPool" : S.mode === "blind" ? "startBlind" : "startMain"))}</p>`;
+      el.innerHTML = `<p>${esc(T(empty ? "emptyPool" : g.start))}</p>`;
     } else {
       el.style.setProperty("--pic", ART[BG[cur.s]] || ART.act);
       el.innerHTML = `<p>${esc(fill(cur, curPeople))}</p>`;
     }
     el.classList.remove("flip");
-    if (anim) { void el.offsetWidth; el.classList.add("flip"); }
+    if (anim) { void el.offsetWidth; el.classList.add(g.type === "dice" ? "dice" : "flip"); }
   }
   function renderTurn() {
     const [a, b] = people();
@@ -150,7 +210,11 @@
     seg("snd", [["1", T("on")], ["0", T("off")]], "snd");
     $("whobox").hidden = S.mode === "blind";
     $("blindbox").hidden = S.mode !== "blind";
-    $("sub").textContent = T(S.mode === "blind" ? "subBlind" : "subMain");
+    $("sub").textContent = T(S.mode === "blind" ? "subBlind" : S.mode === "main" ? "subMain" : "gd_" + S.mode);
+    $("draw").innerHTML = T(game().btn);
+    $("calnote").parentNode.hidden = game().type !== "cards";
+    $("ordbox").hidden = game().type !== "cards";
+    renderMusic();
     renderCal(); renderGames(); renderLimits();
   }
   // O'yinlar menyusi
@@ -161,9 +225,9 @@
   // Chegaralar, o'z kartalarim, sevimlilar soni
   function renderLimits() {
     $("limlist").innerHTML = Object.keys(TAGS).map(k => `<button type="button" data-v="${k}" role="switch" aria-checked="${!S.off.includes(k)}"><span>${esc(T("lim_" + k))}</span><i aria-hidden="true"></i></button>`).join("");
-    seg("newmode", [["main", T("g_main")], ["blind", T("g_blind")]], "nm");
+    seg("newmode", [["main", T("g_main")], ["blind", T("g_blind")], ["qa", T("g_qa")]], "nm");
     $("newcard").placeholder = T("cardPh");
-    $("mylist").innerHTML = MINE.length ? MINE.map(c => `<li><span><small>${esc(T("g_" + (c.s === "blind" ? "blind" : "main")))}</small>${esc(c.uz)}</span><button type="button" data-id="${c.id}" aria-label="${esc(T("del"))}">✕</button></li>`).join("") : `<li class="none">${esc(T("noMine"))}</li>`;
+    $("mylist").innerHTML = MINE.length ? MINE.map(c => `<li><span><small>${esc(T("g_" + (c.s === "blind" || c.s === "qa" ? c.s : "main")))}</small>${esc(c.uz)}</span><button type="button" data-id="${c.id}" aria-label="${esc(T("del"))}">✕</button></li>`).join("") : `<li class="none">${esc(T("noMine"))}</li>`;
     $("favnote").innerHTML = T("favNote").replace("{n}", FAV.size);
     $("bannote").innerHTML = T("banNote").replace("{n}", BAN.size);
   }
@@ -230,6 +294,73 @@
     } catch (e) {}
   }
 
+  // ---- Fon musiqasi: telefon o'zi yaratadi (yozib olingan qo'shiq yo'q) ----
+  const MUS = ["off", "rain", "sea", "fire", "pad"];
+  let mNode = null, mStop = [];
+  function getAC() {
+    try {
+      if (navigator.audioSession) navigator.audioSession.type = "ambient"; // boshqa ilova musiqasini to'xtatmaydi
+      AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+      if (AC.state === "suspended") AC.resume();
+      return AC;
+    } catch (e) { return null; }
+  }
+  function noise(sec, brown) {
+    const n = AC.sampleRate * sec, b = AC.createBuffer(1, n, AC.sampleRate), d = b.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; if (brown) { last = (last + 0.02 * w) / 1.02; d[i] = last * 3.5; } else d[i] = w; }
+    const s = AC.createBufferSource(); s.buffer = b; s.loop = true; return s;
+  }
+  const filt = (type, f, q) => { const x = AC.createBiquadFilter(); x.type = type; x.frequency.value = f; if (q) x.Q.value = q; return x; };
+  function stopMusic() {
+    if (!mNode) return;
+    const g = mNode, list = mStop; mNode = null; mStop = [];
+    try { g.gain.setTargetAtTime(0, AC.currentTime, 0.4); } catch (e) {}
+    setTimeout(() => { for (const f of list) try { f(); } catch (e) {} try { g.disconnect(); } catch (e) {} }, 1800);
+  }
+  function startMusic() {
+    stopMusic();
+    if (S.mus === "off" || !getAC()) return;
+    const out = AC.createGain(); out.gain.value = 0; out.connect(AC.destination);
+    out.gain.setTargetAtTime(S.vol / 100 * 0.6, AC.currentTime + 0.05, 0.8);
+    mNode = out;
+    const run = (src, ...chain) => { let n = src; for (const c of chain) { n.connect(c); n = c; } n.connect(out); src.start(); mStop.push(() => src.stop()); };
+    if (S.mus === "rain") {
+      const g1 = AC.createGain(); g1.gain.value = 0.35; run(noise(4), filt("highpass", 700), filt("lowpass", 7000), g1);
+      const g2 = AC.createGain(); g2.gain.value = 0.5; run(noise(6, 1), filt("lowpass", 400), g2);
+    } else if (S.mus === "sea") {
+      const g = AC.createGain(); g.gain.value = 0.45;
+      const lfo = AC.createOscillator(), depth = AC.createGain(); lfo.frequency.value = 0.08; depth.gain.value = 0.4;
+      lfo.connect(depth).connect(g.gain); lfo.start(); mStop.push(() => lfo.stop());
+      const lp = filt("lowpass", 700); const l2 = AC.createOscillator(), d2 = AC.createGain(); l2.frequency.value = 0.08; d2.gain.value = 350;
+      l2.connect(d2).connect(lp.frequency); l2.start(); mStop.push(() => l2.stop());
+      run(noise(8, 1), lp, g);
+    } else if (S.mus === "fire") {
+      const g = AC.createGain(); g.gain.value = 0.7; run(noise(6, 1), filt("lowpass", 350), g);
+      const cr = AC.createGain(); cr.gain.value = 0.5; cr.connect(out);
+      const buf = noise(0.05).buffer;
+      const tick = setInterval(() => {
+        if (Math.random() > 0.35) return;
+        const s = AC.createBufferSource(), e = AC.createGain(), h = filt("bandpass", 1500 + Math.random() * 3000, 2), t = AC.currentTime;
+        s.buffer = buf; e.gain.setValueAtTime(0.2 + Math.random() * 0.6, t); e.gain.exponentialRampToValueAtTime(0.001, t + 0.03 + Math.random() * 0.05);
+        s.connect(h).connect(e).connect(cr); s.start(t); s.stop(t + 0.1); s.onended = () => { s.disconnect(); e.disconnect(); };
+      }, 90);
+      mStop.push(() => clearInterval(tick));
+    } else if (S.mus === "pad") {
+      const CH = [[174.61, 220, 261.63, 329.63], [196, 246.94, 293.66, 369.99], [164.81, 207.65, 246.94, 311.13], [146.83, 184.99, 220, 277.18]];
+      const lp = filt("lowpass", 900); const g = AC.createGain(); g.gain.value = 0.12; lp.connect(g).connect(out);
+      const os = CH[0].map((f, i) => { const o = AC.createOscillator(); o.type = i % 2 ? "triangle" : "sine"; o.frequency.value = f; o.detune.value = (i - 1.5) * 4; o.connect(lp); o.start(); mStop.push(() => o.stop()); return o; });
+      let ci = 0;
+      const tick = setInterval(() => { ci = (ci + 1) % CH.length; os.forEach((o, i) => o.frequency.setTargetAtTime(CH[ci][i], AC.currentTime, 1.5)); }, 9000);
+      mStop.push(() => clearInterval(tick));
+    }
+  }
+  function renderMusic() {
+    seg("mlist", MUS.map(k => [k, T("m_" + k)]), "mus", startMusic);
+    $("vol").value = S.vol;
+    $("mus").classList.toggle("on", S.mus !== "off");
+  }
+
   // ---- 18+ oynasi va ochilish ekrani ----
   function gate(next) {
     if (load("adult", false)) return next();
@@ -252,6 +383,7 @@
     $("tval").textContent = S.t;
     $("timer").hidden = S.tmr !== "1";
     if (!GAMES.some(g => g.id === S.mode)) S.mode = "main";
+    S.mus = "off"; // musiqa faqat bosilganda boshlanadi (telefon talab qiladi)
     S.nm = S.nm || "main";
     applyLang();
     $("draw").onclick = draw; $("skip").onclick = skip; $("tgo").onclick = startT;
@@ -259,11 +391,12 @@
     $("tminus").onclick = () => { S.t = Math.max(15, S.t - 15); saveS(); if (!timer) $("tval").textContent = S.t; };
     for (const k of ["n1", "n2"]) $(k).addEventListener("input", () => { S[k] = $(k).value; saveS(); renderTurn(); renderSettings(); if (cur) renderCard(false); });
     // Oynalar: bir vaqtda faqat bittasi ochiq
-    const SHEETS = ["sheet", "games", "limits"];
+    const SHEETS = ["sheet", "games", "limits", "music"];
     const open = id => {
       for (const s of SHEETS) $(s).hidden = s !== id;
       $("gear").setAttribute("aria-expanded", id === "sheet");
       $("gamebtn").setAttribute("aria-expanded", id === "games");
+      $("mus").setAttribute("aria-expanded", id === "music");
       if (id === "sheet") renderCal();
       if (id === "limits") renderLimits();
     };
@@ -271,6 +404,9 @@
     $("gamebtn").onclick = () => open($("games").hidden ? "games" : null);
     $("done").onclick = () => open(null);
     $("openlim").onclick = () => open("limits");
+    $("mus").onclick = () => open($("music").hidden ? "music" : null);
+    $("musdone").onclick = () => open(null);
+    $("vol").oninput = () => { S.vol = +$("vol").value; saveS(); if (mNode) mNode.gain.setTargetAtTime(S.vol / 100 * 0.6, AC.currentTime, 0.1); };
     $("limdone").onclick = () => { open("sheet"); renderCal(); };
     $("gamelist").onclick = e => {
       const b = e.target.closest("button"); if (!b) return;
@@ -290,7 +426,7 @@
     // O'z kartam
     $("addcard").onclick = () => {
       const v = $("newcard").value.replace(/\s+/g, " ").trim(); if (!v) return;
-      MINE.push({ id: "u" + Date.now().toString(36), s: S.nm === "blind" ? "blind" : "rom", l: 3, u: 1, uz: v, ru: v });
+      MINE.push({ id: "u" + Date.now().toString(36), s: S.nm === "blind" || S.nm === "qa" ? S.nm : "rom", l: 3, u: 1, uz: v, ru: v });
       store("custom", MINE); $("newcard").value = ""; renderLimits(); renderCal();
     };
     $("mylist").onclick = e => {

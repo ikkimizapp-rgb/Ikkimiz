@@ -12,7 +12,9 @@ a{color:var(--mut)}
 
 /* Asosiy ekran */
 main{max-width:520px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) 16px calc(env(safe-area-inset-bottom) + 34px);display:flex;flex-direction:column;gap:10px;height:100vh;height:100svh;position:relative}
-.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px}
+.gear[aria-expanded=true],#mus.on{color:var(--gold)}
+#mus.on{box-shadow:inset 0 0 0 2px rgba(242,196,109,.5)}
 .gamebtn{display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(0,0,0,.3);border-radius:16px;min-height:52px;font-weight:800;font-size:16px;padding:0 14px 0 18px}
 .gamebtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gamebtn svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--gold);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
@@ -55,7 +57,7 @@ main{max-width:520px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) 16
 /* Sozlamalar oynasi */
 .panel{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:16px;display:grid;gap:12px}
 .panel.sheet{position:absolute;z-index:5;left:12px;right:12px;top:calc(max(12px,env(safe-area-inset-top)) + 60px);background:var(--sheet);box-shadow:0 0 0 100vmax rgba(10,2,6,.6),0 20px 60px rgba(0,0,0,.6);max-height:calc(100vh - max(12px,env(safe-area-inset-top)) - 76px - env(safe-area-inset-bottom));max-height:calc(100svh - max(12px,env(safe-area-inset-top)) - 76px - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-.panel.sheet>#done,.panel.sheet>#limdone{position:sticky;bottom:0;z-index:1;box-shadow:0 -10px 20px var(--sheet),0 10px 30px rgba(255,92,122,.4)}
+.panel.sheet>#done,.panel.sheet>#limdone,.panel.sheet>#musdone{position:sticky;bottom:0;z-index:1;box-shadow:0 -10px 20px var(--sheet),0 10px 30px rgba(255,92,122,.4)}
 .sub{text-align:center;color:var(--mut);margin:0;font-size:14px}
 .names{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 label,.lbl{font-size:13px;color:var(--mut);display:grid;gap:4px}
@@ -107,3 +109,17 @@ textarea{font:inherit;font-size:16px;color:inherit;background:rgba(0,0,0,.25);bo
 .splash .logo{animation:glow 1.6s ease-in-out infinite alternate}
 @keyframes glow{from{box-shadow:0 18px 50px rgba(0,0,0,.5)}to{box-shadow:0 18px 60px rgba(255,92,122,.35)}}
 @media(prefers-reduced-motion:reduce){.toast,.flip,.splash .logo{animation:none}.splash{transition:none}}
+
+/* Zar va g'ildirak */
+.dice{animation:shake .5s ease}
+@keyframes shake{0%{transform:rotate(-8deg) scale(.85);opacity:.3}40%{transform:rotate(6deg)}70%{transform:rotate(-3deg)}100%{transform:none;opacity:1}}
+.dice p b{color:var(--gold);font-weight:800}
+.wheelbox{display:grid;justify-items:center;gap:14px;width:100%}
+.wheel{position:relative;width:min(260px,62vw,34svh);aspect-ratio:1}
+.wheel svg.w{width:100%;height:100%;transform:rotate(var(--r,0deg));transition:transform 3.4s cubic-bezier(.12,.75,.12,1);filter:drop-shadow(0 10px 24px rgba(0,0,0,.5))}
+.wheel .ptr{position:absolute;left:50%;top:-10px;width:26px;height:30px;transform:translateX(-50%);fill:var(--gold);filter:drop-shadow(0 3px 4px rgba(0,0,0,.5))}
+.wheelbox p{font-size:clamp(17px,4.6vw,21px)!important}
+.wheel text{font:700 11px "Nunito Sans",sans-serif;fill:#fff}
+input[type=range]{padding:0;min-height:36px;accent-color:var(--rose);background:none;border:0}
+@media(prefers-reduced-motion:reduce){.dice{animation:none}.wheel svg.w{transition-duration:.01s}}
+#mlist button{flex:1 1 30%}

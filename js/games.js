@@ -1,0 +1,56 @@
+// Ikkimiz — B guruhi o'yinlari uchun matnlar: savol-javob, zar, g'ildirak
+// {a} — navbatdagi odam, {b} — sherigi; ruscha {b:его|её} — sherik jinsiga qarab
+(function () {
+  const Q = [
+    [1, "{b}ni birinchi ko'rganingizda nimani o'ylagansiz?", "Что вы подумали, когда впервые увидели {b:его|её}?"],
+    [1, "Birga o'tgan eng baxtli kuningiz qaysi?", "Какой ваш самый счастливый день вместе?"],
+    [1, "{b}ning qaysi odati sizga eng yoqadi?", "Какая {b:его|её} привычка нравится вам больше всего?"],
+    [1, "{b} bilan bo'lgan eng kulgili lahzangiz qaysi?", "Какой момент с {b:ним|ней} был самым смешным?"],
+    [1, "Qaysi qo'shiq sizga {b}ni eslatadi?", "Какая песня напоминает вам о {b:нём|ней}?"],
+    [1, "{b} bilan qayerga sayohat qilishni orzu qilasiz?", "Куда вы мечтаете поехать вместе с {b:ним|ней}?"],
+    [1, "{b}ning qaysi gapi hali ham yodingizda?", "Какие {b:его|её} слова вы до сих пор помните?"],
+    [1, "{b}ga hali aytmagan bitta minnatdorchiligingizni ayting.", "Скажите {b:ему|ей} одно «спасибо», которое ещё не говорили."],
+    [1, "Bir so'z bilan: {b} siz uchun kim?", "Одним словом: кто {b:он|она} для вас?"],
+    [1, "Birinchi o'pichingizni eslang — u qanday bo'lgan?", "Вспомните ваш первый поцелуй — каким он был?"],
+    [2, "{b}ning qaysi kiyimi sizni eng ko'p hayajonlantiradi?", "Какая {b:его|её} одежда волнует вас больше всего?"],
+    [2, "{b} sizga qanday qarasa, yuragingiz tez ura boshlaydi?", "Какой {b:его|её} взгляд заставляет ваше сердце биться чаще?"],
+    [2, "{b}ning tanasida eng yoqtirgan joyingiz qaysi?", "Какое место на {b:его|её} теле нравится вам больше всего?"],
+    [2, "Qaysi teginish sizni darhol eritadi?", "Какое прикосновение мгновенно вас растапливает?"],
+    [2, "Orzuyingizdagi romantik kechani tasvirlab bering.", "Опишите ваш идеальный романтический вечер."],
+    [2, "{b}ning qaysi hidi sizga eng yoqadi?", "Какой {b:его|её} запах нравится вам больше всего?"],
+    [2, "{b}ni qachon eng kuchli sog'ingansiz?", "Когда вы скучали по {b:нему|ней} сильнее всего?"],
+    [2, "{b}dan qanday erkalash so'zlarini eshitishni xohlaysiz?", "Какие ласковые слова вы хотите слышать от {b:него|неё}?"],
+    [2, "Qaysi kechamizni yana takrorlashni xohlardingiz?", "Какой наш вечер вы хотели бы повторить?"],
+    [2, "{b} qaysi lahzada sizga eng jozibali ko'ringan?", "В какой момент {b:он|она} казал{b:ся|ась} вам самым привлекательным?"],
+    [3, "Hozir {b}dan nimani xohlaysiz?", "Чего вы сейчас хотите от {b:него|неё}?"],
+    [3, "Hali birga sinab ko'rmagan, lekin qiziqtiradigan bitta narsani ayting.", "Назовите одну вещь, которую вы ещё не пробовали вместе, но хотели бы."],
+    [3, "{b}ning qaysi harakati sizni eng ko'p yondiradi?", "Какое {b:его|её} движение заводит вас больше всего?"],
+    [3, "Eng ehtirosli tushingizni {b}ga aytib bering.", "Расскажите {b:ему|ей} свой самый страстный сон."],
+    [3, "Qaysi pozani eng ko'p yoqtirasiz va nega?", "Какую позу вы любите больше всего и почему?"],
+    [3, "Kunning qaysi vaqtida {b}ni eng ko'p xohlaysiz?", "В какое время дня вы желаете {b:его|её} сильнее всего?"],
+    [3, "Bugun kechqurun {b}ni qanday kiyimda ko'rishni xohlardingiz?", "В чём вы хотели бы увидеть {b:его|её} сегодня вечером?"],
+    [3, "Sizni eng ko'p hayajonlantiradigan so'zni {b}ning qulog'iga pichirlang.", "Прошепчите {b:ему|ей} на ушко слово, которое заводит вас больше всего."],
+    [3, "Eng unutilmas yaqinlik lahzamiz qaysi?", "Какой наш самый незабываемый момент близости?"],
+    [3, "{b}ga bu kecha uchun bitta istagingizni ayting.", "Скажите {b:ему|ей} одно своё желание на эту ночь."]
+  ];
+  Q.forEach(([l, uz, ru], i) => window.CARDS.push({ id: "q" + String(i + 1).padStart(2, "0"), s: "qa", l, uz, ru }));
+
+  // Zar: harakat × joy × vaqt
+  window.DICE = {
+    act: [["o'ping", "Поцелуйте"], ["erkalang", "Ласкайте"], ["yengil tishlang", "Слегка покусайте"], ["barmoq uchlari bilan silang", "Погладьте кончиками пальцев"], ["lablaringiz bilan erkalang", "Ласкайте губами"], ["nafasingiz bilan isiting", "Согрейте дыханием"]],
+    part: [["bo'ynini", "шею"], ["qulog'ini", "ушко"], ["lablarini", "губы"], ["yelkalarini", "плечи"], ["ko'ksini", "грудь"], ["qornini", "живот"], ["belini", "поясницу"], ["sonlarini", "бёдра"], ["kaftlarini", "ладони"], ["orqasini", "спину"]],
+    time: [["20 soniya", "20 секунд"], ["1 daqiqa", "1 минуту"], ["2 daqiqa", "2 минуты"]]
+  };
+
+  // G'ildirak: [qisqa nom uz, ru, to'liq vazifa uz, ru]
+  window.WHEEL = [
+    ["O'pich", "Поцелуй", "{a}, {b}ni bir daqiqa ehtiros bilan o'ping.", "{a}, страстно целуйте {b:его|её} целую минуту."],
+    ["Massaj", "Массаж", "{a} {b}ga 3 daqiqa massaj qiladi.", "{a} делает {b:ему|ей} массаж 3 минуты."],
+    ["Kiyim", "Одежда", "{a} bitta kiyimini yechadi.", "{a} снимает одну вещь."],
+    ["Pichirlash", "Шёпот", "{a}, {b}ning qulog'iga eng ehtirosli istagingizni pichirlang.", "{a}, прошепчите {b:ему|ей} на ушко самое страстное желание."],
+    ["Raqs", "Танец", "{a} {b} uchun bitta qo'shiqda raqs qiladi.", "{a} танцует для {b:него|неё} одну песню."],
+    ["Erkalash", "Ласка", "{b} qayerni erkalashni aytadi — {a} bajaradi.", "{b} говорит, где ласкать, — {a} выполняет."],
+    ["Poza", "Поза", "{a} keyingi pozani tanlaydi.", "{a} выбирает следующую позу."],
+    ["Istak", "Желание", "{b} bitta istak aytadi — {a} bajaradi.", "{b} загадывает желание — {a} исполняет."]
+  ];
+})();

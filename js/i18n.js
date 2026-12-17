@@ -69,7 +69,15 @@
     banDone: "Bu karta boshqa chiqmaydi",
     emptyPool: "Bu sozlamalarda karta qolmadi. Chegaralarni tekshiring.",
     del: "O'chirish",
-    mine: "O'z kartam"
+    mine: "O'z kartam",
+    g_qa: "Savol-javob", gd_qa: "Bir-biringizni yanada yaqinroq bilish",
+    g_dice: "Zar", gd_dice: "Harakat, joy va vaqt — tasodifan",
+    g_wheel: "Sevgi g'ildiragi", gd_wheel: "Aylantiring — nima chiqsa, shuni bajaring",
+    startQa: "Savol kartasini torting", startDice: "Zarlarni tashlang", startWheel: "G'ildirakni aylantiring",
+    drawDice: "Zarni<br>tashlash", drawWheel: "Aylan\u00ADtirish",
+    music: "Fon musiqasi", m_off: "O'chiq", m_rain: "Yomg'ir", m_sea: "Dengiz", m_fire: "Gulxan", m_pad: "Mayin kuy",
+    volume: "Ovoz balandligi",
+    musicNote: "Telefoningizdagi o'z musiqangizni ham yoqishingiz mumkin — Ikkimiz uni to'xtatmaydi."
   };
 
   const ru = {
@@ -141,7 +149,15 @@
     banDone: "Эта карта больше не выпадет",
     emptyPool: "При этих настройках карт не осталось. Проверьте границы.",
     del: "Удалить",
-    mine: "Моя карта"
+    mine: "Моя карта",
+    g_qa: "Вопрос-ответ", gd_qa: "Узнать друг друга ещё ближе",
+    g_dice: "Кубики", gd_dice: "Действие, место и время — случайно",
+    g_wheel: "Колесо любви", gd_wheel: "Крутите — что выпадет, то и делайте",
+    startQa: "Вытяните карту с вопросом", startDice: "Бросьте кубики", startWheel: "Крутите колесо",
+    drawDice: "Бросить<br>кубики", drawWheel: "Крутить",
+    music: "Фоновая музыка", m_off: "Выкл", m_rain: "Дождь", m_sea: "Море", m_fire: "Камин", m_pad: "Мелодия",
+    volume: "Громкость",
+    musicNote: "Можно включить и свою музыку на телефоне — Ikkimiz её не остановит."
   };
 
   // O'zbek lotin → kirill. Tutuq belgisi va o', g' ning barcha yozilishlari hisobga olingan.
