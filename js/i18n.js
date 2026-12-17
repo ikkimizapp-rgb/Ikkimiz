@@ -76,7 +76,7 @@
     startQa: "Savol kartasini torting", startDice: "Zarlarni tashlang", startWheel: "G'ildirakni aylantiring",
     drawDice: "Zarni<br>tashlash", drawWheel: "Aylan\u00ADtirish",
     music: "Fon musiqasi", m_off: "O'chiq", m_rain: "Yomg'ir", m_sea: "Dengiz", m_fire: "Gulxan", m_pad: "Mayin kuy",
-    volume: "Ovoz balandligi",
+    volume: "Ovoz balandligi", dA: "Harakat", dP: "Joy", dT: "Vaqt",
     musicNote: "Telefoningizdagi o'z musiqangizni ham yoqishingiz mumkin — Ikkimiz uni to'xtatmaydi."
   };
 
@@ -156,7 +156,7 @@
     startQa: "Вытяните карту с вопросом", startDice: "Бросьте кубики", startWheel: "Крутите колесо",
     drawDice: "Бросить<br>кубики", drawWheel: "Крутить",
     music: "Фоновая музыка", m_off: "Выкл", m_rain: "Дождь", m_sea: "Море", m_fire: "Камин", m_pad: "Мелодия",
-    volume: "Громкость",
+    volume: "Громкость", dA: "Действие", dP: "Место", dT: "Время",
     musicNote: "Можно включить и свою музыку на телефоне — Ikkimiz её не остановит."
   };
 

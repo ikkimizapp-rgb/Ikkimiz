@@ -121,10 +121,10 @@
     const X = window.DICE, r = (n, k) => { let v; do { v = Math.floor(Math.random() * n); } while (n > 1 && v === lastDice[k]); return v; };
     const i = r(X.act.length, 0), j = r(X.part.length, 1), k = Math.floor(Math.random() * X.time.length);
     lastDice = [i, j];
-    const [au, ar] = X.act[i], [pu, pr] = X.part[j], [tu, tr] = X.time[k];
-    cur = { id: "d", gen: 1, s: "dice", uz: `{b}ning ${pu} ${au} · ${tu}`, ru: `${ar} {b:его|её} ${pr} · ${tr}` };
+    const [au, ar, as, ars] = X.act[i], [pu, pr, ps, prs] = X.part[j], [tu, tr, ts, trs] = X.time[k];
+    cur = { id: "d", gen: 1, s: "dice", uz: `{b}ning ${pu} ${au}\u00A0·\u00A0${tu.replace(" ", "\u00A0")}`, ru: `${ar} {b:его|её} ${pr}\u00A0·\u00A0${tr.replace(" ", "\u00A0")}`, faces: [[as, ars], [ps, prs], [ts, trs]] };
     curPeople = people(); renderCard(true);
-    setTimeout(chime, 0); turn ^= 1; renderTurn(); stopT();
+    setTimeout(chime, 650); turn ^= 1; renderTurn(); stopT();
   }
 
   // ---- G'ildirak ----
@@ -168,6 +168,13 @@
     const el = $("card"), g = game();
     $("fav").style.visibility = $("ban").style.visibility = cur && !cur.gen ? "" : "hidden";
     el.classList.remove("dice");
+    if (g.type === "dice") {
+      const face = f => !f ? "?" : S.lang === "ru" ? f[1] : S.lang === "uz-cyrl" ? window.toCyr(f[0]) : f[0];
+      const F = cur && cur.faces || [0, 0, 0];
+      el.style.setProperty("--pic", ART.cmd);
+      el.innerHTML = `<div class="dicebox${anim ? " roll" : ""}"><div class="dice3">${F.map((f, i) => `<div class="dcol"><div class="die" style="--i:${i}"><span>${esc(face(f))}</span></div><small>${esc(T(["dA", "dP", "dT"][i]))}</small></div>`).join("")}</div><p>${esc(cur ? fill(cur, curPeople) : T(g.start))}</p></div>`;
+      return;
+    }
     if (g.type === "wheel") {
       el.style.setProperty("--pic", ART.pose);
       el.innerHTML = `<div class="wheelbox"><div class="wheel" style="--r:${wRot}deg">${wheelSvg()}</div><p>${esc(cur ? fill(cur, curPeople) : T(g.start))}</p></div>`;

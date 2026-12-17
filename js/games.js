@@ -36,10 +36,11 @@
   Q.forEach(([l, uz, ru], i) => window.CARDS.push({ id: "q" + String(i + 1).padStart(2, "0"), s: "qa", l, uz, ru }));
 
   // Zar: harakat × joy × vaqt
+  // [to'liq uz, to'liq ru, kubikdagi qisqa uz, qisqa ru]
   window.DICE = {
-    act: [["o'ping", "Поцелуйте"], ["erkalang", "Ласкайте"], ["yengil tishlang", "Слегка покусайте"], ["barmoq uchlari bilan silang", "Погладьте кончиками пальцев"], ["lablaringiz bilan erkalang", "Ласкайте губами"], ["nafasingiz bilan isiting", "Согрейте дыханием"]],
-    part: [["bo'ynini", "шею"], ["qulog'ini", "ушко"], ["lablarini", "губы"], ["yelkalarini", "плечи"], ["ko'ksini", "грудь"], ["qornini", "живот"], ["belini", "поясницу"], ["sonlarini", "бёдра"], ["kaftlarini", "ладони"], ["orqasini", "спину"]],
-    time: [["20 soniya", "20 секунд"], ["1 daqiqa", "1 минуту"], ["2 daqiqa", "2 минуты"]]
+    act: [["o'ping", "Поцелуйте", "O'pish", "Поцелуй"], ["erkalang", "Ласкайте", "Erkalash", "Ласка"], ["yengil tishlang", "Слегка покусайте", "Tishlash", "Укус"], ["barmoq uchlari bilan silang", "Погладьте кончиками пальцев", "Silash", "Пальцы"], ["lablaringiz bilan erkalang", "Ласкайте губами", "Lablar", "Губы"], ["nafasingiz bilan isiting", "Согрейте дыханием", "Nafas", "Дыхание"]],
+    part: [["bo'ynini", "шею", "Bo'yin", "Шея"], ["qulog'ini", "ушко", "Quloq", "Ушко"], ["lablarini", "губы", "Lab", "Губы"], ["yelkalarini", "плечи", "Yelka", "Плечи"], ["ko'ksini", "грудь", "Ko'ks", "Грудь"], ["qornini", "живот", "Qorin", "Живот"], ["belini", "поясницу", "Bel", "Поясница"], ["sonlarini", "бёдра", "Son", "Бёдра"], ["kaftlarini", "ладони", "Kaft", "Ладони"], ["orqasini", "спину", "Orqa", "Спина"]],
+    time: [["20 soniya", "20 секунд", "20 son.", "20 сек"], ["1 daqiqa", "1 минуту", "1 daq.", "1 мин"], ["2 daqiqa", "2 минуты", "2 daq.", "2 мин"]]
   };
 
   // G'ildirak: [qisqa nom uz, ru, to'liq vazifa uz, ru]

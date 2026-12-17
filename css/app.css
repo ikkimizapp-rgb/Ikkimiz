@@ -111,7 +111,6 @@ textarea{font:inherit;font-size:16px;color:inherit;background:rgba(0,0,0,.25);bo
 @media(prefers-reduced-motion:reduce){.toast,.flip,.splash .logo{animation:none}.splash{transition:none}}
 
 /* Zar va g'ildirak */
-.dice{animation:shake .5s ease}
 @keyframes shake{0%{transform:rotate(-8deg) scale(.85);opacity:.3}40%{transform:rotate(6deg)}70%{transform:rotate(-3deg)}100%{transform:none;opacity:1}}
 .dice p b{color:var(--gold);font-weight:800}
 .wheelbox{display:grid;justify-items:center;gap:14px;width:100%}
@@ -121,5 +120,16 @@ textarea{font:inherit;font-size:16px;color:inherit;background:rgba(0,0,0,.25);bo
 .wheelbox p{font-size:clamp(17px,4.6vw,21px)!important}
 .wheel text{font:700 11px "Nunito Sans",sans-serif;fill:#fff}
 input[type=range]{padding:0;min-height:36px;accent-color:var(--rose);background:none;border:0}
-@media(prefers-reduced-motion:reduce){.dice{animation:none}.wheel svg.w{transition-duration:.01s}}
+@media(prefers-reduced-motion:reduce){.roll .die,.roll p{animation:none!important}.wheel svg.w{transition-duration:.01s}}
 #mlist button{flex:1 1 30%}
+.dicebox{display:grid;justify-items:center;gap:22px;width:100%}
+.dice3{display:flex;justify-content:center;gap:12px;width:100%}
+.die{width:min(92px,26vw,13svh);aspect-ratio:1;border-radius:20%;display:grid;place-items:center;padding:6px;background:linear-gradient(145deg,#fff6f2,#f3d2d9);color:#5c1328;box-shadow:inset -4px -6px 10px rgba(92,19,40,.25),inset 3px 3px 6px #fff,0 10px 22px rgba(0,0,0,.45);border:2px solid var(--gold)}
+.die span{font-weight:800;font-size:clamp(13px,3.8vw,16px);line-height:1.15;text-align:center;overflow-wrap:anywhere}
+.roll .die{animation:roll .9s cubic-bezier(.2,.8,.3,1) both;animation-delay:calc(var(--i) * .15s)}
+@keyframes roll{0%{transform:translateY(-60px) rotate(-200deg) scale(.6);opacity:0}60%{transform:translateY(6px) rotate(15deg) scale(1.05);opacity:1}80%{transform:translateY(-4px) rotate(-6deg)}100%{transform:none}}
+.roll p{animation:fade .4s ease .9s both}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.dicebox p{font-size:clamp(18px,5vw,23px)!important}
+.dcol{display:grid;justify-items:center;gap:6px}
+.dcol small{font-size:12px;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.06em;text-shadow:0 1px 6px rgba(0,0,0,.8)}
