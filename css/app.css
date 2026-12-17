@@ -406,3 +406,7 @@ input[type=range]{padding:0;min-height:36px;accent-color:var(--rose);background:
 .yn button{flex:1;min-height:44px;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);color:#fff;font-weight:800}
 .yn button[aria-pressed=true]{background:#3fae62;border-color:#3fae62}
 .yn button[data-y="0"][aria-pressed=true]{background:#8a3a4a;border-color:#8a3a4a}
+.rclock{display:grid;justify-items:center;gap:4px;padding:12px;border-radius:16px;background:rgba(26,5,12,.75);border:1px solid rgba(255,255,255,.16)}
+.rclock b{font:800 40px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#fff}
+.rclock span{font-size:13.5px;color:var(--mut);font-weight:700;text-align:center}
+.rclock.up{color:var(--gold);font-weight:800;font-size:15px;text-align:center}
