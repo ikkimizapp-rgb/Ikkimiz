@@ -43,6 +43,21 @@
   </div>
 </div>
 
+<!-- Birinchi sozlash: bu telefon kimniki -->
+<div class="cover gate" id="setup" hidden>
+  <div class="box">
+    <img class="logo" src="icons/icon-192.png" alt="">
+    <p class="txt" data-t="whoAmI"></p>
+    <div class="seg me" id="me1"></div>
+    <div class="names">
+      <label><span data-t="husband"></span><input id="sn1" autocomplete="off" maxlength="24"></label>
+      <label><span data-t="wife"></span><input id="sn2" autocomplete="off" maxlength="24"></label>
+    </div>
+    <p class="tagline small" data-t="meNote"></p>
+    <button class="go" id="setgo" data-t="startApp" disabled></button>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" hidden></div>
 <!-- Bosh ekran -->
 <div class="home" id="home">
@@ -105,6 +120,10 @@
     <div class="names">
       <label><span data-t="husband"></span><input id="n1" autocomplete="off" maxlength="24"></label>
       <label><span data-t="wife"></span><input id="n2" autocomplete="off" maxlength="24"></label>
+    </div>
+    <div>
+      <div class="lbl" data-t="thisPhone"></div>
+      <div class="seg" id="me"></div>
     </div>
     <div id="whobox">
       <div class="lbl" data-t="who"></div>

@@ -196,3 +196,7 @@ input[type=range]{padding:0;min-height:36px;accent-color:var(--rose);background:
 .tile b{font:600 18px/1.2 "Playfair Display",serif}
 .tile span{font-size:12.5px;line-height:1.35;color:var(--mut)}
 @media(prefers-reduced-motion:reduce){.cd.on .fl{animation:none}}
+.tagline.small{font-size:13px}
+.seg.me button{min-height:56px;font-size:16px}
+.go:disabled{opacity:.45;box-shadow:none}
+#setup .names{width:100%;text-align:start}

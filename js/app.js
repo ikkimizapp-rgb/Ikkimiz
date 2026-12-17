@@ -292,6 +292,7 @@
   function renderSettings() {
     const LANGS = [["uz", "O'zbek"], ["uz-cyrl", "Ўзбек"], ["ru", "Русский"]];
     seg("lang", LANGS, "lang", applyLang);
+    seg("me", [["1", T("meHusband")], ["2", T("meWife")]], "me");
     seg("who", [["turn", T("byTurn")], ["1", nm(1)], ["2", nm(2)]], "who", () => { renderTurn(); });
     seg("bl", [["1", nm(1)], ["2", nm(2)]], "bl", () => { renderTurn(); renderCal(); if (cur && cur.s === "blind") { curPeople = people(); renderCard(false); } });
     seg("ord", [["0", T("random")], ["1", T("softToHot")]], "ord");
@@ -501,6 +502,27 @@
     $("mus").classList.toggle("on", S.mus !== "off");
   }
 
+  // ---- Birinchi sozlash: bu telefon egasi (ikki telefon rejimi uchun) va ismlar ----
+  function setup() {
+    if (S.me) return;
+    const el = $("setup"); el.hidden = false;
+    for (const x of el.querySelectorAll("[data-t]")) x.textContent = T(x.dataset.t);
+    $("sn1").placeholder = T("defHusband"); $("sn2").placeholder = T("defWife");
+    $("sn1").value = S.n1; $("sn2").value = S.n2;
+    const paint = () => {
+      $("me1").innerHTML = [["1", T("meHusband")], ["2", T("meWife")]].map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${S.me0 === v}">${esc(l)}</button>`).join("");
+      $("setgo").disabled = !S.me0;
+    };
+    $("me1").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.me0 = b.dataset.v; paint(); };
+    $("setgo").onclick = () => {
+      S.me = S.me0; delete S.me0;
+      S.n1 = $("sn1").value.trim(); S.n2 = $("sn2").value.trim(); saveS();
+      $("n1").value = S.n1; $("n2").value = S.n2;
+      el.hidden = true; applyLang();
+    };
+    paint();
+  }
+
   // ---- 18+ oynasi va ochilish ekrani ----
   function gate(next) {
     if (load("adult", false)) return next();
@@ -511,8 +533,8 @@
       $("gprivacy").href = "privacy.html#" + S.lang;
       $("glang").innerHTML = LANGS.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${S.lang === v}">${l}</button>`).join("");
     };
-    $("glang").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.lang = b.dataset.v; saveS(); paint(); };
-    $("gyes").onclick = () => { store("adult", true); g.hidden = true; next(); };
+    $("glang").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.lang = b.dataset.v; saveS(); paint(); applyLang(); };
+    $("gyes").onclick = () => { store("adult", true); g.hidden = true; applyLang(); next(); };
     $("gno").onclick = () => { $("gtxt").textContent = T("gateBye"); $("gyes").hidden = $("gno").hidden = true; };
     paint();
   }
@@ -618,7 +640,7 @@
     };
     // Ochilish ekranini yopish
     const sp = $("splash");
-    setTimeout(() => { sp.classList.add("out"); setTimeout(() => sp.remove(), 500); gate(() => {}); }, 700);
+    setTimeout(() => { sp.classList.add("out"); setTimeout(() => sp.remove(), 500); gate(setup); }, 700);
   }
 
   // Internetsiz ishlash (faqat https yoki localhost sahifada)

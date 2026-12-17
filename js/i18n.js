@@ -88,6 +88,9 @@
     gd_limits: "Chegaralar, sevimlilar va o'z kartalaringiz",
     hello: "Xush kelibsiz, <b>{a}</b> va <b>{b}</b>", moodSoft: "🌸 Romantik", moodHot: "🔥 Olovli",
     nights: "<b>{n}</b> kecha birga", litToday: "Bugungi sham yondi", litNot: "Bugun o'ynasangiz, yangi sham yonadi",
+    whoAmI: "Bu telefon kimniki?", meHusband: "Men — erman", meWife: "Men — xotinman",
+    meNote: "Ikki telefonni ulaganda kerak bo'ladi. Keyin sozlamalardan o'zgartirish mumkin.",
+    startApp: "Boshlash", thisPhone: "Bu telefon egasi",
     volume: "Ovoz balandligi", dA: "Harakat", dP: "Joy", dT: "Vaqt",
     musicNote: "Telefoningizdagi o'z musiqangizni ham yoqishingiz mumkin — Ikkimiz uni to'xtatmaydi."
   };
@@ -180,6 +183,9 @@
     gd_limits: "Границы, избранное и свои карты",
     hello: "Добро пожаловать, <b>{a}</b> и <b>{b}</b>", moodSoft: "🌸 Романтика", moodHot: "🔥 Страсть",
     nights: "Вечеров вместе: <b>{n}</b>", litToday: "Сегодняшняя свеча зажжена", litNot: "Сыграйте сегодня — зажжётся новая свеча",
+    whoAmI: "Чей это телефон?", meHusband: "Я — муж", meWife: "Я — жена",
+    meNote: "Понадобится при соединении двух телефонов. Можно изменить в настройках.",
+    startApp: "Начать", thisPhone: "Владелец телефона",
     volume: "Громкость", dA: "Действие", dP: "Место", dT: "Время",
     musicNote: "Можно включить и свою музыку на телефоне — Ikkimiz её не остановит."
   };
