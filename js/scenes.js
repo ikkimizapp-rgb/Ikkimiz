@@ -521,6 +521,232 @@ window.SCENES = [
         fail: "🚨 Дверь машины распахнулась. На пороге — муж: «Я так и знал…» Музыка смолкла, вся свадьба смотрит на вас."
       }
     }
+  },
+  {
+    id: "resort", e: "🏖️", art: "act", hidden: 1, sus: 1,
+    uz: {
+      t: "Dam olish maskani", d: "Dengiz bo'yidagi kurort. Ikkalangiz ham oilangiz bilan dam olishga kelgansiz — bir mehmonxonada. Birinchi kuni plyajda nigohlar to'qnashdi… va bir hafta oldinda.",
+      ra: "xotini bilan dam olayotgan erkak", rb: "eri bilan dam olayotgan ayol",
+      set: "Yozgi kiyim, quyosh ko'zoynagi, sochiq va bir shisha krem yoki yog' tayyorlang. Dengiz to'lqinlari ovozini qo'ying. Polga ikki sochiq yoyib, «plyaj» qiling. Turmush o'rtoqlar xayoliy: ular yonginada quyoshda yotibdi.",
+      rule: "Kurort kichik — hamma bir-birini ko'radi. Turmush o'rtoqlar har doim yaqin: faqat nigoh, «tasodifiy» uchrashuvlar va yashirin daqiqalar.",
+      cards: {
+        a: [
+          { c: "Siz uni birinchi kuni plyajda ko'rdingiz va o'shandan beri boshqa narsani o'ylay olmaysiz.", g: "Bu hafta tugaguncha u bilan yaqinlik qiling — birinchi bo'lib u yozsin.", l: "Bu dengiz men uchun faqat bugun shunday chiroyli." },
+          { c: "Xotiningiz bilan munosabatlaringiz sovib ketgan. Bu ta'til — oxirgi urinish edi… lekin siz boshqasini uchratdingiz.", g: "Uni tungi plyajga olib chiqing va u bilan yaqinlik qiling.", l: "Bu yerda men o'zimni yana tirik his qilyapman." },
+          { c: "Siz uning erini taniysiz — ishxonangizdagi raqobatchi. Bu o'yin siz uchun ikki baravar shirin.", g: "Uning eri yaqin turganda unga yashirin belgi bering — keyin u bilan yaqinlik qiling.", l: "Kurortda hamma narsa boshqacha, shunday emasmi?" }
+        ],
+        b: [
+          { c: "Siz bu ta'tilni bir yil kutdingiz. Lekin eringiz faqat telefoniga qarab yotibdi.", g: "Uni o'zingizga orqangizga krem surtishga ko'ndiring — va hafta tugaguncha u bilan yaqinlik qiling.", l: "Quyosh juda kuchli… orqamga yetolmayapman." },
+          { c: "Siz uni yillar oldin talabalikda bilgansiz. U sizni tanimadi — yoki tanimaganga oldi.", g: "U sizni o'zi tanisin — va bu safar sizlar orasida hech narsa to'xtamasin.", l: "Sizni qayerdadir ko'rganman… talabalikdami?" },
+          { c: "Bu — sizning oxirgi kechangiz. Ertaga samolyot va yana oddiy hayot.", g: "Oxirgi kechani unutilmas qiling — u bilan tong ottiring.", l: "Ertaga hammasi tush bo'lib qoladi." }
+        ]
+      },
+      st: [
+        { t: "Plyaj", x: "Issiq qum, to'lqinlar. Ikkalangiz yonma-yon sochiqlarda — turmush o'rtoqlaringiz bir necha qadam narida. Faqat ko'zoynak ostidan nigohlar.", s: ["b", "Kechirasiz, kremingiz bormi? Meniki tugab qolibdi."], m: 3,
+          evs: [
+            { k: "hide", x: "🕶️ {A}, xotiningiz ko'zoynagini yechib, sizga qarayapti! Tezda dengizga qarang!", b: "Qaradim" },
+            { k: "ask", x: "🧴 {B}, eringiz so'radi: «Haligi erkak bilan nima gaplashding?»", o: [["«Krem so'radim, xolos»", 0], ["«Qaysi erkak?»", 20], ["«Ob-havo haqida»", 10]] }
+          ] },
+        { t: "Krem", x: "Turmush o'rtoqlar suzishga ketdi. Bir necha daqiqa bor: krem surtish — bahona, teginish — maqsad.", s: ["a", "Orqangizga surtib qo'yaymi? Quyosh juda kuchli."], m: 4,
+          evs: [
+            { k: "hide", x: "🌊 Turmush o'rtoqlar suvdan chiqib kelyapti! Tezda o'z sochig'ingizga!", b: "Joyimizdamiz!" },
+            { k: "hush", x: "👀 Qo'shni sochiqdagi xola sizlarga qarab qoldi… Gaplashmang, jim!", b: "Jim bo'ldik" },
+            { k: "ask", x: "📸 {A}, xotiningiz suvdan qo'l silkiyapti: «Meni rasmga ol!»", o: [["Tezda borib rasmga olish", 0], ["«Hozir, telefon qayerda…»", 10], ["Eshitmaganga olish", 25]] }
+          ] },
+        { t: "Kechki shou", x: "Mehmonxonaning kechki shousi. Hamma bir zalda, musiqa baland. Olomon ichida qo'llar «tasodifan» to'qnashadi.", s: ["b", "Kechasi plyaj butunlay bo'sh bo'ladi… bilasizmi?"], m: 3,
+          evs: [
+            { k: "hide", x: "🎤 Boshlovchi sizni sahnaga chaqirdi — hamma sizga qarayapti! Uzoqlashing!", b: "Uzoqlashdik" },
+            { k: "hush", x: "💃 {A}, xotiningiz raqs tushyapti — sizdan atigi ikki qadam narida! Shivirlamang!", b: "Jim turdik" },
+            { k: "ask", x: "🍹 {B}, eringiz so'radi: «Nega bunchalik qizarib ketding?»", o: [["«Kokteyl kuchli ekan»", 0], ["«Bu yer juda issiq»", 5], ["«Qizarganim yo'q!»", 25]] }
+          ] },
+        { t: "Tungi plyaj", x: "Yarim tun. Turmush o'rtoqlar uxlab qoldi. Siz bo'm-bo'sh plyajdasiz — oy, to'lqinlar va ikkalangiz. Maqsadingizga erishish vaqti.", s: ["a", "Keldingiz… men kelmaysiz deb o'ylagandim."], m: 6,
+          evs: [
+            { k: "hide", x: "🔦 Qorovul fonar bilan plyajni aylanyapti! Shezlong ortiga yashiring!", b: "Yashirindik!" },
+            { k: "ask", x: "📱 {B}, eringiz uyg'onib yozdi: «Qayerdasan?»", o: [["«Uyqum kelmadi, balkondaman»", 0], ["«Dengizga qarab o'tiribman»", 10], ["Javob bermaslik", 30]] },
+            { k: "hush", x: "👫 Yonginadan bir juftlik o'tib ketyapti! Qimirlamang!", b: "Qimirlamadik" },
+            { k: "hide", x: "💡 {A}, xonangiz derazasida chiroq yondi — xotiningiz uyg'ondi! Ajraling!", b: "Ajraldik!" }
+          ] },
+        { t: "Nonushta", x: "Ertalab. Ikki oila bir restoranda, qo'shni stollarda. Hech narsa bo'lmagandek — lekin nigohlar hammasini aytib turibdi.", s: ["b", "(eriga) Bugun qanday yaxshi uxladim…"], m: 3,
+          evs: [
+            { k: "ask", x: "🏖️ {A}, xotiningiz so'radi: «Kecha tunda qayoqqa chiqding?»", o: [["«Uyqum kelmadi, yo'lakda yurdim»", 0], ["«Hech qayoqqa»", 20], ["«Sigaret chekdim»", 10]] },
+            { k: "hide", x: "👋 Turmush o'rtoqlar bir-biri bilan tanishmoqchi: «Keling, bir stolga o'tiramiz!» Ko'zlaringizni olib qoching!", b: "Qochirdik" },
+            { k: "ask", x: "🐚 {B}, eringiz sochingizdan qum topdi: «Bu nima?»", o: [["«Kecha suzgan edim-ku»", 0], ["Kulib qo'yish", 10], ["«Bilmadim…»", 25]] }
+          ] }
+      ],
+      end: {
+        soft: "Bu ta'til bir nechta nigoh, bitta krem va oy ostidagi uzun suhbat bilan qoldi. Samolyotlar turli shaharlarga uchdi — lekin dengiz sirni saqlaydi.",
+        hot: "Oy to'lqinlar ustida yaltirardi, plyajda faqat ikkalangiz edingiz. Qolganini o'zingiz davom ettirasiz — bu kechani dengizdan boshqa hech kim bilmaydi 🌊",
+        fail: "🚨 Fonar to'g'ri yuzingizga tushdi. Uning ortida — {A}ning xotini va {B}ning eri. Ta'til shu yerda tugadi…"
+      }
+    },
+    ru: {
+      t: "На отдыхе", d: "Морской курорт. Вы оба приехали отдыхать с семьями — в один отель. В первый же день на пляже встретились взгляды… а впереди целая неделя.",
+      ra: "мужчина на отдыхе с женой", rb: "женщина на отдыхе с мужем",
+      set: "Приготовьте летнюю одежду, солнечные очки, полотенце и крем или масло. Включите шум волн. Расстелите на полу два полотенца — это «пляж». Супруги воображаемые: они загорают где-то рядом.",
+      rule: "Курорт маленький — все друг друга видят. Супруги всегда рядом: только взгляды, «случайные» встречи и тайные минуты.",
+      cards: {
+        a: [
+          { c: "Вы увидели её в первый день на пляже и с тех пор не можете думать ни о чём другом.", g: "До конца недели будьте с ней близки — но первой написать должна она.", l: "Это море красиво только сегодня — для меня." },
+          { c: "С женой давно всё остыло. Этот отпуск был последней попыткой… но вы встретили другую.", g: "Уведите её на ночной пляж и будьте с ней близки.", l: "Здесь я снова чувствую себя живым." },
+          { c: "Вы знаете её мужа — ваш конкурент по работе. Для вас эта игра вдвойне сладкая.", g: "Когда её муж рядом, подайте ей тайный знак — а потом будьте с ней близки.", l: "На курорте всё по-другому, правда?" }
+        ],
+        b: [
+          { c: "Вы ждали этот отпуск целый год. А муж только лежит и смотрит в телефон.", g: "Уговорите его намазать вам спину кремом — и до конца недели будьте с ним близки.", l: "Солнце такое сильное… не дотянусь до спины." },
+          { c: "Вы знали его много лет назад, в студенчестве. Он вас не узнал — или сделал вид.", g: "Пусть он сам вас узнает — и в этот раз ничто вас не остановит.", l: "Мы где-то встречались… в студенчестве?" },
+          { c: "Это ваш последний вечер. Завтра самолёт и снова обычная жизнь.", g: "Сделайте последнюю ночь незабываемой — встретьте с ним рассвет.", l: "Завтра всё это станет сном." }
+        ]
+      },
+      st: [
+        { t: "Пляж", x: "Горячий песок, волны. Вы на соседних полотенцах — супруги в нескольких шагах. Только взгляды из-под очков.", s: ["b", "Простите, у вас есть крем? Мой закончился."], m: 3,
+          evs: [
+            { k: "hide", x: "🕶️ {A}, жена сняла очки и смотрит на вас! Быстро смотрите на море!", b: "Смотрю" },
+            { k: "ask", x: "🧴 {B}, муж спрашивает: «О чём ты говорила с тем мужчиной?»", o: [["«Попросила крем, и всё»", 0], ["«С каким мужчиной?»", 20], ["«О погоде»", 10]] }
+          ] },
+        { t: "Крем", x: "Супруги ушли купаться. Есть несколько минут: крем — повод, прикосновение — цель.", s: ["a", "Намазать вам спину? Солнце очень сильное."], m: 4,
+          evs: [
+            { k: "hide", x: "🌊 Супруги выходят из воды! Быстро на свои полотенца!", b: "Мы на местах!" },
+            { k: "hush", x: "👀 Тётушка с соседнего полотенца уставилась на вас… Ни слова!", b: "Молчим" },
+            { k: "ask", x: "📸 {A}, жена машет из воды: «Сфотографируй меня!»", o: [["Сразу пойти и сфотографировать", 0], ["«Сейчас, где телефон…»", 10], ["Сделать вид, что не слышите", 25]] }
+          ] },
+        { t: "Вечернее шоу", x: "Вечернее шоу в отеле. Все в одном зале, громкая музыка. В толпе руки «случайно» соприкасаются.", s: ["b", "Ночью пляж совсем пустой… вы знали?"], m: 3,
+          evs: [
+            { k: "hide", x: "🎤 Ведущий зовёт вас на сцену — все смотрят на вас! Отойдите друг от друга!", b: "Отошли" },
+            { k: "hush", x: "💃 {A}, жена танцует в двух шагах от вас! Не шепчитесь!", b: "Молчим" },
+            { k: "ask", x: "🍹 {B}, муж спрашивает: «Чего ты так раскраснелась?»", o: [["«Коктейль крепкий»", 0], ["«Здесь очень жарко»", 5], ["«Я не покраснела!»", 25]] }
+          ] },
+        { t: "Ночной пляж", x: "Полночь. Супруги уснули. Вы на пустом пляже — луна, волны и вы двое. Пора добиться своей цели.", s: ["a", "Вы пришли… я думал, не придёте."], m: 6,
+          evs: [
+            { k: "hide", x: "🔦 Охранник с фонарём обходит пляж! Прячьтесь за шезлонг!", b: "Спрятались!" },
+            { k: "ask", x: "📱 {B}, муж проснулся и пишет: «Ты где?»", o: [["«Не спится, я на балконе»", 0], ["«Сижу, смотрю на море»", 10], ["Не отвечать", 30]] },
+            { k: "hush", x: "👫 Совсем рядом проходит парочка! Замрите!", b: "Замерли" },
+            { k: "hide", x: "💡 {A}, в окне вашего номера зажёгся свет — жена проснулась! Расходитесь!", b: "Разошлись!" }
+          ] },
+        { t: "Завтрак", x: "Утро. Две семьи в одном ресторане, за соседними столами. Будто ничего не было — но взгляды выдают всё.", s: ["b", "(мужу) Как же хорошо я сегодня спала…"], m: 3,
+          evs: [
+            { k: "ask", x: "🏖️ {A}, жена спрашивает: «Куда ты выходил ночью?»", o: [["«Не спалось, гулял по коридору»", 0], ["«Никуда»", 20], ["«Курил»", 10]] },
+            { k: "hide", x: "👋 Супруги решили познакомиться: «Давайте сядем вместе!» Отведите глаза!", b: "Отвели" },
+            { k: "ask", x: "🐚 {B}, муж нашёл песок у вас в волосах: «Это что?»", o: [["«Я же вчера купалась»", 0], ["Отшутиться", 10], ["«Не знаю…»", 25]] }
+          ] }
+      ],
+      end: {
+        soft: "Этот отпуск остался несколькими взглядами, одним кремом и долгим разговором под луной. Самолёты улетели в разные города — но море хранит тайну.",
+        hot: "Луна блестела на волнах, на пляже были только вы. Дальше продолжайте сами — об этой ночи не узнает никто, кроме моря 🌊",
+        fail: "🚨 Луч фонаря ударил прямо в лицо. За ним — ваши супруги. Отпуск закончился здесь…"
+      }
+    }
+  },
+  {
+    id: "oldmsg", e: "💌", art: "lips", hidden: 1, sus: 1,
+    uz: {
+      t: "Eski yozishmalar", d: "Yillar o'tib, kechasi kutilmagan xabar keldi: «Salom… meni eslaysanmi?» Bir paytlar sevishgansiz. Endi ikkalangiz ham oilalisiz. Lekin yozishma to'xtamayapti…",
+      ra: "uylangan erkak — birinchi muhabbatidan xabar oldi", rb: "turmushdagi ayol — yillar o'tib birinchi bo'lib yozgan",
+      set: "Telefonlaringizni qo'lingizga oling — bu sahnada ular haqiqiy rekvizit! Avval turli xonalarda o'tirib, bir-biringizga haqiqatan yozishasiz. Keyin «uchrashasiz». Turmush o'rtoqlar xayoliy: ular yonginada televizor ko'ryapti.",
+      rule: "Yozishmani hech kim ko'rmasligi kerak. Ekran, bildirishnoma ovozi, kulgi — hammasi sizni fosh qilishi mumkin.",
+      cards: {
+        a: [
+          { c: "Siz uni hech qachon unutmagansiz. Uning xabarini ko'rib, qo'llaringiz titrab ketdi.", g: "Yozishmani uchrashuvga aylantiring — va u bilan yaqinlik qiling.", l: "Men seni har kuni eslaganman." },
+          { c: "Siz uning eski rasmlarini hali ham yashirin papkada saqlaysiz.", g: "Yozishmada uni «uchrashaylik» deyishga majburlang — keyin u bilan yaqinlik qiling.", l: "Bilasanmi, men o'sha rasmlarni o'chirmaganman." },
+          { c: "Ajralganingizda aybdor siz edingiz. Bugun buni tuzatmoqchisiz.", g: "Undan kechirim so'rang — va bu kecha u bilan yaqinlik qiling.", l: "O'shanda seni qo'yib yuborganim — eng katta xatoim." }
+        ],
+        b: [
+          { c: "Siz birinchi bo'lib yozdingiz va darhol afsuslandingiz… lekin u javob berdi.", g: "U sizni uchrashuvga o'zi chaqirsin — va u bilan yaqinlik qiling.", l: "Yozmasligim kerak edi… lekin yozdim." },
+          { c: "Eringiz telefoningizni tez-tez tekshiradi. Har bir xabar — xavf.", g: "Hech narsa topilmasin: yozishmani har safar o'chiring — va u bilan yaqinlik qiling.", l: "Har bir xabaringni o'qib, darhol o'chiraman." },
+          { c: "Siz uning birinchi o'pichini hali ham eslaysiz — o'sha bog'da, yomg'ir ostida.", g: "U o'sha o'pichni eslasin — va bu kecha u bilan yaqinlik qiling.", l: "O'sha yomg'irni eslaysanmi?" }
+        ]
+      },
+      st: [
+        { t: "Kutilmagan xabar", x: "Ikkalangiz turli xonalarga o'ting. {B} telefonidan {A}ga haqiqatan yozadi: «Salom… meni eslaysanmi?» Yozishing — lekin turmush o'rtog'ingiz shu yerda!", s: ["b", "Salom… meni eslaysanmi?"], m: 3,
+          evs: [
+            { k: "hide", x: "🛋️ {B}, eringiz yoningizga o'tirib, ekraningizga qarayapti! Chatdan chiqing!", b: "Chiqdim" },
+            { k: "ask", x: "🔔 {A}, bildirishnoma ovozi! Xotiningiz so'radi: «Kim yozyapti bu mahalda?»", o: [["«Ish guruhi, ertangi majlis»", 0], ["«Reklama»", 10], ["«Hech kim»", 25]] }
+          ] },
+        { t: "Ovozli xabar", x: "Yozish yetmay qoldi — ovozli xabar yuborasiz. Lekin uyda hammasi eshitiladi… Shivirlab yozib, shivirlab tinglang.", s: ["a", "(ovozli xabarda, shivirlab) Ovozingni eshitgim keldi…"], m: 3,
+          evs: [
+            { k: "hush", x: "🎧 {A}, xotiningiz qo'shni xonadan: «Kim bilan gaplashyapsan?» Jim!", b: "Jim bo'ldim" },
+            { k: "ask", x: "📱 {B}, ovozli xabar baland ovozda o'ynab ketdi! Eringiz: «Bu kimning ovozi?»", o: [["«Blogerning videosi»", 0], ["«Dugonamning eri»", 15], ["Telefonni yashirish", 25]] },
+            { k: "hide", x: "🚪 Eshik ochilyapti! Telefonni yuzini pastga qo'ying!", b: "Qo'ydik" }
+          ] },
+        { t: "Uchrashuv", x: "«Bir marta ko'rishaylik, xolos.» Eski kafe — yillar oldin uchrashgan joyingiz. Endi bir stolda, yuzma-yuz. Telefonlar stol ustida.", s: ["a", "Sen hech o'zgarmabsan…"], m: 4,
+          evs: [
+            { k: "hide", x: "👩 Kafega {A}ning xotinining dugonasi kirdi! Menyu ortiga yashiring!", b: "Yashirindik" },
+            { k: "ask", x: "📞 {B}, eringiz qo'ng'iroq qilyapti: «Qayerdasan?»", o: [["«Dorixonadaman, navbat katta»", 0], ["«Dugonam bilan kafedaman»", 15], ["Qo'ng'iroqni rad etish", 30]] },
+            { k: "hush", x: "🤫 Qo'shni stolda kimdir sizlarga quloq solyapti! Pichirlang!", b: "Pichirlayapmiz" }
+          ] },
+        { t: "Xotiralar", x: "Kafedan chiqib, uning mashinasiga o'tirdingiz. Eski qo'shiq yangradi — o'sha qo'shiq. Xotiralar, nigohlar… Maqsadingizga erishish vaqti.", s: ["b", "Bu qo'shiqni eslaysanmi? Biz shunga raqs tushgandik…"], m: 6,
+          evs: [
+            { k: "hush", x: "📳 Ikkala telefon ham bir vaqtda titray boshladi… Qimirlamang!", b: "Qimirlamadik" },
+            { k: "hide", x: "🚓 Yonginada politsiya mashinasi to'xtadi! Pastga engashing!", b: "Engashdik" },
+            { k: "ask", x: "📱 {A}, xotiningiz yozdi: «Qachon kelasan? Ovqat sovidi»", o: [["«Tirbandlikdaman, 20 daqiqa»", 0], ["«Ishdan chiqolmayapman»", 10], ["Javob bermaslik", 30]] },
+            { k: "hide", x: "🔦 Kimdir mashina oynasini fonar bilan yoritdi! Yashiring!", b: "Yashirindik!" }
+          ] },
+        { t: "O'chirish", x: "Uyga qaytish vaqti. Yozishmalarni o'chirish, hidni yo'qotish, yuzni tinchlantirish. Oxirgi xabar…", s: ["a", "(oxirgi xabar) Bu oxirgisi… yoki yo'q?"], m: 3,
+          evs: [
+            { k: "ask", x: "🌸 {B}, eringiz: «Senda qandaydir begona atir hidi bor…»", o: [["«Do'konda sinab ko'rdim»", 0], ["«Dugonamniki»", 10], ["«Senga shunday tuyulyapti»", 25]] },
+            { k: "hide", x: "📲 {A}, xotiningiz telefoningizni oldi: «Parolni ayt-chi»! Tezda chatni o'chiring!", b: "O'chirdim" },
+            { k: "ask", x: "💌 {A}, yangi xabar keldi — xotiningiz yonida: «Kimdan?»", o: [["«Bankdan SMS»", 0], ["«Onamdan»", 5], ["«Hech kimdan»", 25]] }
+          ] }
+      ],
+      end: {
+        soft: "Bu kecha faqat xotiralar, eski qo'shiq va uzun suhbat bilan tugadi. Yozishmalar o'chirildi — lekin yurakdagisini o'chirib bo'lmaydi…",
+        hot: "Telefonlar o'chirildi, eski qo'shiq qayta-qayta yangradi. Yillar oldin tugamagan narsa bugun davom etdi… Qolganini o'zingiz davom ettirasiz.",
+        fail: "🚨 Telefon ekrani yonib turibdi — uni ushlab turgan {B}ning eri: «Bu yozishmalar nima?!» Yillar sirini bitta xabar fosh qildi…"
+      }
+    },
+    ru: {
+      t: "Старая переписка", d: "Спустя годы, поздно ночью приходит неожиданное сообщение: «Привет… помнишь меня?» Когда-то вы любили друг друга. Теперь вы оба в браке. Но переписка не прекращается…",
+      ra: "женатый мужчина — получил сообщение от первой любви", rb: "замужняя женщина — спустя годы написала первой",
+      set: "Возьмите телефоны — в этой сцене это настоящий реквизит! Сначала сядьте в разных комнатах и по-настоящему переписывайтесь. Потом «встретитесь». Супруги воображаемые: они рядом смотрят телевизор.",
+      rule: "Переписку никто не должен увидеть. Экран, звук уведомления, смешок — всё может вас выдать.",
+      cards: {
+        a: [
+          { c: "Вы так её и не забыли. Увидев её сообщение, вы почувствовали, как дрожат руки.", g: "Превратите переписку в свидание — и будьте с ней близки.", l: "Я вспоминал тебя каждый день." },
+          { c: "Вы до сих пор храните её старые фото в скрытой папке.", g: "Добейтесь, чтобы она сама написала «давай встретимся» — а потом будьте с ней близки.", l: "Знаешь, я так и не удалил те фото." },
+          { c: "Когда вы расстались, виноваты были вы. Сегодня вы хотите это исправить.", g: "Попросите у неё прощения — и будьте с ней близки этой ночью.", l: "Отпустить тебя тогда — моя самая большая ошибка." }
+        ],
+        b: [
+          { c: "Вы написали первой и сразу пожалели… но он ответил.", g: "Пусть он сам позовёт вас на встречу — и будьте с ним близки.", l: "Мне не стоило писать… но я написала." },
+          { c: "Муж часто проверяет ваш телефон. Каждое сообщение — риск.", g: "Чтобы ничего не нашли, каждый раз удаляйте переписку — и будьте с ним близки.", l: "Я читаю каждое твоё сообщение и сразу удаляю." },
+          { c: "Вы до сих пор помните его первый поцелуй — в том парке, под дождём.", g: "Пусть он вспомнит тот поцелуй — и будьте с ним близки этой ночью.", l: "Помнишь тот дождь?" }
+        ]
+      },
+      st: [
+        { t: "Неожиданное сообщение", x: "Разойдитесь по разным комнатам. {B} по-настоящему пишет партнёру с телефона: «Привет… помнишь меня?» Переписывайтесь — но супруг рядом!", s: ["b", "Привет… помнишь меня?"], m: 3,
+          evs: [
+            { k: "hide", x: "🛋️ {B}, муж сел рядом и смотрит в ваш экран! Выйдите из чата!", b: "Вышла" },
+            { k: "ask", x: "🔔 {A}, звук уведомления! Жена спрашивает: «Кто это пишет так поздно?»", o: [["«Рабочий чат, завтра совещание»", 0], ["«Реклама»", 10], ["«Никто»", 25]] }
+          ] },
+        { t: "Голосовое", x: "Переписки уже мало — вы отправляете голосовое. Но дома всё слышно… Записывайте шёпотом и слушайте тихо.", s: ["a", "(в голосовом, шёпотом) Захотелось услышать твой голос…"], m: 3,
+          evs: [
+            { k: "hush", x: "🎧 {A}, жена из соседней комнаты: «С кем ты разговариваешь?» Тихо!", b: "Затих" },
+            { k: "ask", x: "📱 {B}, голосовое заиграло на всю громкость! Муж: «Чей это голос?»", o: [["«Видео блогера»", 0], ["«Муж подруги»", 15], ["Спрятать телефон", 25]] },
+            { k: "hide", x: "🚪 Дверь открывается! Положите телефон экраном вниз!", b: "Положили" }
+          ] },
+        { t: "Встреча", x: "«Увидимся всего один раз.» Старое кафе — то самое, где вы встречались годы назад. Теперь за одним столом, лицом к лицу. Телефоны на столе.", s: ["a", "Ты совсем не изменилась…"], m: 4,
+          evs: [
+            { k: "hide", x: "👩 {A}, в кафе зашла подруга вашей жены! Спрячьтесь за меню!", b: "Спрятались" },
+            { k: "ask", x: "📞 {B}, звонит муж: «Ты где?»", o: [["«В аптеке, большая очередь»", 0], ["«С подругой в кафе»", 15], ["Сбросить звонок", 30]] },
+            { k: "hush", x: "🤫 За соседним столом кто-то прислушивается! Шёпотом!", b: "Шепчем" }
+          ] },
+        { t: "Воспоминания", x: "Из кафе вы пересели в его машину. Заиграла старая песня — та самая. Воспоминания, взгляды… Пора добиться своей цели.", s: ["b", "Помнишь эту песню? Мы под неё танцевали…"], m: 6,
+          evs: [
+            { k: "hush", x: "📳 Оба телефона завибрировали одновременно… Не двигайтесь!", b: "Не двигались" },
+            { k: "hide", x: "🚓 Рядом остановилась полицейская машина! Пригнитесь!", b: "Пригнулись" },
+            { k: "ask", x: "📱 {A}, жена пишет: «Когда придёшь? Ужин остыл»", o: [["«Стою в пробке, 20 минут»", 0], ["«Не могу уйти с работы»", 10], ["Не отвечать", 30]] },
+            { k: "hide", x: "🔦 Кто-то светит фонариком в окно машины! Прячьтесь!", b: "Спрятались!" }
+          ] },
+        { t: "Удалить всё", x: "Пора домой. Удалить переписку, избавиться от запаха, успокоить лицо. Последнее сообщение…", s: ["a", "(последнее сообщение) Это последнее… или нет?"], m: 3,
+          evs: [
+            { k: "ask", x: "🌸 {B}, муж: «От тебя пахнет чужими духами…»", o: [["«Пробовала в магазине»", 0], ["«Это подругины»", 10], ["«Тебе кажется»", 25]] },
+            { k: "hide", x: "📲 {A}, жена взяла ваш телефон: «Скажи-ка пароль»! Быстро удалите чат!", b: "Удалил" },
+            { k: "ask", x: "💌 {A}, пришло новое сообщение — жена рядом: «От кого?»", o: [["«СМС из банка»", 0], ["«От мамы»", 5], ["«Ни от кого»", 25]] }
+          ] }
+      ],
+      end: {
+        soft: "Эта ночь закончилась воспоминаниями, старой песней и долгим разговором. Переписка удалена — но то, что в сердце, не удалить…",
+        hot: "Телефоны выключены, старая песня звучит снова и снова. То, что не закончилось годы назад, продолжилось сегодня… Дальше продолжайте сами.",
+        fail: "🚨 Экран телефона горит — его держит её муж: «Что это за переписка?!» Одно сообщение раскрыло тайну многих лет…"
+      }
+    }
   }
 ];
 
