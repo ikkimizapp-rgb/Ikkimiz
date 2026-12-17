@@ -173,3 +173,26 @@ input[type=range]{padding:0;min-height:36px;accent-color:var(--rose);background:
 .dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.25);transition:all .2s}
 .dots i.on{background:var(--rose);width:22px;border-radius:4px}
 .hgrp{display:grid;gap:10px}
+.hello{margin:0;font-size:16px;color:var(--mut)}
+.hello b{color:var(--gold)}
+.mood button{font-size:15px;min-height:46px}
+.nights{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:18px;background:rgba(0,0,0,.25);border:1px solid rgba(242,196,109,.15)}
+.cds{display:flex;gap:4px;align-items:flex-end;flex:none}
+.cd{width:13px;height:26px}
+.cd rect{fill:rgba(255,255,255,.18)}
+.cd .fl{fill:rgba(255,255,255,.12)}
+.cd.on rect{fill:#f6e7d0}
+.cd.on .fl{fill:var(--gold);filter:drop-shadow(0 0 4px rgba(242,196,109,.9));animation:flick 1.8s ease-in-out infinite alternate}
+@keyframes flick{from{opacity:.75;transform:translateY(.5px)}to{opacity:1}}
+.cd .fl{transform-origin:8px 10px}
+.nt{display:grid;gap:2px;font-size:15px}
+.nt b{color:var(--gold);font-size:18px}
+.nt small{font-size:12.5px;color:var(--mut)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{display:grid;align-content:start;gap:6px;text-align:start;padding:14px;min-height:154px;border-radius:20px;background:linear-gradient(160deg,rgba(var(--t),.26),rgba(26,5,12,.55) 70%),#2a0a14;border:1px solid rgba(var(--t),.28);box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.tile:active{transform:scale(.97)}
+.tile .ic{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;background:rgba(var(--t),.18);color:var(--gold);margin-bottom:4px}
+.tile .ic svg{width:38px;height:38px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tile b{font:600 18px/1.2 "Playfair Display",serif}
+.tile span{font-size:12.5px;line-height:1.35;color:var(--mut)}
+@media(prefers-reduced-motion:reduce){.cd.on .fl{animation:none}}

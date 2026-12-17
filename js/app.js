@@ -17,7 +17,7 @@
     return "uz";
   }
   // ---- Holat (sozlamalar telefonda saqlanadi) ----
-  const S = Object.assign({ mus: "off", vol: 50, lang: detectLang(), mode: "main", who: "turn", bl: "2", ord: "0", tmr: "0", snd: "1", t: 60, n1: "", n2: "", off: [] }, load("settings", {}));
+  const S = Object.assign({ mood: "hot", mus: "off", vol: 50, lang: detectLang(), mode: "main", who: "turn", bl: "2", ord: "0", tmr: "0", snd: "1", t: 60, n1: "", n2: "", off: [] }, load("settings", {}));
   if (!Array.isArray(S.off)) S.off = [];
   let turn = 0, cur = null, curPeople = null;
   const T = k => (I18N[S.lang] || I18N.uz)[k];
@@ -89,7 +89,9 @@
   // ---- Sevimlilar, "Bizga emas", o'z kartalarim ----
   let FAV = new Set(load("favs", [])), BAN = new Set(load("blocked", [])), MINE = load("custom", []) || [];
   const allCards = () => D.concat(MINE);
-  const allowed = c => !BAN.has(c.id) && !(TAGOF.get(c.id) || []).some(t => S.off.includes(t));
+  // Romantik kayfiyat: faqat yumshoq kartalar (o'z kartalaringiz doim qoladi)
+  const softCard = c => c.u || (c.s === "qa" ? c.l < 3 : !/og.iz|oral|\btil\b|til uchi|echin|taslim|bo.ysun|izmingga|nozik joy|ichki son|qattiq|dadil|cho.qqi|ixtiyor|bog.lang|ustingizga|pozani/i.test(c.uz) && !["oral", "pose", "wall", "strip", "boss"].includes(c.s));
+  const allowed = c => !BAN.has(c.id) && !(TAGOF.get(c.id) || []).some(t => S.off.includes(t)) && (S.mood !== "soft" || softCard(c));
 
   const inMode = c => S.mode === "main" ? c.s !== "blind" && c.s !== "qa"
     : c.s === S.mode && (!c.g || c.g === (S.bl === "1" ? "w" : "m"));
@@ -99,8 +101,11 @@
   const heat = c => c.l * 10 + Math.min(4, (c.uz.match(HOT) || []).length) * 2;
 
   // ---- Karta tortish ----
+  // Sevgi shamlari: o'ynagan har bir kecha uchun bitta sham
+  let NIGHTS = new Set(load("nights", []));
+  function markNight() { const d = dayKey(); if (!NIGHTS.has(d)) { NIGHTS.add(d); store("nights", [...NIGHTS]); } }
   function draw() {
-    unlockAudio();
+    unlockAudio(); markNight();
     if (game().type === "dice") return rollDice();
     if (game().type === "wheel") return spinWheel();
     if (game().type === "guide") return guideNext();
@@ -305,9 +310,20 @@
   // O'yinlar menyusi
   // ---- Bosh ekran ----
   const GROUPS = [["gGames", ["main", "blind", "dice", "wheel", "qa"]], ["gGuides", ["massage", "guide"]], ["gUs", ["limits"]]];
-  const tile = id => id === "limits"
-    ? `<button type="button" class="game" data-go="limits" style="--pic:${esc(ART.lips)}"><b>${esc(T("limitsBtn"))}</b><span>${esc(T("gd_limits"))}</span></button>`
-    : `<button type="button" class="game" data-go="${id}" style="--pic:${esc(ART[GAMES.find(g => g.id === id).art])}"><b>${esc(T("g_" + id))}</b><span>${esc(T("gd_" + id))}</span></button>`;
+  const HEART = (x, y, k) => `<path transform="translate(${x} ${y}) scale(${k})" d="M0 -3c-1.6-2.6-5.5-1.6-5.2 1.4C-5 .6 0 4 0 4s5-3.4 5.2-5.6C5.5-4.6 1.6-5.6 0-3z" fill="currentColor" stroke="none"/>`;
+  const ICONS = {
+    main: `<rect x="8" y="11" width="19" height="27" rx="4" transform="rotate(-12 17 24)"/><rect x="21" y="10" width="19" height="27" rx="4" transform="rotate(10 30 24)"/>${HEART(30, 24, 1.1)}`,
+    blind: `<path d="M7 20c5-3 11-3 17 0 6-3 12-3 17 0v5c-1 6-7 9-12 7-3-1-3.5-3-5-3s-2 2-5 3c-5 2-11-1-12-7z"/><path d="M7 22l-4-3M41 22l4-3"/><path d="M12 25c2 1.5 4 1.5 6 0M30 25c2 1.5 4 1.5 6 0"/>`,
+    dice: `<rect x="6" y="18" width="18" height="18" rx="4"/><rect x="24" y="8" width="17" height="17" rx="4" transform="rotate(14 32 16)"/><g fill="currentColor" stroke="none"><circle cx="11" cy="23" r="1.6"/><circle cx="15" cy="27" r="1.6"/><circle cx="19" cy="31" r="1.6"/><circle cx="30" cy="14" r="1.6"/><circle cx="35" cy="19" r="1.6"/></g>`,
+    wheel: `<circle cx="24" cy="26" r="15"/><path d="M24 11v30M9 26h30M13.4 15.4l21.2 21.2M34.6 15.4L13.4 36.6"/><circle cx="24" cy="26" r="3.5" fill="currentColor"/><path d="M20 5h8l-4 6z" fill="currentColor"/>`,
+    qa: `<path d="M7 10h34v22H23l-9 7v-7H7z"/><path d="M19.5 17.5a4.5 4.5 0 1 1 6 4.2c-1.2.5-1.5 1.3-1.5 2.6"/><circle cx="24" cy="28" r="1.4" fill="currentColor" stroke="none"/>`,
+    massage: `<path d="M13 31V15a2.2 2.2 0 0 1 4.4 0v9M17.4 23V11a2.2 2.2 0 0 1 4.4 0v12M21.8 22V10a2.2 2.2 0 0 1 4.4 0v12.5M26.2 23v-8a2.2 2.2 0 0 1 4.4 0v14c0 7-4.5 11-10.5 11-5 0-8-3-10-7l-3-6.5a2.2 2.2 0 0 1 3.7-2.3L13 30"/><path d="M34 9c2 1.5 2 3.5 0 5s-2 3.5 0 5M39 9c2 1.5 2 3.5 0 5s-2 3.5 0 5"/>`,
+    guide: `<path d="M24 14c-5-4-12-4.5-17-2.5v25c5-2 12-1.5 17 2.5 5-4 12-4.5 17-2.5v-25c-5-2-12-1.5-17 2.5z"/><path d="M24 14v25"/>${HEART(15.5, 24, .9)}${HEART(32.5, 24, .9)}`,
+    limits: `<path d="M24 6l14 5v11c0 9-6 15.5-14 19.5C16 37.5 10 31 10 22V11z"/>${HEART(24, 23, 1.3)}`
+  };
+  const TINT = { main: "255,92,122", blind: "150,90,220", dice: "242,196,109", wheel: "255,120,90", qa: "90,170,220", massage: "230,150,110", guide: "255,92,160", limits: "160,200,140" };
+  const icon = id => `<span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true">${ICONS[id]}</svg></span>`;
+  const tile = id => `<button type="button" class="tile" data-go="${id}" style="--t:${TINT[id]}">${icon(id)}<b>${esc(T(id === "limits" ? "limitsBtn" : "g_" + id))}</b><span>${esc(T("gd_" + id))}</span></button>`;
   function daySeed() { let h = 7; for (const ch of dayKey()) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; }
   function renderHome() {
     $("gamename").textContent = T("g_" + S.mode);
@@ -333,7 +349,13 @@
     $("today").scrollLeft = sl;
     $("dots").innerHTML = items.map(() => "<i></i>").join("");
     paintDots();
-    $("groups").innerHTML = GROUPS.map(([k, ids]) => `<div class="hgrp"><div class="lbl">${esc(T(k))}</div>${ids.map(tile).join("")}</div>`).join("");
+    $("groups").innerHTML = GROUPS.map(([k, ids]) => `<div class="hgrp"><div class="lbl">${esc(T(k))}</div><div class="grid2">${ids.map(tile).join("")}</div></div>`).join("");
+    // Salom, kayfiyat, shamlar
+    $("hello").innerHTML = T("hello").replace("{a}", esc(nm(1))).replace("{b}", esc(nm(2))) + " 💞";
+    seg("mood", [["soft", T("moodSoft")], ["hot", T("moodHot")]], "mood", () => { renderHome(); renderCal(); if (cur && !allowed(cur) && !cur.gen) { cur = null; renderCard(false); } });
+    const days = [...Array(7)].map((_, i) => { const d = new Date(Date.now() - 6 * 36e5 - (6 - i) * 864e5); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); });
+    const candle = on => `<svg class="cd${on ? " on" : ""}" viewBox="0 0 16 30" aria-hidden="true"><path class="fl" d="M8 1c3 3.5 3 6.5 0 9.5-3-3-3-6 0-9.5z"/><rect x="4.5" y="12" width="7" height="17" rx="1.5"/></svg>`;
+    $("nights").innerHTML = `<div class="cds">${days.map(d => candle(NIGHTS.has(d))).join("")}</div><div class="nt"><span>${T("nights").replace("{n}", NIGHTS.size)}</span><small>${esc(T(NIGHTS.has(dayKey()) ? "litToday" : "litNot"))}</small></div>`;
     $("hprivacy").href = "privacy.html#" + S.lang;
   }
   function paintDots() {

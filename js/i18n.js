@@ -86,6 +86,8 @@
     tdGame: "Bugungi o'yin", tdGuide: "Bugungi qo'llanma", tdQ: "Kun savoli",
     gGames: "O'yinlar", gGuides: "Qo'llanmalar", gUs: "Biz uchun",
     gd_limits: "Chegaralar, sevimlilar va o'z kartalaringiz",
+    hello: "Xush kelibsiz, <b>{a}</b> va <b>{b}</b>", moodSoft: "🌸 Romantik", moodHot: "🔥 Olovli",
+    nights: "<b>{n}</b> kecha birga", litToday: "Bugungi sham yondi", litNot: "Bugun o'ynasangiz, yangi sham yonadi",
     volume: "Ovoz balandligi", dA: "Harakat", dP: "Joy", dT: "Vaqt",
     musicNote: "Telefoningizdagi o'z musiqangizni ham yoqishingiz mumkin — Ikkimiz uni to'xtatmaydi."
   };
@@ -176,6 +178,8 @@
     tdGame: "Игра дня", tdGuide: "Путеводитель дня", tdQ: "Вопрос дня",
     gGames: "Игры", gGuides: "Путеводители", gUs: "Для нас",
     gd_limits: "Границы, избранное и свои карты",
+    hello: "Добро пожаловать, <b>{a}</b> и <b>{b}</b>", moodSoft: "🌸 Романтика", moodHot: "🔥 Страсть",
+    nights: "Вечеров вместе: <b>{n}</b>", litToday: "Сегодняшняя свеча зажжена", litNot: "Сыграйте сегодня — зажжётся новая свеча",
     volume: "Громкость", dA: "Действие", dP: "Место", dT: "Время",
     musicNote: "Можно включить и свою музыку на телефоне — Ikkimiz её не остановит."
   };
