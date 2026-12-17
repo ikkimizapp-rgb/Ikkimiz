@@ -68,18 +68,30 @@
       <button class="gear" id="hmus" data-ta="music"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg></button>
       <button class="gear" id="hgear" data-ta="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
     </div>
-    <p class="hello" id="hello"></p>
-    <div class="seg mood" id="mood"></div>
-    <div class="nights" id="nights"></div>
-    <button class="nextdate" id="nextdate" data-go="dates" hidden></button>
-    <button class="cont" id="cont" hidden><span class="play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span><span class="ct"><b data-t="cont"></b><small id="contname"></small></span></button>
-    <div class="lbl" data-t="today"></div>
-    <div class="today" id="today"></div>
-    <div class="dots" id="dots"></div>
-    <button class="helpcard" data-go="help"><span class="hi" aria-hidden="true">🤝</span><span class="ht"><b data-t="hCard"></b><small data-t="hCardT"></small></span><span class="ha" aria-hidden="true">›</span></button>
-    <div id="groups"></div>
+    <!-- 1. Bugun -->
+    <section class="htab" id="tab-today">
+      <p class="hello" id="hello"></p>
+      <div class="seg mood" id="mood"></div>
+      <div class="today" id="today"></div>
+      <div class="dots" id="dots"></div>
+      <button class="cont" id="cont" hidden><span class="play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span><span class="ct"><b data-t="cont"></b><small id="contname"></small></span></button>
+      <div class="hstat">
+        <div class="nights" id="nights"></div>
+        <button class="nextdate" id="nextdate" data-go="dates"></button>
+      </div>
+      <button class="helpcard" data-go="help"><span class="hi" aria-hidden="true">🤝</span><span class="ht"><b data-t="hCard"></b><small data-t="hCardT"></small></span><span class="ha" aria-hidden="true">›</span></button>
+    </section>
+    <!-- 2. O'yinlar -->
+    <section class="htab" id="tab-games" hidden></section>
+    <!-- 3. Biz -->
+    <section class="htab" id="tab-us" hidden></section>
     <p class="foot"><a id="hprivacy" href="privacy.html" data-t="privacy"></a></p>
   </div>
+  <nav class="tabbar" id="tabbar">
+    <button data-tab="today"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg><span data-t="tabToday"></span></button>
+    <button data-tab="games"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.3" fill="currentColor"/><circle cx="15" cy="15" r="1.3" fill="currentColor"/><circle cx="15" cy="9" r="1.3" fill="currentColor"/><circle cx="9" cy="15" r="1.3" fill="currentColor"/></svg><span data-t="tabGames"></span></button>
+    <button data-tab="us"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg><span data-t="tabUs"></span><i class="tdot" id="usdot" hidden></i></button>
+  </nav>
 </div>
 
 <main>

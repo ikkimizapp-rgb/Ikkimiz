@@ -823,7 +823,9 @@
   }
   // O'yinlar menyusi
   // ---- Bosh ekran ----
-  const GROUPS = [["gGames", ["main", "sets", "blind", "role", "dice", "wheel", "qa"]], ["gGuides", ["massage", "guide"]], ["gUs", ["match", "coupons", "challenge", "dates", "jar", "memo", "stories", "help", "limits"]]];
+  // Bosh ekran bo'limlari: Bugun · O'yinlar · Biz
+  const HOME = { games: ["main", "blind", "role", "dice", "wheel", "qa"], guides: ["massage", "guide"], us: ["memo", "dates", "coupons", "challenge", "jar", "match"] };
+  const SETART = { romantic: "act", slow: "cmd", hot: "pose", blind: "pose", blind2: "pose", massage: "cmd", rolenight: "lips", quick: "act" };
   const HEART = (x, y, k) => `<path transform="translate(${x} ${y}) scale(${k})" d="M0 -3c-1.6-2.6-5.5-1.6-5.2 1.4C-5 .6 0 4 0 4s5-3.4 5.2-5.6C5.5-4.6 1.6-5.6 0-3z" fill="currentColor" stroke="none"/>`;
   const ICONS = {
     main: `<rect x="8" y="11" width="19" height="27" rx="4" transform="rotate(-12 17 24)"/><rect x="21" y="10" width="19" height="27" rx="4" transform="rotate(10 30 24)"/>${HEART(30, 24, 1.1)}`,
@@ -847,6 +849,14 @@
   };
   const TINT = { main: "255,92,122", blind: "150,90,220", dice: "242,196,109", wheel: "255,120,90", qa: "90,170,220", massage: "230,150,110", guide: "255,92,160", limits: "160,200,140", match: "255,92,122", coupons: "242,160,90", challenge: "120,190,160", dates: "240,200,110", jar: "170,140,230", memo: "200,150,110", stories: "255,140,170", help: "242,196,109", role: "230,110,170", sets: "255,120,80" };
   const icon = id => `<span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true">${ICONS[id]}</svg></span>`;
+  const gcard = id => { const g = GAMES.find(x => x.id === id); return `<button type="button" class="gcard" data-go="${id}" style="--t:${TINT[id]};--pic:${esc(ART[g.art])}">${icon(id)}<b>${esc(T("g_" + id))}</b><span>${esc(T("gd_" + id))}</span></button>`; };
+  const banner = (id, top, title, desc, art) => `<button type="button" class="banner" data-go="${id}" style="--t:${TINT[id]};--pic:${esc(ART[art])}"><small>${top}</small><b>${esc(title)}</b><span>${esc(desc)}</span></button>`;
+  const helpRow = () => `<button class="helpcard" data-go="help"><span class="hi" aria-hidden="true">🤝</span><span class="ht"><b>${esc(T("hCard"))}</b><small>${esc(T("hCardT"))}</small></span><span class="ha" aria-hidden="true">›</span></button>`;
+  function paintTabs() {
+    const t = ["today", "games", "us"].includes(S.tab) ? S.tab : "today";
+    for (const k of ["today", "games", "us"]) $("tab-" + k).hidden = k !== t;
+    for (const b of $("tabbar").children) b.setAttribute("aria-current", b.dataset.tab === t ? "page" : "false");
+  }
   const tile = id => `<button type="button" class="tile" data-go="${id}" style="--t:${TINT[id]}">${icon(id)}<b>${esc(T(id === "limits" ? "limitsBtn" : "g_" + id))}</b><span>${esc(T("gd_" + id))}</span></button>`;
   function daySeed() { let h = 7; for (const ch of dayKey()) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; }
   function renderHome() {
@@ -860,10 +870,14 @@
       $("contname").textContent = t;
     }
     // Bugungi takliflar (har kuni soat 6:00 da yangilanadi)
-    const h = daySeed(), games = GROUPS[0][1], guides = GROUPS[1][1];
+    const h = daySeed(), games = HOME.games, guides = HOME.guides;
+    // Bugungi kecha (Romantik kayfiyatda — yumshoqroq kechalar)
+    const nsets = window.SETS.filter(x => !x.quick && (S.mood !== "soft" || ["romantic", "slow", "massage", "blind"].includes(x.id)));
+    const ns = nsets[h % nsets.length];
     const qs = D.filter(c => c.s === "qa" && allowed(c)), q = qs[h % Math.max(1, qs.length)];
     const g1 = games[h % games.length], g2 = guides[(h >> 3) % guides.length];
     const items = [
+      `<button type="button" class="tcard hero" data-set="${ns.id}" style="--pic:${esc(ART[SETART[ns.id]])}"><small>${esc(T("tdNight"))}</small><b>${ns.e} ${esc(tr(ns.uz[0], ns.ru[0]))}</b><span>${esc(tr(ns.uz[1], ns.ru[1]))} · ${esc(T("stTotal").replace("{n}", setMins(ns, S.setlen === "s")))}</span><em>${esc(T("tdGo"))}</em></button>`,
       `<button type="button" class="tcard" data-go="${g1}" style="--pic:${esc(ART[GAMES.find(g => g.id === g1).art])}"><small>${esc(T("tdGame"))}</small><b>${esc(T("g_" + g1))}</b><span>${esc(T("gd_" + g1))}</span></button>`,
       `<button type="button" class="tcard" data-go="${g2}" style="--pic:${esc(ART[GAMES.find(g => g.id === g2).art])}"><small>${esc(T("tdGuide"))}</small><b>${esc(T("g_" + g2))}</b><span>${esc(T("gd_" + g2))}</span></button>`
     ];
@@ -873,18 +887,23 @@
     $("today").scrollLeft = sl;
     $("dots").innerHTML = items.map(() => "<i></i>").join("");
     paintDots();
-    if (window.BE) window.BE.unread().then(n => { const t = document.querySelector('.tile[data-go="stories"]'); if (t) t.classList.toggle("dot", n > 0); });
-    $("groups").innerHTML = GROUPS.map(([k, ids]) => `<div class="hgrp"><div class="lbl">${esc(T(k))}</div><div class="grid2">${ids.map(tile).join("")}</div></div>`).join("");
+    // O'yinlar va Biz bo'limlari
+    $("tab-games").innerHTML = banner("sets", window.SETS.map(x => x.e).filter((e, i, a) => a.indexOf(e) === i).join(" "), T("gNights"), T("gd_sets"), "act")
+      + `<div class="grid2">${HOME.games.map(gcard).join("")}</div><div class="lbl">${esc(T("gGuides"))}</div><div class="grid2">${HOME.guides.map(gcard).join("")}</div>`;
+    $("tab-us").innerHTML = banner("stories", "📖", T("g_stories"), T("gd_stories"), "lips")
+      + `<div class="grid2">${HOME.us.map(gcard).join("")}</div>${helpRow()}`;
+    if (window.BE) window.BE.unread().then(n => { const t = document.querySelector('.banner[data-go="stories"]'); if (t) t.classList.toggle("dot", n > 0); $("usdot").hidden = !n; });
+    paintTabs();
     // Eng yaqin muhim sana (60 kun ichida)
     const nd = DATES.map(x => ({ x, n: nextDate(x.d) })).filter(o => o.n.days <= 60).sort((a, b) => a.n.days - b.n.days)[0];
-    $("nextdate").hidden = !nd;
-    if (nd) $("nextdate").textContent = (nd.n.days ? T("dtHome").replace("{n}", nd.n.days) : T("dtHomeToday")).replace("{name}", raw(nd.x.name));
+    $("nextdate").textContent = nd ? (nd.n.days ? T("dtHome").replace("{n}", nd.n.days) : T("dtHomeToday")).replace("{name}", raw(nd.x.name)) : T("ndAdd");
+    $("nextdate").classList.toggle("empty", !nd);
     // Salom, kayfiyat, shamlar
     $("hello").innerHTML = T("hello").replace("{a}", esc(nm(1))).replace("{b}", esc(nm(2))) + " 💞";
     seg("mood", [["soft", T("moodSoft")], ["hot", T("moodHot")]], "mood", () => { renderHome(); renderCal(); if (cur && !allowed(cur) && !cur.gen) { cur = null; renderCard(false); } });
     const days = [...Array(7)].map((_, i) => { const d = new Date(Date.now() - 6 * 36e5 - (6 - i) * 864e5); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); });
     const candle = on => `<svg class="cd${on ? " on" : ""}" viewBox="0 0 16 30" aria-hidden="true"><path class="fl" d="M8 1c3 3.5 3 6.5 0 9.5-3-3-3-6 0-9.5z"/><rect x="4.5" y="12" width="7" height="17" rx="1.5"/></svg>`;
-    $("nights").innerHTML = `<div class="cds">${days.map(d => candle(NIGHTS.has(d))).join("")}</div><div class="nt"><span>${T("nights").replace("{n}", NIGHTS.size)}</span><small>${esc(T(NIGHTS.has(dayKey()) ? "litToday" : "litNot"))}</small></div>`;
+    $("nights").innerHTML = `<div class="cds">${days.map(d => candle(NIGHTS.has(d))).join("")}</div><div class="nt"><span>${esc(T("nightsShort").replace("{n}", NIGHTS.size))}</span></div>`;
     $("hprivacy").href = "privacy.html#" + S.lang;
   }
   function paintDots() {
@@ -1131,6 +1150,14 @@
     $("gamebtn").onclick = () => showHome(true);
     let limHome = false;
     $("home").onclick = e => {
+      const tb = e.target.closest("[data-tab]");
+      if (tb) { S.tab = tb.dataset.tab; saveS(); paintTabs(); $("home").scrollTop = 0; return; }
+      const hs = e.target.closest("[data-set]");
+      if (hs) {
+        const st = window.SETS.find(x => x.id === hs.dataset.set);
+        if (!(ST && ST.id === st.id && ST.i < ST.q.length)) { stTimerStop(); ST = null; stWho = null; if (st.blind === 1) stWho = st.id; else { setStart(st.id, 0); markNight(); } }
+        enter("sets"); return;
+      }
       const b = e.target.closest("[data-go]"); if (!b) return;
       if (b.dataset.go === "limits") { limHome = true; open("limits"); return; }
       if (b.dataset.go === "stories") Object.assign(SV, { view: "list", pub: null });
