@@ -54,7 +54,8 @@ main{max-width:520px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) 16
 
 /* Sozlamalar oynasi */
 .panel{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:16px;display:grid;gap:12px}
-.panel.sheet{position:absolute;z-index:5;left:12px;right:12px;top:calc(max(12px,env(safe-area-inset-top)) + 60px);background:var(--sheet);box-shadow:0 0 0 100vmax rgba(10,2,6,.6),0 20px 60px rgba(0,0,0,.6);max-height:calc(100svh - 90px);overflow:auto;-webkit-overflow-scrolling:touch}
+.panel.sheet{position:absolute;z-index:5;left:12px;right:12px;top:calc(max(12px,env(safe-area-inset-top)) + 60px);background:var(--sheet);box-shadow:0 0 0 100vmax rgba(10,2,6,.6),0 20px 60px rgba(0,0,0,.6);max-height:calc(100vh - max(12px,env(safe-area-inset-top)) - 76px - env(safe-area-inset-bottom));max-height:calc(100svh - max(12px,env(safe-area-inset-top)) - 76px - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.panel.sheet>#done,.panel.sheet>#limdone{position:sticky;bottom:0;z-index:1;box-shadow:0 -10px 20px var(--sheet),0 10px 30px rgba(255,92,122,.4)}
 .sub{text-align:center;color:var(--mut);margin:0;font-size:14px}
 .names{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 label,.lbl{font-size:13px;color:var(--mut);display:grid;gap:4px}
