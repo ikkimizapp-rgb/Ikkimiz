@@ -69,7 +69,11 @@
     { id: "wheel", art: "pose", type: "wheel", start: "startWheel", btn: "drawWheel" },
     { id: "massage", art: "cmd", type: "guide" },
     { id: "guide", art: "act", type: "guide" },
-    { id: "match", art: "lips", type: "match" }
+    { id: "match", art: "lips", type: "match" },
+    { id: "coupons", art: "act", type: "life" },
+    { id: "challenge", art: "cmd", type: "life" },
+    { id: "dates", art: "pose", type: "life" },
+    { id: "jar", art: "act", type: "life" }
   ];
   const game = () => GAMES.find(g => g.id === S.mode) || GAMES[0];
 
@@ -115,6 +119,7 @@
     if (game().type === "wheel") return spinWheel();
     if (game().type === "guide") return guideNext();
     if (game().type === "match") return matchNext();
+    if (game().type === "life") return lifeDraw();
     let pool = allCards().filter(c => inMode(c) && allowed(c));
     if (!pool.length) { cur = null; renderCard(false, true); return; }
     const seen = new Set(CAL[dayKey()] || []);
@@ -288,10 +293,100 @@
       + `</div>`;
   }
   function renderMatchBtns() {
+    if (game().type === "life") return lifeBtns();
     if (game().type !== "match") { $("draw").parentNode.parentNode.style.visibility = ""; return; }
     $("draw").parentNode.parentNode.style.visibility = MS.st === "q" ? "hidden" : "";
     $("draw").innerHTML = T(MS.st === "result" ? "gAgain" : "gStart");
     $("skip").style.visibility = "hidden";
+  }
+
+  // ---- Biz uchun: kuponlar, 30 kunlik sinov, sanalar, istaklar ko'zasi ----
+  let CPN = load("coupons", []), CH = load("challenge", null), DATES = load("dates", []), JAR = load("jar", { w: [], d: 0 });
+  const LV = { pick: false, from: null, form: false, cur: null };
+  const tr = (uz, ru) => S.lang === "ru" ? ru : S.lang === "uz-cyrl" ? window.toCyr(uz) : uz;
+  const raw = t => t; // foydalanuvchi matni o'zgarmaydi
+  const dkN = k => Date.UTC(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.slice(8, 10)) / 864e5;
+  const chDayNo = () => CH ? dkN(dayKey()) - dkN(CH.start) + 1 : 0;
+  function chStreak() { let n = 0, d = chDayNo(); if (!CH.done.includes(d)) d--; while (d > 0 && CH.done.includes(d)) { n++; d--; } return n; }
+  function nextDate(v) {
+    const [y, m, d] = v.split("-").map(Number), t = new Date(); t.setHours(0, 0, 0, 0);
+    let c = new Date(t.getFullYear(), m - 1, d); if (c < t) c = new Date(t.getFullYear() + 1, m - 1, d);
+    return { days: Math.round((c - t) / 864e5), years: c.getFullYear() - y };
+  }
+  function lifeHtml() {
+    const id = S.mode;
+    if (id === "coupons") {
+      if (LV.pick) {
+        const from = LV.from || S.me || "1";
+        return `<div class="gd lf"><div class="lbl">${esc(T("cpFrom"))}</div><div class="seg">${["1", "2"].map(v => `<button type="button" data-act="from" data-v="${v}" aria-pressed="${from === v}">${esc(nm(+v))}</button>`).join("")}</div>
+          <p>${esc(T("cpPick"))}</p><div class="tpl">${window.COUPONS.map((c, i) => `<button type="button" data-act="give" data-i="${i}">${esc(tr(c[0], c[1]))}</button>`).join("")}</div>
+          <textarea id="cpown" rows="2" maxlength="120" placeholder="${esc(T("cpOwn"))}"></textarea><button type="button" class="go" data-act="giveown">${esc(T("cpGive"))}</button>
+          <button type="button" class="more" data-act="cancel">${esc(T("cpCancel"))}</button></div>`;
+      }
+      if (!CPN.length) return `<div class="gd"><h2>${esc(T("g_coupons"))}</h2><p>${esc(T("cpNone"))}</p></div>`;
+      const list = CPN.slice().sort((a, b) => a.used - b.used || b.t - a.t);
+      return `<div class="gd lf"><h2>${esc(T("g_coupons"))}</h2>${list.map(c => `<div class="ticket${c.used ? " used" : ""}"><small>${esc(T("cpFor").replace("{b}", nm(c.from === "1" ? 2 : 1)))}</small><b>${esc(c.tpl != null ? tr(...window.COUPONS[c.tpl]) : raw(c.txt))}</b><button type="button" data-act="use" data-id="${c.id}"${c.used ? " disabled" : ""}>${esc(T(c.used ? "cpUsed" : "cpUse"))}</button></div>`).join("")}</div>`;
+    }
+    if (id === "challenge") {
+      if (!CH) return `<div class="gd"><h2>${esc(T("g_challenge"))}</h2><p>${esc(T("chIntro"))}</p></div>`;
+      const d = chDayNo();
+      if (d > 30) return `<div class="gd"><h2>${T("chEnd").replace("{n}", CH.done.length)}</h2></div>`;
+      const t = window.CHALLENGE[d - 1], done = CH.done.includes(d);
+      return `<div class="gd"><small>${esc(T("chDay").replace("{d}", d))}</small><h2>${esc(tr(t[0], t[1]))}</h2>${done ? `<p>${esc(T("chDoneT"))}</p>` : ""}
+        <div class="chg">${[...Array(30)].map((_, i) => `<i class="${CH.done.includes(i + 1) ? "on" : ""}${i + 1 === d ? " now" : ""}"></i>`).join("")}</div><div class="gfree">${T("chStreak").replace("{n}", chStreak())}</div></div>`;
+    }
+    if (id === "dates") {
+      const rows = DATES.map(x => ({ x, n: nextDate(x.d) })).sort((a, b) => a.n.days - b.n.days);
+      const list = rows.length ? rows.map(({ x, n }) => `<div class="drow"><span><b>${esc(raw(x.name))}</b><small>${x.d.split("-").reverse().join(".")}${n.years > 0 ? " · " + esc(T("dtYears").replace("{n}", n.years)) : ""}</small></span><em>${esc(n.days ? T("dtLeft").replace("{n}", n.days) : T("dtToday"))}</em><button type="button" data-act="deld" data-id="${x.id}" aria-label="${esc(T("del"))}">✕</button></div>`).join("") : `<p>${esc(T("dtNone"))}</p>`;
+      const form = LV.form ? `<div class="add"><div class="tpl">${[T("dtWed"), T("dtMet"), T("dtBirth").replace("{n}", nm(1)), T("dtBirth").replace("{n}", nm(2))].map(v => `<button type="button" data-act="sug" data-v="${esc(v)}">${esc(v)}</button>`).join("")}</div>
+        <input id="dtname" maxlength="40" placeholder="${esc(T("dtName"))}"><input id="dtdate" type="date"><button type="button" class="go" data-act="saved">${esc(T("dtSave"))}</button></div>` : "";
+      return `<div class="gd lf"><h2>${esc(T("g_dates"))}</h2>${form}${list}</div>`;
+    }
+    // jar
+    const cnt = `<p class="gfree">${T("jrCount").replace("{n}", JAR.w.length).replace("{d}", JAR.d)}</p>`;
+    if (LV.cur) return `<div class="gd"><h2>✨ ${esc(raw(LV.cur.t))}</h2><div class="ans"><button type="button" data-act="jdone">${esc(T("jrDone"))}</button><button type="button" data-act="jback">${esc(T("jrBack"))}</button></div>${cnt}</div>`;
+    return `<div class="gd lf"><h2>${esc(T("g_jar"))}</h2>${JAR.w.length ? cnt : `<p>${esc(T("jrEmpty"))}</p>`}<textarea id="jrtxt" rows="3" maxlength="160" placeholder="${esc(T("jrPh"))}"></textarea><button type="button" class="go" data-act="jadd">${esc(T("jrAdd"))}</button></div>`;
+  }
+  function lifeBtns() {
+    const id = S.mode, acts = $("draw").parentNode.parentNode;
+    let k = null;
+    if (id === "coupons") k = LV.pick ? null : "cpGive";
+    if (id === "challenge") { const d = chDayNo(); k = !CH ? "gStart" : d > 30 ? "chRestart" : CH.done.includes(d) ? null : "chDone"; }
+    if (id === "dates") k = LV.form ? null : "dtAdd";
+    if (id === "jar") k = LV.cur || !JAR.w.length ? null : "jrDraw";
+    acts.style.visibility = k ? "" : "hidden";
+    if (k) $("draw").innerHTML = T(k);
+    $("skip").style.visibility = "hidden";
+  }
+  function lifeDraw() {
+    const id = S.mode;
+    if (id === "coupons") { LV.pick = true; LV.from = S.me || "1"; }
+    if (id === "challenge") { const d = chDayNo(); if (!CH || d > 30) CH = { start: dayKey(), done: [] }; else if (!CH.done.includes(d)) { CH.done.push(d); chime(); } store("challenge", CH); }
+    if (id === "dates") LV.form = true;
+    if (id === "jar" && JAR.w.length) { LV.cur = JAR.w[Math.floor(Math.random() * JAR.w.length)]; chime(); }
+    renderCard(true); lifeBtns();
+  }
+  function lifeAct(b) {
+    const a = b.dataset.act;
+    if (a === "from") LV.from = b.dataset.v;
+    if (a === "cancel") LV.pick = false;
+    if (a === "give" || a === "giveown") {
+      const txt = a === "giveown" ? $("cpown").value.replace(/\s+/g, " ").trim() : null;
+      if (a === "giveown" && !txt) return;
+      CPN.push({ id: "k" + Date.now().toString(36), from: LV.from || S.me || "1", tpl: a === "give" ? +b.dataset.i : null, txt, used: false, t: Date.now() });
+      store("coupons", CPN); LV.pick = false; toast("cpGiven");
+    }
+    if (a === "use") { const c = CPN.find(x => x.id === b.dataset.id); if (c) { c.used = true; store("coupons", CPN); chime(); } }
+    if (a === "sug") $("dtname").value = b.dataset.v;
+    if (a === "saved") {
+      const n = $("dtname").value.trim(), d = $("dtdate").value; if (!n || !d) return;
+      DATES.push({ id: "d" + Date.now().toString(36), name: n, d }); store("dates", DATES); LV.form = false;
+    }
+    if (a === "deld") { DATES = DATES.filter(x => x.id !== b.dataset.id); store("dates", DATES); }
+    if (a === "jadd") { const t = $("jrtxt").value.replace(/\s+/g, " ").trim(); if (!t) return; JAR.w.push({ id: "w" + Date.now().toString(36), t }); store("jar", JAR); toast("jrAdded"); }
+    if (a === "jdone") { JAR.w = JAR.w.filter(x => x !== LV.cur); JAR.d++; LV.cur = null; store("jar", JAR); }
+    if (a === "jback") LV.cur = null;
+    if (a !== "sug") { renderCard(false); lifeBtns(); }
   }
 
   function skip() {
@@ -302,10 +397,10 @@
     const el = $("card"), g = game();
     $("fav").style.visibility = $("ban").style.visibility = cur && !cur.gen ? "" : "hidden";
     el.classList.remove("dice");
-    el.classList.toggle("match", g.type === "match");
-    if (g.type === "match") {
-      el.style.setProperty("--pic", ART.lips);
-      el.innerHTML = matchHtml(); el.scrollTop = 0;
+    el.classList.toggle("match", g.type === "match" || g.type === "life");
+    if (g.type === "match" || g.type === "life") {
+      el.style.setProperty("--pic", ART[g.art]);
+      el.innerHTML = g.type === "match" ? matchHtml() : lifeHtml(); el.scrollTop = 0;
       el.classList.remove("flip");
       if (anim) { void el.offsetWidth; el.classList.add("flip"); }
       return;
@@ -342,8 +437,8 @@
     if (anim) { void el.offsetWidth; el.classList.add(g.type === "dice" ? "dice" : "flip"); }
   }
   function renderTurn() {
-    const [a, b] = S.mode === "guide" || S.mode === "match" ? [1, 2] : people();
-    const k = S.mode === "blind" ? "blindTurn" : S.mode === "massage" ? "massTurn" : S.mode === "guide" || S.mode === "match" ? "guideTurn" : S.who === "turn" ? "turn" : "fixed";
+    const [a, b] = S.mode === "guide" || ["match", "life"].includes(game().type) ? [1, 2] : people();
+    const k = S.mode === "blind" ? "blindTurn" : S.mode === "massage" ? "massTurn" : S.mode === "guide" || ["match", "life"].includes(game().type) ? "guideTurn" : S.who === "turn" ? "turn" : "fixed";
     $("turn").innerHTML = T(k).replace("{a}", esc(nm(a))).replace("{b}", esc(nm(b)));
     const sw = (S.safe || "").trim(), showSafe = sw && (S.mode === "blind" || S.mode === "guide" || (cur && cur.s === "boss"));
     $("safew").hidden = !showSafe;
@@ -380,7 +475,7 @@
   }
   // O'yinlar menyusi
   // ---- Bosh ekran ----
-  const GROUPS = [["gGames", ["main", "blind", "dice", "wheel", "qa"]], ["gGuides", ["massage", "guide"]], ["gUs", ["match", "limits"]]];
+  const GROUPS = [["gGames", ["main", "blind", "dice", "wheel", "qa"]], ["gGuides", ["massage", "guide"]], ["gUs", ["match", "coupons", "challenge", "dates", "jar", "limits"]]];
   const HEART = (x, y, k) => `<path transform="translate(${x} ${y}) scale(${k})" d="M0 -3c-1.6-2.6-5.5-1.6-5.2 1.4C-5 .6 0 4 0 4s5-3.4 5.2-5.6C5.5-4.6 1.6-5.6 0-3z" fill="currentColor" stroke="none"/>`;
   const ICONS = {
     main: `<rect x="8" y="11" width="19" height="27" rx="4" transform="rotate(-12 17 24)"/><rect x="21" y="10" width="19" height="27" rx="4" transform="rotate(10 30 24)"/>${HEART(30, 24, 1.1)}`,
@@ -390,10 +485,14 @@
     qa: `<path d="M7 10h34v22H23l-9 7v-7H7z"/><path d="M19.5 17.5a4.5 4.5 0 1 1 6 4.2c-1.2.5-1.5 1.3-1.5 2.6"/><circle cx="24" cy="28" r="1.4" fill="currentColor" stroke="none"/>`,
     massage: `<path d="M13 31V15a2.2 2.2 0 0 1 4.4 0v9M17.4 23V11a2.2 2.2 0 0 1 4.4 0v12M21.8 22V10a2.2 2.2 0 0 1 4.4 0v12.5M26.2 23v-8a2.2 2.2 0 0 1 4.4 0v14c0 7-4.5 11-10.5 11-5 0-8-3-10-7l-3-6.5a2.2 2.2 0 0 1 3.7-2.3L13 30"/><path d="M34 9c2 1.5 2 3.5 0 5s-2 3.5 0 5M39 9c2 1.5 2 3.5 0 5s-2 3.5 0 5"/>`,
     guide: `<path d="M24 14c-5-4-12-4.5-17-2.5v25c5-2 12-1.5 17 2.5 5-4 12-4.5 17-2.5v-25c-5-2-12-1.5-17 2.5z"/><path d="M24 14v25"/>${HEART(15.5, 24, .9)}${HEART(32.5, 24, .9)}`,
+    coupons: `<path d="M6 14h36v6a4 4 0 0 0 0 8v6H6v-6a4 4 0 0 0 0-8z"/><path d="M31 15v18" stroke-dasharray="2.5 3"/>${HEART(19, 24, 1.2)}`,
+    challenge: `<rect x="7" y="10" width="34" height="30" rx="5"/><path d="M7 18h34M15 6v8M33 6v8"/><path d="M17 29l5 5 9-10"/>`,
+    dates: `<path d="M9 40h30V27a4 4 0 0 0-4-4H13a4 4 0 0 0-4 4z"/><path d="M9 32c4 3 6 3 10 0s6-3 10 0 6 3 10 0"/><path d="M24 23v-6"/><path d="M24 8c2.2 2.2 2.2 4.4 0 6.6-2.2-2.2-2.2-4.4 0-6.6z" fill="currentColor"/>`,
+    jar: `<path d="M16 7h16v6H16z"/><path d="M16 13c-4 3-7 7-7 12v9a6 6 0 0 0 6 6h18a6 6 0 0 0 6-6v-9c0-5-3-9-7-12"/>${HEART(24, 29, 1.4)}`,
     match: `${HEART(17, 22, 2)}${HEART(31, 28, 2)}<path d="M8 40h32"/>`,
     limits: `<path d="M24 6l14 5v11c0 9-6 15.5-14 19.5C16 37.5 10 31 10 22V11z"/>${HEART(24, 23, 1.3)}`
   };
-  const TINT = { main: "255,92,122", blind: "150,90,220", dice: "242,196,109", wheel: "255,120,90", qa: "90,170,220", massage: "230,150,110", guide: "255,92,160", limits: "160,200,140", match: "255,92,122" };
+  const TINT = { main: "255,92,122", blind: "150,90,220", dice: "242,196,109", wheel: "255,120,90", qa: "90,170,220", massage: "230,150,110", guide: "255,92,160", limits: "160,200,140", match: "255,92,122", coupons: "242,160,90", challenge: "120,190,160", dates: "240,200,110", jar: "170,140,230" };
   const icon = id => `<span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true">${ICONS[id]}</svg></span>`;
   const tile = id => `<button type="button" class="tile" data-go="${id}" style="--t:${TINT[id]}">${icon(id)}<b>${esc(T(id === "limits" ? "limitsBtn" : "g_" + id))}</b><span>${esc(T("gd_" + id))}</span></button>`;
   function daySeed() { let h = 7; for (const ch of dayKey()) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; }
@@ -422,6 +521,10 @@
     $("dots").innerHTML = items.map(() => "<i></i>").join("");
     paintDots();
     $("groups").innerHTML = GROUPS.map(([k, ids]) => `<div class="hgrp"><div class="lbl">${esc(T(k))}</div><div class="grid2">${ids.map(tile).join("")}</div></div>`).join("");
+    // Eng yaqin muhim sana (60 kun ichida)
+    const nd = DATES.map(x => ({ x, n: nextDate(x.d) })).filter(o => o.n.days <= 60).sort((a, b) => a.n.days - b.n.days)[0];
+    $("nextdate").hidden = !nd;
+    if (nd) $("nextdate").textContent = (nd.n.days ? T("dtHome").replace("{n}", nd.n.days) : T("dtHomeToday")).replace("{name}", raw(nd.x.name));
     // Salom, kayfiyat, shamlar
     $("hello").innerHTML = T("hello").replace("{a}", esc(nm(1))).replace("{b}", esc(nm(2))) + " 💞";
     seg("mood", [["soft", T("moodSoft")], ["hot", T("moodHot")]], "mood", () => { renderHome(); renderCal(); if (cur && !allowed(cur) && !cur.gen) { cur = null; renderCard(false); } });
@@ -668,6 +771,7 @@
     $("openlim").addEventListener("click", () => { limHome = false; });
     $("card").addEventListener("click", e => {
       const a = e.target.closest("[data-ans]"); if (a && MS.st === "q") return matchAnswer(a.dataset.ans);
+      const la = e.target.closest("[data-act]"); if (la && game().type === "life") return lifeAct(la);
       if (e.target.closest("#mapply")) {
         const r = matchResult(); S.off = [...new Set(S.off.concat(r.noTags))]; saveS();
         toast("mApplied"); renderCard(false); renderCal();

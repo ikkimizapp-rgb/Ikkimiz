@@ -218,3 +218,26 @@ input[type=range]{padding:0;min-height:36px;accent-color:var(--rose);background:
 .gd .more{width:100%;margin-top:8px;color:#fff}
 .panel.sheet>#done,.panel.sheet>#limdone,.panel.sheet>#musdone{box-shadow:0 -12px 16px var(--sheet),0 16px 0 var(--sheet)}
 .cardx.match{padding-bottom:0}.cardx.match .gd{padding-bottom:calc(min(116px,15svh) + 10px)}
+/* Biz uchun bo'limlari */
+.gd.lf{align-content:start;justify-items:stretch;text-align:start}
+.gd.lf h2{text-align:center}
+.tpl{display:flex;flex-wrap:wrap;gap:6px}
+.tpl button{min-height:38px;font-size:13.5px;font-weight:700;padding:0 12px;background:rgba(26,5,12,.7);border:1px solid rgba(255,255,255,.18);color:#fff;border-radius:19px}
+.gd textarea,.gd input{width:100%;background:rgba(26,5,12,.7)}
+.gd .go{width:100%;min-height:48px}
+.ticket{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 10px;padding:12px 14px;border-radius:14px;background:linear-gradient(90deg,rgba(242,196,109,.22),rgba(26,5,12,.75));border:1px dashed rgba(242,196,109,.6)}
+.ticket small{grid-column:1;color:var(--gold);font-weight:800;font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+.ticket b{grid-column:1;font-size:16px}
+.ticket button{grid-column:2;grid-row:1/3;min-height:40px;font-size:13px;font-weight:800;background:var(--rose);color:#fff;padding:0 12px}
+.ticket.used{opacity:.5}.ticket.used b{text-decoration:line-through}
+.ticket.used button{background:rgba(255,255,255,.12)}
+.chg{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;width:100%;max-width:300px}
+.chg i{aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.14)}
+.chg i.on{background:var(--rose);box-shadow:0 0 8px rgba(255,92,122,.6)}
+.chg i.now{outline:2px solid var(--gold);outline-offset:1px}
+.drow{display:flex;align-items:center;gap:10px;padding:10px 6px 10px 14px;border-radius:14px;background:rgba(26,5,12,.7)}
+.drow span{flex:1;display:grid}
+.drow small{color:var(--mut);font-size:12px;text-transform:none;letter-spacing:0}
+.drow em{font-style:normal;color:var(--gold);font-weight:800;font-size:13px;text-align:end}
+.drow button{min-height:36px;width:36px;padding:0;background:rgba(255,255,255,.08);color:var(--mut)}
+.nextdate{width:100%;text-align:start;min-height:48px;background:rgba(242,196,109,.14);border:1px solid rgba(242,196,109,.35);color:var(--ink);font-weight:700;font-size:15px}

@@ -77,3 +77,51 @@ window.MATCH = [
   ["Taymerli o'yinlar", "Игры с таймером"], ["Bir-biringizga massaj (yog'siz)", "Массаж друг другу (без масла)"],
   ["Yangi joylarni o'pish", "Целовать новые места"], ["Yaqinlikdan keyin uzoq quchoqlashish", "Долгие объятия после близости"]
 ].map(([uz, ru, t], i) => ({ k: "m" + i, uz, ru, t }));
+
+// ---- Sevgi kuponlari: tayyor shablonlar ----
+window.COUPONS = [
+  ["Massaj — 15 daqiqa", "Массаж — 15 минут"], ["Nonushta to'shakka", "Завтрак в постель"],
+  ["Kechki ovqatni men tayyorlayman", "Ужин готовлю я"], ["Bir kun — sening istaging bo'yicha", "Целый день — по твоему желанию"],
+  ["Uzoq quchoqlash — xohlagan paytda", "Долгие объятия — в любой момент"], ["Bir kecha — sen tanlagan o'yin", "Ночь — игра на твой выбор"],
+  ["Romantik sayr", "Романтическая прогулка"], ["Kino kechasi, filmni sen tanlaysan", "Киновечер, фильм выбираешь ты"],
+  ["Bitta uy ishi — mendan", "Одно домашнее дело — за мной"], ["Oyoq massaji", "Массаж стоп"],
+  ["Ko'z bog'lash kechasi", "Вечер с повязкой"], ["Bitta «ha» — har qanday romantik istakka", "Одно «да» — на любое романтическое желание"],
+  ["Sham yorug'ida kechki ovqat", "Ужин при свечах"], ["Mendan sevgi maktubi", "Любовное письмо от меня"],
+  ["Tongda 10 ta o'pich", "10 поцелуев с утра"], ["Sening sevimli taoming", "Твоё любимое блюдо"],
+  ["Bahsda bir marta g'alaba — seniki", "Одна победа в споре — твоя"], ["Telefonsiz butun kecha", "Целый вечер без телефонов"],
+  ["Sen uchun raqs", "Танец для тебя"], ["Olovli kecha — sen boshqarasan", "Страстная ночь — ведёшь ты"]
+];
+
+// ---- 30 kunlik sinov ----
+window.CHALLENGE = [
+  ["Ertalab xayrlashganda uzoq quchoqlashing", "Утром на прощание обнимитесь подольше"],
+  ["Kunduzi bir-biringizga sevgi xabari yozing", "Напишите друг другу днём сообщение о любви"],
+  ["Bir-biringizga 3 tadan maqtov ayting", "Скажите друг другу по 3 комплимента"],
+  ["Telefonsiz kechki ovqat", "Ужин без телефонов"],
+  ["Birinchi uchrashuvingizni eslab gaplashing", "Вспомните ваше первое свидание"],
+  ["10 daqiqalik yelka massaji", "10-минутный массаж плеч"],
+  ["Birga sayrga chiqing", "Прогуляйтесь вместе"],
+  ["Sherigingiz uchun kichik syurpriz", "Маленький сюрприз для партнёра"],
+  ["Bir-biringizga «rahmat» deyish uchun 3 sabab toping", "Найдите 3 причины сказать друг другу «спасибо»"],
+  ["Sevimli qo'shig'ingizga raqs qiling", "Потанцуйте под любимую песню"],
+  ["Birga nonushta tayyorlang", "Приготовьте завтрак вместе"],
+  ["Eski suratlaringizni birga ko'ring", "Посмотрите вместе старые фотографии"],
+  ["«Ko'z bog'lash» o'yinini o'ynang", "Сыграйте в «Повязку»"],
+  ["Kelajak orzularingiz haqida gaplashing", "Поговорите о мечтах на будущее"],
+  ["Sham yorug'ida kechki ovqat", "Ужин при свечах"],
+  ["Bir-biringizga qisqa sevgi maktubi yozing", "Напишите друг другу короткое любовное письмо"],
+  ["Uxlashdan oldin 15 daqiqa quchoqlashib gaplashing", "Перед сном 15 минут поговорите в обнимку"],
+  ["Bir-biringizga sevgi kuponi bering", "Подарите друг другу любовный купон"],
+  ["Birga yangi taom tayyorlang", "Приготовьте вместе новое блюдо"],
+  ["«Savol-javob»dan 5 ta savol", "5 вопросов из «Вопрос-ответ»"],
+  ["Bir-biringizga oyoq massaji qiling", "Сделайте друг другу массаж стоп"],
+  ["Kunduzi sog'inganingizni yozing", "Напишите днём, что скучаете"],
+  ["Qo'l ushlashib film ko'ring", "Посмотрите фильм, держась за руки"],
+  ["«Sevgi g'ildiragi»ni 3 marta aylantiring", "Покрутите «Колесо любви» 3 раза"],
+  ["Bir-biringizning bittadan istagini bajaring", "Исполните друг для друга по одному желанию"],
+  ["Qadam-baqadam massaj", "Массаж по шагам"],
+  ["«Ikki yurak — bir javob» o'ynang", "Сыграйте в «Два сердца — один ответ»"],
+  ["Birga o'tgan eng baxtli kuningizni eslang", "Вспомните ваш самый счастливый день"],
+  ["«Yaqinlik qo'llanmasi» bilan kecha", "Вечер с «Путеводителем близости»"],
+  ["30 kun uchun bir-biringizga rahmat ayting va bayram qiling 🎉", "Поблагодарите друг друга за 30 дней и отпразднуйте 🎉"]
+];
