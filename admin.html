@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#1a050c">
+<title>Ikkimiz — Admin</title>
+<style>
+  :root{--bg:#1a050c;--card:#2a0a14;--line:rgba(255,255,255,.14);--ink:#fff;--mut:rgba(255,255,255,.6);--gold:#f2c46d;--rose:#ff5c7a}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 30px)}
+  h1{font-size:20px;margin:0 0 4px}
+  .demo{padding:8px 12px;border-radius:12px;background:rgba(242,196,109,.14);border:1px dashed rgba(242,196,109,.5);color:var(--gold);font-size:13px;font-weight:700;margin:8px 0 12px}
+  .tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px}
+  .tabs button{flex:none}
+  button{font:inherit;font-weight:700;min-height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:#3a0d1a;color:#fff;cursor:pointer}
+  button[aria-pressed=true]{background:var(--rose);border-color:transparent}
+  button.ok{background:#2f7a55;border-color:transparent}
+  button.no{background:#7a2f3a;border-color:transparent}
+  button.ghost{background:transparent}
+  .n{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--gold);color:#2a0a14;font-size:12px;margin-left:4px}
+  .item{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px;display:grid;gap:8px}
+  .item.flag{border-color:var(--rose)}
+  .meta{color:var(--mut);font-size:13px}
+  .tag{display:inline-block;padding:2px 8px;border-radius:8px;background:rgba(255,92,122,.25);color:#ffb3c1;font-size:12px;font-weight:800}
+  input,textarea{width:100%;font:inherit;color:#fff;background:#12030a;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  textarea{min-height:140px;resize:vertical}
+  label{font-size:12px;color:var(--gold);font-weight:800}
+  .row{display:flex;flex-wrap:wrap;gap:8px}
+  .msg{max-width:88%;padding:8px 12px;border-radius:14px;white-space:pre-wrap}
+  .msg small{display:block;color:var(--mut);font-size:11px}
+  .msg.u{justify-self:start;background:#3a0d1a}
+  .msg.a{justify-self:end;background:rgba(242,196,109,.2)}
+  .txt{white-space:pre-wrap}
+  .empty{color:var(--mut);text-align:center;padding:30px 0}
+  a{color:var(--gold)}
+</style>
+</head>
+<body>
+<h1>💞 Ikkimiz — Admin panel</h1>
+<div class="demo">Namuna rejimi: ma'lumotlar shu brauzerda. Ilovada hikoya yuboring — shu yerda ko'rinadi. Muallif kimligi hech qayerda ko'rsatilmaydi.</div>
+<div class="tabs" id="tabs"></div>
+<div id="out"></div>
+<p class="meta"><a href="./">‹ Ilovaga qaytish</a></p>
+<script src="js/backend.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>

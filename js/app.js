@@ -76,7 +76,9 @@
     { id: "jar", art: "act", type: "life" },
     { id: "memo", art: "cmd", type: "life" },
     { id: "role", art: "lips", type: "life" },
-    { id: "sets", art: "act", type: "life" }
+    { id: "sets", art: "act", type: "life" },
+    { id: "stories", art: "lips", type: "life" },
+    { id: "help", art: "cmd", type: "life" }
   ];
   const game = () => GAMES.find(g => g.id === S.mode) || GAMES[0];
 
@@ -505,8 +507,136 @@
   }
   function lifeRe(keep) { const el = $("card"), y = el.scrollTop; renderCard(false); lifeBtns(); if (keep) el.scrollTop = y; }
 
+  // ---- Bizning hikoyamiz (server: window.BE; hozir namuna rejimi) ----
+  const SV = { view: "list", pub: null, mine: null, msgs: null, cur: null, tid: null, back: "list", fix: null, rep: null, delq: null, loading: false, unread: 0 };
+  const WHO = w => w ? T("sW" + w) : "";
+  const stTitle = x => x.title || (x.text.split(/\s+/).slice(0, 5).join(" ") + "…");
+  const dt = t => { const d = new Date(t); return String(d.getDate()).padStart(2, "0") + "." + String(d.getMonth() + 1).padStart(2, "0") + "." + d.getFullYear(); };
+  async function svLoad(what) {
+    if (SV.loading) return; SV.loading = true;
+    try {
+      if (what === "pub") SV.pub = await window.BE.published();
+      if (what === "mine") SV.mine = await window.BE.mine();
+      if (what === "msgs") SV.msgs = await window.BE.thread(SV.tid);
+      SV.unread = await window.BE.unread();
+    } finally { SV.loading = false; }
+    if (S.mode === "stories" && $("home").hidden) lifeRe();
+  }
+  const sDraft = () => load("sdraft", { nick: S.nick || "", who: 0, title: "", text: "" });
+  function storiesHtml() {
+    const v = SV.view, back = `<button type="button" class="back" data-act="sback">${esc(T("sBack"))}</button>`;
+    if (v === "list") {
+      if (!SV.pub) { svLoad("pub"); return `<div class="gd"><h2>${esc(T("g_stories"))}</h2><p>…</p></div>`; }
+      return `<div class="gd lf"><h2>${esc(T("g_stories"))}</h2>${window.BE.demo ? `<p class="demo">${esc(T("sDemo"))}</p>` : ""}
+        <div class="slinks"><button type="button" data-act="smine">📜 ${esc(T("sMine"))}${SV.unread ? ` <i class="badge">${SV.unread}</i>` : ""}</button><button type="button" data-act="scontact">✉️ ${esc(T("sContact"))}</button></div>
+        ${SV.pub.length ? SV.pub.map(x => `<button type="button" class="sitem" data-act="sread" data-id="${x.id}"><b>${esc(stTitle(x))}</b><span class="meta">${esc(x.nick)}${x.who ? " · " + esc(WHO(x.who)) : ""} · ❤️ ${x.likes}${x.sample ? ` <i class="smp">${esc(T("sSample"))}</i>` : ""}</span><span class="ex">${esc(x.text.slice(0, 140))}…</span></button>`).join("") : `<p>${esc(T("sEmpty"))}</p>`}</div>`;
+    }
+    if (v === "read") {
+      const x = (SV.pub || []).find(y => y.id === SV.cur); if (!x) { SV.view = "list"; return storiesHtml(); }
+      return `<div class="gd lf">${back}<h2>${esc(stTitle(x))}</h2><div class="meta">${esc(x.nick)}${x.who ? " · " + esc(WHO(x.who)) : ""} · ${dt(x.t)}${x.sample ? ` <i class="smp">${esc(T("sSample"))}</i>` : ""}</div>
+        <p class="stext">${esc(x.text)}</p><div class="srow"><button type="button" class="like${x.liked ? " on" : ""}" data-act="slike">${x.liked ? "❤️" : "🤍"} ${x.likes}</button><button type="button" class="rep" data-act="srep">${esc(T(SV.rep === x.id ? "sRepQ" : "sReport"))}</button></div></div>`;
+    }
+    if (v === "write") {
+      const d = sDraft(), nicks = T("sNicks").split("|");
+      return `<div class="gd lf sform">${back}<h2>${esc(T("sWrite"))}</h2><p class="gfree">${esc(T("sAnon"))}</p>
+        <div class="lbl">${esc(T("sNick"))}</div><input id="snick" maxlength="30" placeholder="${esc(T("sNickPh"))}" value="${esc(d.nick)}">
+        <div class="tpl">${nicks.map(n => `<button type="button" data-act="snickc" data-v="${esc(n)}">${esc(n)}</button>`).join("")}</div>
+        <div class="lbl">${esc(T("sWho"))}</div><div class="seg">${[1, 2, 3].map(w => `<button type="button" data-act="swho2" data-v="${w}" aria-pressed="${d.who === w}">${esc(T("sW" + w))}</button>`).join("")}</div>
+        <input id="stitle" maxlength="80" placeholder="${esc(T("sTitle"))}" value="${esc(d.title)}">
+        <textarea id="stext" rows="9" maxlength="6000" placeholder="${esc(T("sTextPh"))}">${esc(d.text)}</textarea>
+        <p class="gfree" id="sshort"${d.text.trim().length && d.text.trim().length < 150 ? "" : " hidden"}>${esc(T("sShort"))}</p>
+        <button type="button" class="more" data-act="sprev">${esc(T("sPreview"))}</button></div>`;
+    }
+    if (v === "preview") {
+      const d = sDraft();
+      return `<div class="gd lf"><button type="button" class="back" data-act="sedit">${esc(T("sEdit"))}</button><h2>${esc(stTitle(d))}</h2><div class="meta">${esc(d.nick || T("sGuest"))}${d.who ? " · " + esc(WHO(d.who)) : ""}</div><p class="stext">${esc(d.text)}</p></div>`;
+    }
+    if (v === "sent") return `<div class="gd"><h2>${esc(T("sSentT"))}</h2><p>${esc(T("sSentP"))}</p><button type="button" class="more" data-act="smine">📜 ${esc(T("sMine"))}</button><button type="button" class="more" data-act="slist">${esc(T("sBack"))}</button></div>`;
+    if (v === "mine") {
+      if (!SV.mine) { svLoad("mine"); return `<div class="gd"><p>…</p></div>`; }
+      const st = x => x.st === "pub" ? T("sPub") + " · ❤️ " + (x.likes || 0) : x.st === "rej" ? T("sRej") : x.st === "gone" ? T("sGone") : T("sPend");
+      return `<div class="gd lf">${back}<h2>${esc(T("sMine"))}</h2>${SV.mine.length ? SV.mine.map(x => `<div class="mys"><b>${esc(stTitle(x))}</b>
+        <span class="meta">${esc(st(x))}${x.del && x.st !== "gone" ? " · " + esc(T("sDelS")) : ""}</span>
+        ${x.st === "rej" && x.reason ? `<p class="why"><small>${esc(T("sReason"))}</small> ${esc(x.reason)}</p>` : ""}
+        <div class="myb"><button type="button" data-act="sthread" data-id="${x.tid}">💬 ${esc(T("sChat"))}${x.unread ? ` <i class="badge">${x.unread}</i>` : ""}</button>
+        ${x.st === "rej" ? `<button type="button" data-act="sfix" data-id="${x.id}">${esc(T("sFix"))}</button>` : ""}
+        ${!x.del && x.st !== "gone" ? `<button type="button" data-act="sdel" data-id="${x.id}">${esc(T(SV.delq === x.id ? "sDelQ" : "sDelReq"))}</button>` : ""}</div></div>`).join("") : `<p>${esc(T("sNoMine"))}</p>`}</div>`;
+    }
+    if (v === "thread") {
+      if (!SV.msgs) { svLoad("msgs"); return `<div class="gd"><p>…</p></div>`; }
+      const contact = SV.back === "list";
+      return `<div class="gd lf">${back}<h2>${esc(T(contact ? "sContact" : "sChat"))}</h2>${contact ? `<p class="gfree">${esc(T("sContactIntro"))}</p>` : ""}
+        <div class="chat">${SV.msgs.length ? SV.msgs.map(m => `<div class="msg ${m.f === "u" ? "me" : "ad"}"><small>${esc(T(m.f === "u" ? "sYou" : "sAdmin"))} · ${dt(m.t)}</small>${esc(m.k && m.k !== "rej" && T("sMsg_" + m.k) || m.x)}</div>`).join("") : `<p class="gfree">${esc(T("sNoMsg"))}</p>`}</div>
+        <textarea id="smsg" rows="3" maxlength="2000" placeholder="${esc(T("sChatPh"))}"></textarea><button type="button" class="go" data-act="ssend">${esc(T("sChatSend"))}</button></div>`;
+    }
+    return "";
+  }
+  function storiesDraw() {
+    if (SV.view === "list") { SV.view = "write"; return lifeRe(); }
+    if (SV.view === "write" || SV.view === "preview") {
+      const d = sDraft(); if (!d.text.trim()) { const t = $("stext"); if (t) t.focus(); return; }
+      const nick = d.nick.trim() || T("sGuest"); S.nick = d.nick.trim(); saveS();
+      window.BE.submit({ nick, who: d.who, title: d.title.trim(), text: d.text.trim() }, SV.fix).then(() => {
+        store("sdraft", { nick: S.nick, who: 0, title: "", text: "" }); SV.fix = null; SV.mine = null; SV.view = "sent"; chime(); lifeRe();
+      });
+    }
+  }
+  function storiesSaveDraft() {
+    const d = sDraft(); d.nick = $("snick").value; d.title = $("stitle").value; d.text = $("stext").value; store("sdraft", d);
+    const n = d.text.trim().length; $("sshort").hidden = !(n && n < 150);
+  }
+  async function storiesAct(b) {
+    const a = b.dataset.act, go = (v, extra) => { Object.assign(SV, { view: v, delq: null, rep: null }, extra || {}); lifeRe(); };
+    if (SV.view === "write" && $("stext")) storiesSaveDraft();
+    if (a === "sback") return go(SV.view === "thread" ? SV.back : SV.view === "read" || SV.view === "write" || SV.view === "mine" ? "list" : "list", SV.view === "thread" && SV.back === "mine" ? { mine: null } : { pub: SV.view === "write" ? SV.pub : null });
+    if (a === "slist") return go("list", { pub: null });
+    if (a === "sread") return go("read", { cur: b.dataset.id });
+    if (a === "smine") return go("mine", { mine: null });
+    if (a === "scontact") { const tid = await window.BE.contact(); return go("thread", { tid, msgs: null, back: "list" }); }
+    if (a === "sthread") return go("thread", { tid: b.dataset.id, msgs: null, back: "mine" });
+    if (a === "slike") { await window.BE.like(SV.cur); SV.pub = await window.BE.published(); return lifeRe(true); }
+    if (a === "srep") {
+      if (SV.rep !== SV.cur) { SV.rep = SV.cur; return lifeRe(true); }
+      await window.BE.report(SV.cur); SV.rep = null; toast("sReported"); return lifeRe(true);
+    }
+    if (a === "snickc") { $("snick").value = b.dataset.v; storiesSaveDraft(); return; }
+    if (a === "swho2") { const d = sDraft(), w = +b.dataset.v; d.who = d.who === w ? 0 : w; store("sdraft", d); return lifeRe(true); }
+    if (a === "sprev") { if (!sDraft().text.trim()) { $("stext").focus(); return; } return go("preview"); }
+    if (a === "sedit") return go("write");
+    if (a === "sfix") {
+      const x = SV.mine.find(y => y.id === b.dataset.id); if (!x) return;
+      store("sdraft", { nick: x.nick, who: x.who || 0, title: x.title, text: x.text }); return go("write", { fix: x.id });
+    }
+    if (a === "sdel") {
+      if (SV.delq !== b.dataset.id) { SV.delq = b.dataset.id; return lifeRe(true); }
+      await window.BE.delReq(b.dataset.id); toast("sDelSent"); SV.mine = null; SV.delq = null; return lifeRe(true);
+    }
+    if (a === "ssend") {
+      const x = $("smsg").value.trim(); if (!x) return;
+      if (!(await window.BE.send(SV.tid, x))) return toast("sBlocked");
+      SV.msgs = await window.BE.thread(SV.tid); lifeRe(); const el = $("card"); el.scrollTop = el.scrollHeight;
+    }
+  }
+
+  // ---- Mutaxassis yordami ----
+  function helpHtml() {
+    return `<div class="gd lf help"><div class="hav">🤝</div><h2>${esc(T("g_help"))}</h2><div class="meta">${esc(T("hWho"))}<br>${esc(T("hExp"))}</div>
+      <div class="free">${esc(T("hFree"))}</div><p>${esc(T("hIntro"))}</p>
+      <button type="button" class="hopt" data-act="hbot"><b>${esc(T("hBot"))}</b><span>${esc(T("hBotT"))}</span></button>
+      <button type="button" class="hopt" data-act="hdir"><b>${esc(T("hDirect"))}</b><span>${esc(T("hDirectT"))}</span></button>
+      <p class="gfree">${esc(T("hPaid"))}</p></div>`;
+  }
+  function helpAct(b) {
+    const url = b.dataset.act === "hbot" ? window.CONF.bot && "https://t.me/" + window.CONF.bot + "?start=help" : window.CONF.direct && "https://t.me/" + window.CONF.direct;
+    if (!url) return toast("hSoon");
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg && tg.openTelegramLink) tg.openTelegramLink(url); else window.open(url, "_blank", "noopener");
+  }
+
   function lifeHtml() {
     const id = S.mode;
+    if (id === "stories") return storiesHtml();
+    if (id === "help") return helpHtml();
     if (id === "memo") return memoHtml();
     if (id === "role") return roleHtml();
     if (id === "sets") return setsHtml();
@@ -545,6 +675,7 @@
   function lifeBtns() {
     const id = S.mode, acts = $("draw").parentNode.parentNode;
     let k = null;
+    if (id === "stories") k = SV.view === "list" ? "sWrite" : SV.view === "write" || SV.view === "preview" ? "sSend" : null;
     if (id === "memo") k = MV.view === "list" && (MV.items || !MM.ct) ? "mmWrite" : null;
     if (id === "role") k = !RL ? "rlPick" : RL.k < window.ROLES[RL.i].uz.tw.length ? "rlNext" : "rlNew";
     if (id === "sets") k = ST && !stWho && ST.i < ST.q.length ? (ST.i === ST.q.length - 1 ? "gFinish" : "stNext") : null;
@@ -558,6 +689,7 @@
   }
   function lifeDraw() {
     const id = S.mode;
+    if (id === "stories") return storiesDraw();
     if (id === "memo") MV.view = "form";
     if (id === "role") {
       if (!RL || RL.k >= window.ROLES[RL.i].uz.tw.length) roleNew();
@@ -574,6 +706,8 @@
   function lifeAct(b) {
     const a = b.dataset.act;
     if (S.mode === "memo") return memoAct(b);
+    if (S.mode === "stories") return storiesAct(b);
+    if (S.mode === "help") return helpAct(b);
     if (a === "rnew") { roleNew(); chime(); }
     if (a === "stmr") return stTimer(b);
     if (a === "slen") S.setlen = b.dataset.v, saveS();
@@ -689,7 +823,7 @@
   }
   // O'yinlar menyusi
   // ---- Bosh ekran ----
-  const GROUPS = [["gGames", ["main", "sets", "blind", "role", "dice", "wheel", "qa"]], ["gGuides", ["massage", "guide"]], ["gUs", ["match", "coupons", "challenge", "dates", "jar", "memo", "limits"]]];
+  const GROUPS = [["gGames", ["main", "sets", "blind", "role", "dice", "wheel", "qa"]], ["gGuides", ["massage", "guide"]], ["gUs", ["match", "coupons", "challenge", "dates", "jar", "memo", "stories", "help", "limits"]]];
   const HEART = (x, y, k) => `<path transform="translate(${x} ${y}) scale(${k})" d="M0 -3c-1.6-2.6-5.5-1.6-5.2 1.4C-5 .6 0 4 0 4s5-3.4 5.2-5.6C5.5-4.6 1.6-5.6 0-3z" fill="currentColor" stroke="none"/>`;
   const ICONS = {
     main: `<rect x="8" y="11" width="19" height="27" rx="4" transform="rotate(-12 17 24)"/><rect x="21" y="10" width="19" height="27" rx="4" transform="rotate(10 30 24)"/>${HEART(30, 24, 1.1)}`,
@@ -705,11 +839,13 @@
     memo: `<path d="M10 8h24a4 4 0 0 1 4 4v28H14a4 4 0 0 1-4-4z"/><path d="M10 36a4 4 0 0 1 4-4h24"/>${HEART(24, 19, 1.4)}`,
     role: `<path d="M7 10c6 3 14 3 20 0v12c0 7-4 12-10 12S7 29 7 22z"/><path d="M12 19h3M19 19h3M13 26c2 2 6 2 8 0"/><path d="M27 15c5 1 10 0 14-2v11c0 7-4 12-10 12-2 0-4-.6-5.4-1.7"/><path d="M31 23h3M35 29c-2-1.5-5-1.5-7 0"/>`,
     sets: `<rect x="14" y="8" width="22" height="30" rx="4" transform="rotate(10 25 23)"/><rect x="10" y="10" width="22" height="30" rx="4" transform="rotate(-6 21 25)"/>${HEART(21, 25, 1.4)}`,
+    stories: `<path d="M24 12c-4-3-10-4-16-3v27c6-1 12 0 16 3 4-3 10-4 16-3V9c-6-1-12 0-16 3z"/><path d="M24 12v27"/>${HEART(16, 21, 1.1)}<path d="M29 18h7M29 23h7M29 28h5"/>`,
+    help: `<path d="M8 20c0-7 6-12 13-12s13 5 13 12-6 12-13 12c-2 0-4-.4-5.8-1L9 33l2-5.5C9 25.3 8 22.8 8 20z"/><path d="M34 18c4 1.5 7 5 7 9 0 2.4-1 4.6-2.6 6.3L40 38l-5.6-2c-1.5.6-3.2.9-5 .9-3 0-5.8-1-7.8-2.6"/>${HEART(21, 20, 1.2)}`,
     jar: `<path d="M16 7h16v6H16z"/><path d="M16 13c-4 3-7 7-7 12v9a6 6 0 0 0 6 6h18a6 6 0 0 0 6-6v-9c0-5-3-9-7-12"/>${HEART(24, 29, 1.4)}`,
     match: `${HEART(17, 22, 2)}${HEART(31, 28, 2)}<path d="M8 40h32"/>`,
     limits: `<path d="M24 6l14 5v11c0 9-6 15.5-14 19.5C16 37.5 10 31 10 22V11z"/>${HEART(24, 23, 1.3)}`
   };
-  const TINT = { main: "255,92,122", blind: "150,90,220", dice: "242,196,109", wheel: "255,120,90", qa: "90,170,220", massage: "230,150,110", guide: "255,92,160", limits: "160,200,140", match: "255,92,122", coupons: "242,160,90", challenge: "120,190,160", dates: "240,200,110", jar: "170,140,230", memo: "200,150,110", role: "230,110,170", sets: "255,120,80" };
+  const TINT = { main: "255,92,122", blind: "150,90,220", dice: "242,196,109", wheel: "255,120,90", qa: "90,170,220", massage: "230,150,110", guide: "255,92,160", limits: "160,200,140", match: "255,92,122", coupons: "242,160,90", challenge: "120,190,160", dates: "240,200,110", jar: "170,140,230", memo: "200,150,110", stories: "255,140,170", help: "242,196,109", role: "230,110,170", sets: "255,120,80" };
   const icon = id => `<span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true">${ICONS[id]}</svg></span>`;
   const tile = id => `<button type="button" class="tile" data-go="${id}" style="--t:${TINT[id]}">${icon(id)}<b>${esc(T(id === "limits" ? "limitsBtn" : "g_" + id))}</b><span>${esc(T("gd_" + id))}</span></button>`;
   function daySeed() { let h = 7; for (const ch of dayKey()) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; }
@@ -737,6 +873,7 @@
     $("today").scrollLeft = sl;
     $("dots").innerHTML = items.map(() => "<i></i>").join("");
     paintDots();
+    if (window.BE) window.BE.unread().then(n => { const t = document.querySelector('.tile[data-go="stories"]'); if (t) t.classList.toggle("dot", n > 0); });
     $("groups").innerHTML = GROUPS.map(([k, ids]) => `<div class="hgrp"><div class="lbl">${esc(T(k))}</div><div class="grid2">${ids.map(tile).join("")}</div></div>`).join("");
     // Eng yaqin muhim sana (60 kun ichida)
     const nd = DATES.map(x => ({ x, n: nextDate(x.d) })).filter(o => o.n.days <= 60).sort((a, b) => a.n.days - b.n.days)[0];
@@ -996,6 +1133,7 @@
     $("home").onclick = e => {
       const b = e.target.closest("[data-go]"); if (!b) return;
       if (b.dataset.go === "limits") { limHome = true; open("limits"); return; }
+      if (b.dataset.go === "stories") Object.assign(SV, { view: "list", pub: null });
       enter(b.dataset.go);
     };
     $("cont").onclick = () => enter(S.last);
@@ -1009,6 +1147,9 @@
     $("vol").oninput = () => { S.vol = +$("vol").value; saveS(); if (mNode) mNode.gain.setTargetAtTime(S.vol / 100 * 0.6, AC.currentTime, 0.1); };
     $("limdone").onclick = () => { open(limHome ? null : "sheet"); limHome = false; renderCal(); };
     $("openlim").addEventListener("click", () => { limHome = false; });
+    $("card").addEventListener("input", e => { if (S.mode === "stories" && SV.view === "write" && e.target.closest(".sform")) storiesSaveDraft(); });
+    $("opencontact").onclick = async () => { open(null); const tid = await window.BE.contact(); Object.assign(SV, { view: "thread", tid, msgs: null, back: "list" }); enter("stories"); };
+    $("adminlink").hidden = !(window.BE && window.BE.demo);
     $("card").addEventListener("click", e => {
       const a = e.target.closest("[data-ans]"); if (a && MS.st === "q") return matchAnswer(a.dataset.ans);
       const la = e.target.closest("[data-act]"); if (la && game().type === "life") return lifeAct(la);
