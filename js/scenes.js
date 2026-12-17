@@ -523,115 +523,155 @@ window.SCENES = [
     }
   },
   {
-    id: "resort", e: "🏖️", art: "act", hidden: 1, sus: 1,
+    id: "resort", e: "🏔️", art: "pose", hidden: 1, sus: 1,
     uz: {
-      t: "Dam olish maskani", d: "Dengiz bo'yidagi kurort. Ikkalangiz ham oilangiz bilan dam olishga kelgansiz — bir mehmonxonada. Birinchi kuni plyajda nigohlar to'qnashdi… va bir hafta oldinda.",
-      ra: "xotini bilan dam olayotgan erkak", rb: "eri bilan dam olayotgan ayol",
-      set: "Yozgi kiyim, quyosh ko'zoynagi, sochiq va bir shisha krem yoki yog' tayyorlang. Dengiz to'lqinlari ovozini qo'ying. Polga ikki sochiq yoyib, «plyaj» qiling. Turmush o'rtoqlar xayoliy: ular yonginada quyoshda yotibdi.",
-      rule: "Kurort kichik — hamma bir-birini ko'radi. Turmush o'rtoqlar har doim yaqin: faqat nigoh, «tasodifiy» uchrashuvlar va yashirin daqiqalar.",
+      t: "Tog'dagi dacha", d: "Ikki oila — eng yaqin do'stlar — dam olish kunlari tog'dagi dachaga chiqdi. Erlar bolalikdan do'st, xotinlar dugona. Bitta uy, yupqa devorlar, bolalar hamma joyda… va sizlar orasidagi sir.",
+      ra: "xotini bilan kelgan erkak — do'stining xotiniga ko'ngil qo'ygan", rb: "eri bilan kelgan ayol — erining do'stiga ko'ngil qo'ygan",
+      set: "Xonani tog'dagi dachaga aylantiring: pled yoki ko'rpa, sham yoki xira chiroq (kamin o'rnida), bir choynak choy. Daryo yoki shamol ovozini qo'ying. Divan — «kamin yonidagi divan», oshxona va yo'lak — haqiqiylari. Turmush o'rtoqlar va bolalar xayoliy: ularni telefon «jonlantiradi».",
+      rule: "Ikki oila bir uyda — hamma hammani ko'radi. Bitta shubha ikki oilani ham, eski do'stlikni ham buzadi.",
+      plr: ["kitchen", "porch", "sofa"],
+      pl: {
+        kitchen: { n: "🍳 Oshxona", d: "«Suv ichgani chiqdim» bahonasi bor. Xavf o'rtacha.", x: "Oshxona qorong'i, faqat muzlatgich chirog'i. Stol chetiga suyanib… har bir qadam tovushi eshitiladi.",
+          evs: [
+            { k: "hush", x: "🧊 Muzlatgich birdan g'uvillab ishlay boshladi… Qimirlamang!", b: "Qimirlamadik" },
+            { k: "ask", x: "🧒 Bola uyqusirab oshxonaga kirdi: «Suv bering…»", o: [["Suv berib, yotqizib qo'yish", 0], ["«Bor, yot, hozir boraman»", 10], ["Qorong'ida yashirinish", 25]] },
+            { k: "hide", x: "💡 Yo'lakda chiroq yondi! Stol ortiga yashiring!", b: "Yashirindik!" }
+          ],
+          esc: "🚨 Oshxonaga qadam tovushi yaqinlashyapti! Tezda o'ting: {to}!", go: "O'tdik!" },
+        porch: { n: "✨ Ayvon", d: "Yulduzlar, salqin havo, bitta pled. Eng romantik — lekin derazalardan ko'rinadi.", x: "Ayvon. Tog' havosi salqin, osmon yulduzlarga to'la. Bitta pled — ikkalangizga.",
+          evs: [
+            { k: "hide", x: "🐕 Hovlida it hura boshladi — hozir chiroq yonadi! Pled ostiga yashiring!", b: "Yashirindik!" },
+            { k: "hush", x: "🪟 Derazada kimningdir soyasi ko'rindi… Qotib qoling!", b: "Qotib qoldik" },
+            { k: "ask", x: "📱 {B}, eringiz yozdi: «Qayerdasan? Sovqotib qolasan»", o: [["«Yulduzlarga qarab o'tiribman, hozir kiraman»", 0], ["«Hojatxonaga chiqdim»", 10], ["Javob bermaslik", 30]] }
+          ],
+          esc: "🚨 Ayvon chirog'i yondi — kimdir eshikni ochyapti! Tezda o'ting: {to}!", go: "O'tdik!" },
+        sofa: { n: "🔥 Kamin yonidagi divan", d: "Eng qulay joy — lekin yotoqxonalar shundoq yonida. Xavf ko'p.", x: "Kamin yonidagi divan. O'tin chirsillaydi, pled iliq. Yotoqxona eshiklari — bir necha qadam narida.",
+          evs: [
+            { k: "hush", x: "🪵 Kaminda o'tin qattiq chirsilladi… kimdir uyg'onmadimi? Qimirlamang!", b: "Qimirlamadik" },
+            { k: "hide", x: "🚪 Yotoqxona eshigi g'ichirladi! Pledni tortib, ajraling!", b: "Ajraldik!" },
+            { k: "ask", x: "📱 {A}, xotiningiz uyg'onib yozdi: «Qayerdasan? Joying sovuq»", o: [["«Kaminga o'tin tashlayapman»", 0], ["«Suv ichgani chiqdim»", 5], ["Javob bermaslik", 30]] },
+            { k: "hush", x: "😴 Yotoqxonadan kimningdir yo'tali eshitildi… Nafas ham olmang!", b: "Jim turdik" }
+          ],
+          esc: "🚨 Yotoqxona eshigi ochildi! Tezda o'ting: {to}!", go: "O'tdik!" }
+      },
       cards: {
         a: [
-          { c: "Siz uni birinchi kuni plyajda ko'rdingiz va o'shandan beri boshqa narsani o'ylay olmaysiz.", g: "Bu hafta tugaguncha u bilan yaqinlik qiling — birinchi bo'lib u yozsin.", l: "Bu dengiz men uchun faqat bugun shunday chiroyli." },
-          { c: "Xotiningiz bilan munosabatlaringiz sovib ketgan. Bu ta'til — oxirgi urinish edi… lekin siz boshqasini uchratdingiz.", g: "Uni tungi plyajga olib chiqing va u bilan yaqinlik qiling.", l: "Bu yerda men o'zimni yana tirik his qilyapman." },
-          { c: "Siz uning erini taniysiz — ishxonangizdagi raqobatchi. Bu o'yin siz uchun ikki baravar shirin.", g: "Uning eri yaqin turganda unga yashirin belgi bering — keyin u bilan yaqinlik qiling.", l: "Kurortda hamma narsa boshqacha, shunday emasmi?" }
+          { c: "Uning eri — bolalikdan eng yaqin do'stingiz. Ikki oila har yili birga dam oladi. Lekin bu yil siz uning xotiniga boshqacha qarayapsiz.", g: "Dam olish tugaguncha u bilan yaqinlik qiling — lekin birinchi qadamni u qo'ysin.", l: "Bu dacha har yili bir xil… faqat bu yil boshqacha." },
+          { c: "Xotiningiz va u — eng yaqin dugonalar. Bilib qolishsa, ikki oila ham buziladi. Lekin o'zingizni to'xtata olmayapsiz.", g: "Tunda u bilan yaqinlik qiling — va undan «Bu tush bo'lsa kerak» degan gapni eshiting.", l: "Bu yerda yulduzlar shaharnikidan yorqinroq." },
+          { c: "O'tgan yozda shu dachada uni bir marta o'pgansiz. Shundan beri ikkovingiz bu haqda bir og'iz ham gapirmagansiz.", g: "U o'sha o'pichni eslasin — va bu safar ish o'pich bilan tugamasin.", l: "O'tgan yozni eslaysizmi?" }
         ],
         b: [
-          { c: "Siz bu ta'tilni bir yil kutdingiz. Lekin eringiz faqat telefoniga qarab yotibdi.", g: "Uni o'zingizga orqangizga krem surtishga ko'ndiring — va hafta tugaguncha u bilan yaqinlik qiling.", l: "Quyosh juda kuchli… orqamga yetolmayapman." },
-          { c: "Siz uni yillar oldin talabalikda bilgansiz. U sizni tanimadi — yoki tanimaganga oldi.", g: "U sizni o'zi tanisin — va bu safar sizlar orasida hech narsa to'xtamasin.", l: "Sizni qayerdadir ko'rganman… talabalikdami?" },
-          { c: "Bu — sizning oxirgi kechangiz. Ertaga samolyot va yana oddiy hayot.", g: "Oxirgi kechani unutilmas qiling — u bilan tong ottiring.", l: "Ertaga hammasi tush bo'lib qoladi." }
+          { c: "Eringiz va u — bolalikdan do'st. Siz uni yillardan beri taniysiz, lekin bu safar nimadir o'zgardi.", g: "Uni kun bo'yi sezdirmasdan yo'ldan ozdiring — tunda u bilan yaqinlik qiling.", l: "Shuncha yil tanib, sizni hech bilmagan ekanman." },
+          { c: "Uning xotini — eng yaqin dugonangiz. U sizga hamma sirini aytadi… siz esa bitta sirni yashirasiz.", g: "Dugonangiz yonida turganda unga yashirin iltifot ayting — tunda esa u bilan yaqinlik qiling.", l: "Dugonam sizni juda maqtaydi…" },
+          { c: "Bu — dachadagi oxirgi kechangiz. Ertaga hamma shaharga, oddiy hayotga qaytadi.", g: "Oxirgi kechani unutilmas qiling — u bilan tong ottiring.", l: "Ertaga hammasi tush bo'lib qoladi." }
         ]
       },
       st: [
-        { t: "Plyaj", x: "Issiq qum, to'lqinlar. Ikkalangiz yonma-yon sochiqlarda — turmush o'rtoqlaringiz bir necha qadam narida. Faqat ko'zoynak ostidan nigohlar.", s: ["b", "Kechirasiz, kremingiz bormi? Meniki tugab qolibdi."], m: 3,
+        { t: "Ayvonda choy", x: "Tog'dagi dachaga yetib keldingiz. Kechqurun ikki oila ayvonda choy ichyapti, bolalar hovlida yugurishyapti. Hamma kuladi — siz ikkovingiz esa bir-biringizga qaramaslikka harakat qilasiz.", s: ["b", "Tog' havosi boshqacha-a… to'yib nafas olgim keladi."], m: 3,
           evs: [
-            { k: "hide", x: "🕶️ {A}, xotiningiz ko'zoynagini yechib, sizga qarayapti! Tezda dengizga qarang!", b: "Qaradim" },
-            { k: "ask", x: "🧴 {B}, eringiz so'radi: «Haligi erkak bilan nima gaplashding?»", o: [["«Krem so'radim, xolos»", 0], ["«Qaysi erkak?»", 20], ["«Ob-havo haqida»", 10]] }
+            { k: "hide", x: "👀 {A}, xotiningiz nigohingiz qayoqqa ketayotganini sezdi! Tog'larga qarang!", b: "Qaradim" },
+            { k: "ask", x: "🍵 {B}, eringiz kulib so'radi: «Do'stim kelganidan beri juda xursandsan-ku?»", o: [["«Hamma kelganidan xursandman»", 0], ["Hazil bilan javob qaytarish", 10], ["«Senga shunday tuyulyapti»", 25]] },
+            { k: "hush", x: "🧒 Bolalar oldingizga yugurib kelib, gapingizga quloq solyapti! Gapni bo'ling!", b: "Gapni bo'ldik" }
           ] },
-        { t: "Krem", x: "Turmush o'rtoqlar suzishga ketdi. Bir necha daqiqa bor: krem surtish — bahona, teginish — maqsad.", s: ["a", "Orqangizga surtib qo'yaymi? Quyosh juda kuchli."], m: 4,
+        { t: "Oshxona", x: "Kechki ovqatdan keyin: «Idishlarni biz yuvamiz», — dedingiz. Oshxonada ikkovingiz, mehmonxonada hamma, eshik ochiq. Suv shovqini ostida — birinchi yashirin teginish…", s: ["a", "Sochiqni bering… yo'q, qo'lingizni."], m: 4,
           evs: [
-            { k: "hide", x: "🌊 Turmush o'rtoqlar suvdan chiqib kelyapti! Tezda o'z sochig'ingizga!", b: "Joyimizdamiz!" },
-            { k: "hush", x: "👀 Qo'shni sochiqdagi xola sizlarga qarab qoldi… Gaplashmang, jim!", b: "Jim bo'ldik" },
-            { k: "ask", x: "📸 {A}, xotiningiz suvdan qo'l silkiyapti: «Meni rasmga ol!»", o: [["Tezda borib rasmga olish", 0], ["«Hozir, telefon qayerda…»", 10], ["Eshitmaganga olish", 25]] }
+            { k: "hide", x: "🚶 {A}ning xotini oshxonaga kelyapti — «choy damlash»ga! Ajraling!", b: "Ajraldik" },
+            { k: "hush", x: "🗣️ Mehmonxonada hamma birdan jim bo'lib qoldi — sizni eshitishlari mumkin! Jim!", b: "Jim bo'ldik" },
+            { k: "ask", x: "🍽️ {B}, eringiz oshxonaga mo'raladi: «Hali tugatmadinglarmi? Shuncha idish bormidi?»", o: [["«Qozonni ishqalash qiyin ekan»", 0], ["«Tugatdik, hozir chiqamiz»", 5], ["«Senga nima?»", 25]] }
           ] },
-        { t: "Kechki shou", x: "Mehmonxonaning kechki shousi. Hamma bir zalda, musiqa baland. Olomon ichida qo'llar «tasodifan» to'qnashadi.", s: ["b", "Kechasi plyaj butunlay bo'sh bo'ladi… bilasizmi?"], m: 3,
+        { t: "Yo'lak", x: "Hamma uxlashga tarqalmoqda. Qorong'i yo'lakda, zinapoya ostida bir lahzaga uchrashdingiz. Bitta tez quchoq, shivir — va kelishuv: hamma uxlagach… lekin qayerda?", s: ["b", "Hamma uxlagach… kutaman."], m: 2, pick: 1,
           evs: [
-            { k: "hide", x: "🎤 Boshlovchi sizni sahnaga chaqirdi — hamma sizga qarayapti! Uzoqlashing!", b: "Uzoqlashdik" },
-            { k: "hush", x: "💃 {A}, xotiningiz raqs tushyapti — sizdan atigi ikki qadam narida! Shivirlamang!", b: "Jim turdik" },
-            { k: "ask", x: "🍹 {B}, eringiz so'radi: «Nega bunchalik qizarib ketding?»", o: [["«Kokteyl kuchli ekan»", 0], ["«Bu yer juda issiq»", 5], ["«Qizarganim yo'q!»", 25]] }
+            { k: "hide", x: "💡 Yo'lakda chiroq yondi! Tezda o'z xonangizga!", b: "Xonadamiz!" },
+            { k: "ask", x: "🧸 Bola uyg'onib chiqdi: «Nima qilyapsizlar?»", o: [["«Suv ichgani chiqdik, yot, jonim»", 0], ["«Hech narsa…»", 15], ["Indamay ketish", 20]] },
+            { k: "hush", x: "🚪 Yotoqxona eshigi ochiq — {B}ning eri hali uxlamagan! Shivirlamang ham!", b: "Jim" }
           ] },
-        { t: "Tungi plyaj", x: "Yarim tun. Turmush o'rtoqlar uxlab qoldi. Siz bo'm-bo'sh plyajdasiz — oy, to'lqinlar va ikkalangiz. Maqsadingizga erishish vaqti.", s: ["a", "Keldingiz… men kelmaysiz deb o'ylagandim."], m: 6,
+        { t: "Tun", x: "Yarim tun. Uy jimjit, hamma uxladi. Kelishilgan joyda uchrashasiz. Maqsadingizga erishish vaqti — lekin dacha juda jim, har bir tovush eshitiladi.", s: ["a", "Keldingiz… men kelmaysiz deb qo'rqdim."], m: 6, night: 1 },
+        { t: "Tong", x: "Erta tong. Hamma hali uxlayapti. Oshxonada ikkovingiz choy qo'ydingiz — oxirgi yashirin daqiqalar. Tez orada hamma nonushtaga yig'iladi.", s: ["b", "Ertaga shaharga qaytamiz… va hammasi tugaydimi?"], m: 3,
           evs: [
-            { k: "hide", x: "🔦 Qorovul fonar bilan plyajni aylanyapti! Shezlong ortiga yashiring!", b: "Yashirindik!" },
-            { k: "ask", x: "📱 {B}, eringiz uyg'onib yozdi: «Qayerdasan?»", o: [["«Uyqum kelmadi, balkondaman»", 0], ["«Dengizga qarab o'tiribman»", 10], ["Javob bermaslik", 30]] },
-            { k: "hush", x: "👫 Yonginadan bir juftlik o'tib ketyapti! Qimirlamang!", b: "Qimirlamadik" },
-            { k: "hide", x: "💡 {A}, xonangiz derazasida chiroq yondi — xotiningiz uyg'ondi! Ajraling!", b: "Ajraldik!" }
-          ] },
-        { t: "Nonushta", x: "Ertalab. Ikki oila bir restoranda, qo'shni stollarda. Hech narsa bo'lmagandek — lekin nigohlar hammasini aytib turibdi.", s: ["b", "(eriga) Bugun qanday yaxshi uxladim…"], m: 3,
-          evs: [
-            { k: "ask", x: "🏖️ {A}, xotiningiz so'radi: «Kecha tunda qayoqqa chiqding?»", o: [["«Uyqum kelmadi, yo'lakda yurdim»", 0], ["«Hech qayoqqa»", 20], ["«Sigaret chekdim»", 10]] },
-            { k: "hide", x: "👋 Turmush o'rtoqlar bir-biri bilan tanishmoqchi: «Keling, bir stolga o'tiramiz!» Ko'zlaringizni olib qoching!", b: "Qochirdik" },
-            { k: "ask", x: "🐚 {B}, eringiz sochingizdan qum topdi: «Bu nima?»", o: [["«Kecha suzgan edim-ku»", 0], ["Kulib qo'yish", 10], ["«Bilmadim…»", 25]] }
+            { k: "ask", x: "☕ {A}, xotiningiz oshxonaga kirdi: «Sen bunaqa erta turmasding-ku?»", o: [["«Tog' havosi, uyqum qochdi»", 0], ["«Hammaga choy qo'yay dedim»", 5], ["«Shunchaki»", 20]] },
+            { k: "ask", x: "🧣 {B}, eringiz so'radi: «Pleding nega mehmonxonada yotibdi?»", o: [["«Tunda sovqotib, kamin yonida o'tirdim»", 0], ["«Bolalar olib chiqqandir»", 10], ["«Bilmadim…»", 25]] },
+            { k: "hide", x: "📸 Hammani ayvonga umumiy suratga chaqirishyapti — yonma-yon turmang!", b: "Alohida turdik" }
           ] }
       ],
       end: {
-        soft: "Bu ta'til bir nechta nigoh, bitta krem va oy ostidagi uzun suhbat bilan qoldi. Samolyotlar turli shaharlarga uchdi — lekin dengiz sirni saqlaydi.",
-        hot: "Oy to'lqinlar ustida yaltirardi, plyajda faqat ikkalangiz edingiz. Qolganini o'zingiz davom ettirasiz — bu kechani dengizdan boshqa hech kim bilmaydi 🌊",
-        fail: "🚨 Fonar to'g'ri yuzingizga tushdi. Uning ortida — {A}ning xotini va {B}ning eri. Ta'til shu yerda tugadi…"
+        soft: "Dam olish bitta pled, yashirin quchoq va yulduzlar ostidagi uzun suhbat bilan qoldi. Ikki oila shaharga qaytdi — tog'lar esa sirni saqlaydi.",
+        hot: "Uy uxlab yotibdi, faqat kamindagi o'tin chirsillaydi. Pled ostida — faqat ikkalangiz. Qolganini o'zingiz davom ettirasiz… faqat sekin, yotoqxonalar shundoq yonida 🤫",
+        fail: "🚨 Chiroq yondi. Ostonada — ikkalangizning turmush o'rtog'ingiz, yonma-yon: «Biz sizlarga ishongan edik…» Ikki oila ham, eski do'stlik ham bir kechada buzildi."
       }
     },
     ru: {
-      t: "На отдыхе", d: "Морской курорт. Вы оба приехали отдыхать с семьями — в один отель. В первый же день на пляже встретились взгляды… а впереди целая неделя.",
-      ra: "мужчина на отдыхе с женой", rb: "женщина на отдыхе с мужем",
-      set: "Приготовьте летнюю одежду, солнечные очки, полотенце и крем или масло. Включите шум волн. Расстелите на полу два полотенца — это «пляж». Супруги воображаемые: они загорают где-то рядом.",
-      rule: "Курорт маленький — все друг друга видят. Супруги всегда рядом: только взгляды, «случайные» встречи и тайные минуты.",
+      t: "Дача в горах", d: "Две семьи — лучшие друзья — на выходные выбрались на дачу в горах. Мужья дружат с детства, жёны — подруги. Один дом, тонкие стены, дети повсюду… и ваша общая тайна.",
+      ra: "мужчина, приехавший с женой, — влюблён в жену друга", rb: "женщина, приехавшая с мужем, — влюблена в друга мужа",
+      set: "Превратите комнату в дачу в горах: плед или одеяло, свеча или приглушённый свет (вместо камина), чайник чая. Включите шум реки или ветра. Диван — «диван у камина», кухня и коридор — настоящие. Супруги и дети воображаемые: их «оживляет» телефон.",
+      rule: "Две семьи в одном доме — все друг у друга на виду. Одно подозрение разрушит и обе семьи, и старую дружбу.",
+      plr: ["kitchen", "porch", "sofa"],
+      pl: {
+        kitchen: { n: "🍳 Кухня", d: "Есть повод: «вышел(ла) попить воды». Риск средний.", x: "На кухне темно, светится только холодильник. Прислонившись к краю стола… слышен каждый шаг.",
+          evs: [
+            { k: "hush", x: "🧊 Холодильник вдруг громко загудел… Не двигайтесь!", b: "Не двигались" },
+            { k: "ask", x: "🧒 Сонный ребёнок зашёл на кухню: «Дайте водички…»", o: [["Дать воды и уложить спать", 0], ["«Иди ложись, я сейчас»", 10], ["Спрятаться в темноте", 25]] },
+            { k: "hide", x: "💡 В коридоре зажёгся свет! Прячьтесь за стол!", b: "Спрятались!" }
+          ],
+          esc: "🚨 К кухне приближаются шаги! Быстро переходите: {to}!", go: "Перешли!" },
+        porch: { n: "✨ Веранда", d: "Звёзды, прохлада, один плед. Самое романтичное — но видно из окон.", x: "Веранда. Горный воздух прохладный, небо усыпано звёздами. Один плед — на двоих.",
+          evs: [
+            { k: "hide", x: "🐕 Во дворе залаяла собака — сейчас включат свет! Под плед!", b: "Спрятались!" },
+            { k: "hush", x: "🪟 В окне мелькнула чья-то тень… Замрите!", b: "Замерли" },
+            { k: "ask", x: "📱 {B}, муж пишет: «Ты где? Замёрзнешь ведь»", o: [["«Смотрю на звёзды, сейчас приду»", 0], ["«Вышла в туалет»", 10], ["Не отвечать", 30]] }
+          ],
+          esc: "🚨 На веранде зажёгся свет — кто-то открывает дверь! Быстро переходите: {to}!", go: "Перешли!" },
+        sofa: { n: "🔥 Диван у камина", d: "Самое уютное место — но спальни совсем рядом. Риск высокий.", x: "Диван у камина. Потрескивают дрова, плед тёплый. Двери спален — в нескольких шагах.",
+          evs: [
+            { k: "hush", x: "🪵 В камине громко треснуло полено… никто не проснулся? Не двигайтесь!", b: "Не двигались" },
+            { k: "hide", x: "🚪 Скрипнула дверь спальни! Натяните плед и отстранитесь!", b: "Отстранились!" },
+            { k: "ask", x: "📱 {A}, жена проснулась и пишет: «Ты где? Твоё место холодное»", o: [["«Подбрасываю дрова в камин»", 0], ["«Вышел попить воды»", 5], ["Не отвечать", 30]] },
+            { k: "hush", x: "😴 Из спальни донёсся чей-то кашель… Не дышите!", b: "Затихли" }
+          ],
+          esc: "🚨 Дверь спальни открылась! Быстро переходите: {to}!", go: "Перешли!" }
+      },
       cards: {
         a: [
-          { c: "Вы увидели её в первый день на пляже и с тех пор не можете думать ни о чём другом.", g: "До конца недели будьте с ней близки — но первой написать должна она.", l: "Это море красиво только сегодня — для меня." },
-          { c: "С женой давно всё остыло. Этот отпуск был последней попыткой… но вы встретили другую.", g: "Уведите её на ночной пляж и будьте с ней близки.", l: "Здесь я снова чувствую себя живым." },
-          { c: "Вы знаете её мужа — ваш конкурент по работе. Для вас эта игра вдвойне сладкая.", g: "Когда её муж рядом, подайте ей тайный знак — а потом будьте с ней близки.", l: "На курорте всё по-другому, правда?" }
+          { c: "Её муж — ваш лучший друг с детства. Две семьи каждый год отдыхают вместе. Но в этом году вы смотрите на его жену иначе.", g: "До конца выходных будьте с ней близки — но первый шаг пусть сделает она.", l: "Эта дача каждый год одна и та же… только в этом году всё иначе." },
+          { c: "Ваша жена и она — лучшие подруги. Если узнают, разрушатся обе семьи. Но остановиться вы не можете.", g: "Ночью будьте с ней близки — и услышьте от неё «Это, наверное, сон».", l: "Здесь звёзды ярче, чем в городе." },
+          { c: "Прошлым летом на этой даче вы однажды её поцеловали. С тех пор вы оба об этом ни слова.", g: "Пусть она вспомнит тот поцелуй — а в этот раз всё не закончится поцелуем.", l: "Помните прошлое лето?" }
         ],
         b: [
-          { c: "Вы ждали этот отпуск целый год. А муж только лежит и смотрит в телефон.", g: "Уговорите его намазать вам спину кремом — и до конца недели будьте с ним близки.", l: "Солнце такое сильное… не дотянусь до спины." },
-          { c: "Вы знали его много лет назад, в студенчестве. Он вас не узнал — или сделал вид.", g: "Пусть он сам вас узнает — и в этот раз ничто вас не остановит.", l: "Мы где-то встречались… в студенчестве?" },
-          { c: "Это ваш последний вечер. Завтра самолёт и снова обычная жизнь.", g: "Сделайте последнюю ночь незабываемой — встретьте с ним рассвет.", l: "Завтра всё это станет сном." }
+          { c: "Ваш муж и он — друзья с детства. Вы знаете его много лет, но в этот раз что-то изменилось.", g: "Весь день незаметно соблазняйте его — а ночью будьте с ним близки.", l: "Столько лет знакомы, а я вас совсем не знала." },
+          { c: "Его жена — ваша лучшая подруга. Она рассказывает вам все секреты… а вы скрываете один.", g: "Когда подруга рядом, скажите ему тайный комплимент — а ночью будьте с ним близки.", l: "Подруга вас так хвалит…" },
+          { c: "Это ваш последний вечер на даче. Завтра все вернутся в город, к обычной жизни.", g: "Сделайте последнюю ночь незабываемой — встретьте с ним рассвет.", l: "Завтра всё это станет сном." }
         ]
       },
       st: [
-        { t: "Пляж", x: "Горячий песок, волны. Вы на соседних полотенцах — супруги в нескольких шагах. Только взгляды из-под очков.", s: ["b", "Простите, у вас есть крем? Мой закончился."], m: 3,
+        { t: "Чай на веранде", x: "Вы приехали на дачу в горах. Вечером две семьи пьют чай на веранде, дети бегают во дворе. Все смеются — а вы двое стараетесь не смотреть друг на друга.", s: ["b", "Какой здесь воздух… хочется дышать и дышать."], m: 3,
           evs: [
-            { k: "hide", x: "🕶️ {A}, жена сняла очки и смотрит на вас! Быстро смотрите на море!", b: "Смотрю" },
-            { k: "ask", x: "🧴 {B}, муж спрашивает: «О чём ты говорила с тем мужчиной?»", o: [["«Попросила крем, и всё»", 0], ["«С каким мужчиной?»", 20], ["«О погоде»", 10]] }
+            { k: "hide", x: "👀 {A}, жена заметила, куда вы смотрите! Смотрите на горы!", b: "Смотрю" },
+            { k: "ask", x: "🍵 {B}, муж со смехом спрашивает: «Что-то ты сегодня такая радостная, как мой друг приехал?»", o: [["«Я всем рада»", 0], ["Отшутиться", 10], ["«Тебе кажется»", 25]] },
+            { k: "hush", x: "🧒 Дети подбежали и слушают ваш разговор! Смените тему!", b: "Сменили" }
           ] },
-        { t: "Крем", x: "Супруги ушли купаться. Есть несколько минут: крем — повод, прикосновение — цель.", s: ["a", "Намазать вам спину? Солнце очень сильное."], m: 4,
+        { t: "Кухня", x: "После ужина вы сказали: «Посуду помоем мы». На кухне вы вдвоём, в гостиной все, дверь открыта. Под шум воды — первое тайное прикосновение…", s: ["a", "Дайте полотенце… нет, лучше руку."], m: 4,
           evs: [
-            { k: "hide", x: "🌊 Супруги выходят из воды! Быстро на свои полотенца!", b: "Мы на местах!" },
-            { k: "hush", x: "👀 Тётушка с соседнего полотенца уставилась на вас… Ни слова!", b: "Молчим" },
-            { k: "ask", x: "📸 {A}, жена машет из воды: «Сфотографируй меня!»", o: [["Сразу пойти и сфотографировать", 0], ["«Сейчас, где телефон…»", 10], ["Сделать вид, что не слышите", 25]] }
+            { k: "hide", x: "🚶 {A}, на кухню идёт ваша жена — «заварить чай»! Отойдите друг от друга!", b: "Отошли" },
+            { k: "hush", x: "🗣️ В гостиной все вдруг замолчали — вас могут услышать! Тише!", b: "Притихли" },
+            { k: "ask", x: "🍽️ {B}, муж заглянул на кухню: «Ещё не закончили? Столько посуды было?»", o: [["«Казан никак не отмоем»", 0], ["«Уже всё, идём»", 5], ["«Тебе-то что?»", 25]] }
           ] },
-        { t: "Вечернее шоу", x: "Вечернее шоу в отеле. Все в одном зале, громкая музыка. В толпе руки «случайно» соприкасаются.", s: ["b", "Ночью пляж совсем пустой… вы знали?"], m: 3,
+        { t: "Коридор", x: "Все расходятся спать. В тёмном коридоре, под лестницей, вы встретились на миг. Быстрое объятие, шёпот — и уговор: когда все уснут… но где?", s: ["b", "Когда все уснут… я буду ждать."], m: 2, pick: 1,
           evs: [
-            { k: "hide", x: "🎤 Ведущий зовёт вас на сцену — все смотрят на вас! Отойдите друг от друга!", b: "Отошли" },
-            { k: "hush", x: "💃 {A}, жена танцует в двух шагах от вас! Не шепчитесь!", b: "Молчим" },
-            { k: "ask", x: "🍹 {B}, муж спрашивает: «Чего ты так раскраснелась?»", o: [["«Коктейль крепкий»", 0], ["«Здесь очень жарко»", 5], ["«Я не покраснела!»", 25]] }
+            { k: "hide", x: "💡 В коридоре зажёгся свет! Быстро по комнатам!", b: "Мы в комнатах!" },
+            { k: "ask", x: "🧸 Проснулся ребёнок: «А что вы делаете?»", o: [["«Вышли попить воды, иди спать, малыш»", 0], ["«Ничего…»", 15], ["Молча уйти", 20]] },
+            { k: "hush", x: "🚪 Дверь спальни открыта — муж ещё не спит! Даже не шепчитесь!", b: "Молчим" }
           ] },
-        { t: "Ночной пляж", x: "Полночь. Супруги уснули. Вы на пустом пляже — луна, волны и вы двое. Пора добиться своей цели.", s: ["a", "Вы пришли… я думал, не придёте."], m: 6,
+        { t: "Ночь", x: "Полночь. В доме тихо, все уснули. Вы встречаетесь там, где договорились. Пора добиться своей цели — но на даче так тихо, что слышен каждый звук.", s: ["a", "Ты пришла… я боялся, что не придёшь."], m: 6, night: 1 },
+        { t: "Утро", x: "Раннее утро. Все ещё спят. Вы вдвоём поставили чай на кухне — последние тайные минуты. Скоро все соберутся к завтраку.", s: ["b", "Завтра возвращаемся в город… и всё закончится?"], m: 3,
           evs: [
-            { k: "hide", x: "🔦 Охранник с фонарём обходит пляж! Прячьтесь за шезлонг!", b: "Спрятались!" },
-            { k: "ask", x: "📱 {B}, муж проснулся и пишет: «Ты где?»", o: [["«Не спится, я на балконе»", 0], ["«Сижу, смотрю на море»", 10], ["Не отвечать", 30]] },
-            { k: "hush", x: "👫 Совсем рядом проходит парочка! Замрите!", b: "Замерли" },
-            { k: "hide", x: "💡 {A}, в окне вашего номера зажёгся свет — жена проснулась! Расходитесь!", b: "Разошлись!" }
-          ] },
-        { t: "Завтрак", x: "Утро. Две семьи в одном ресторане, за соседними столами. Будто ничего не было — но взгляды выдают всё.", s: ["b", "(мужу) Как же хорошо я сегодня спала…"], m: 3,
-          evs: [
-            { k: "ask", x: "🏖️ {A}, жена спрашивает: «Куда ты выходил ночью?»", o: [["«Не спалось, гулял по коридору»", 0], ["«Никуда»", 20], ["«Курил»", 10]] },
-            { k: "hide", x: "👋 Супруги решили познакомиться: «Давайте сядем вместе!» Отведите глаза!", b: "Отвели" },
-            { k: "ask", x: "🐚 {B}, муж нашёл песок у вас в волосах: «Это что?»", o: [["«Я же вчера купалась»", 0], ["Отшутиться", 10], ["«Не знаю…»", 25]] }
+            { k: "ask", x: "☕ {A}, на кухню зашла жена: «Ты же никогда так рано не встаёшь?»", o: [["«Горный воздух, сон как рукой сняло»", 0], ["«Решил всем чай поставить»", 5], ["«Просто так»", 20]] },
+            { k: "ask", x: "🧣 {B}, муж спрашивает: «А почему твой плед в гостиной?»", o: [["«Ночью замёрзла, сидела у камина»", 0], ["«Дети, наверное, унесли»", 10], ["«Не знаю…»", 25]] },
+            { k: "hide", x: "📸 Всех зовут на веранду на общее фото — не стойте рядом!", b: "Встали отдельно" }
           ] }
       ],
       end: {
-        soft: "Этот отпуск остался несколькими взглядами, одним кремом и долгим разговором под луной. Самолёты улетели в разные города — но море хранит тайну.",
-        hot: "Луна блестела на волнах, на пляже были только вы. Дальше продолжайте сами — об этой ночи не узнает никто, кроме моря 🌊",
-        fail: "🚨 Луч фонаря ударил прямо в лицо. За ним — ваши супруги. Отпуск закончился здесь…"
+        soft: "От этих выходных остались один плед, тайное объятие и долгий разговор под звёздами. Две семьи вернулись в город — а горы хранят тайну.",
+        hot: "Дом спит, только потрескивают дрова в камине. Под пледом — только вы двое. Дальше продолжайте сами… только тише, спальни совсем рядом 🤫",
+        fail: "🚨 Зажёгся свет. На пороге — ваши супруги, плечом к плечу: «Мы же вам доверяли…» Две семьи и старая дружба разрушены за одну ночь."
       }
     }
   },
@@ -755,7 +795,7 @@ window.SCENE_LIST = {
   main: [["strangers", "☕", "Notanishlar", "Незнакомцы"], ["firstdate", "💐", "Birinchi uchrashuv — qaytadan", "Первое свидание — заново"], ["doctor", "🩺", "Doktor qabuli", "Приём у доктора"], ["hotel", "🏨", "Mehmonxona", "Отель"],
     ["forbidden", "🌹", "Taqiqlangan sevgi", "Запретная любовь"], ["exes", "💔", "Sobiq sevishganlar", "Бывшие"], ["office", "💼", "Kechki ofis", "Вечерний офис"], ["sultan", "👑", "Sulton va kanizak", "Султан и наложница"]],
   hidden: [["affair", "🤫", "Yashirin uchrashuv", "Тайное свидание"], ["newmeet", "💬", "Yangi tanish", "Новое знакомство"], ["wedding", "💍", "To'ydagi sir", "Тайна на свадьбе"],
-    ["guest", "🏠", "Uyga kelgan mehmon", "Гость в доме"], ["resort", "🏖️", "Dam olish maskani", "На отдыхе"], ["oldmsg", "💌", "Eski yozishmalar", "Старая переписка"]]
+    ["guest", "🏠", "Uyga kelgan mehmon", "Гость в доме"], ["resort", "🏔️", "Tog'dagi dacha", "Дача в горах"], ["oldmsg", "💌", "Eski yozishmalar", "Старая переписка"]]
 };
 
 // Jazolar (qo'lga tushganda yoki sahna o'xshamaganda) — yengil va yoqimli

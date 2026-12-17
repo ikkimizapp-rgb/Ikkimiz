@@ -410,3 +410,5 @@ input[type=range]{padding:0;min-height:36px;accent-color:var(--rose);background:
 .rclock b{font:800 40px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#fff}
 .rclock span{font-size:13.5px;color:var(--mut);font-weight:700;text-align:center}
 .rclock.up{color:var(--gold);font-weight:800;font-size:15px;text-align:center}
+.here{display:grid;gap:4px;padding:12px 14px;border-radius:14px;background:rgba(150,90,220,.18);border:1px solid rgba(180,130,240,.45);font-size:14.5px;line-height:1.45}
+.here b{color:#d9c2ff}.here small{color:var(--mut);text-transform:none;letter-spacing:0;font-size:12.5px}
