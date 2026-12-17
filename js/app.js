@@ -90,7 +90,7 @@
   let FAV = new Set(load("favs", [])), BAN = new Set(load("blocked", [])), MINE = load("custom", []) || [];
   const allCards = () => D.concat(MINE);
   // Romantik kayfiyat: faqat yumshoq kartalar (o'z kartalaringiz doim qoladi)
-  const softCard = c => c.u || (c.s === "qa" ? c.l < 3 : !/og.iz|oral|\btil\b|til uchi|echin|taslim|bo.ysun|izmingga|nozik joy|ichki son|qattiq|dadil|cho.qqi|ixtiyor|bog.lang|ustingizga|pozani/i.test(c.uz) && !["oral", "pose", "wall", "strip", "boss"].includes(c.s));
+  const softCard = c => c.u || (c.s === "qa" ? c.l < 3 : c.l === 3 && !/og.iz|oral|\btil\b|til uchi|echin|taslim|bo.ysun|izmingga|nozik joy|ichki son|qattiq|dadil|cho.qqi|ixtiyor|bog.lang|ustingizga|pozani/i.test(c.uz) && !["oral", "pose", "wall", "strip", "boss"].includes(c.s));
   const allowed = c => !BAN.has(c.id) && !(TAGOF.get(c.id) || []).some(t => S.off.includes(t)) && (S.mood !== "soft" || softCard(c));
 
   const inMode = c => S.mode === "main" ? c.s !== "blind" && c.s !== "qa"
@@ -135,10 +135,11 @@
     setTimeout(chime, 650); turn ^= 1; renderTurn(); stopT();
   }
 
-  // ---- G'ildirak ----
+  // ---- G'ildirak (Romantik kayfiyatda — yumshoq g'ildirak) ----
+  const WH = () => S.mood === "soft" ? window.WHEEL_SOFT : window.WHEEL;
   let wRot = 0, wIdx = -1, spinning = false;
   function wheelSvg() {
-    const W = window.WHEEL, n = W.length, a = 360 / n, R = 100, ru = S.lang === "ru";
+    const W = WH(), n = W.length, a = 360 / n, R = 100, ru = S.lang === "ru";
     const C = ["#ff5c7a", "#5c1328", "#c9364f", "#3a0d1a"];
     const pt = deg => { const t = (deg - 90) * Math.PI / 180; return [R + R * Math.cos(t), R + R * Math.sin(t)].map(v => v.toFixed(2)).join(" "); };
     let out = "";
@@ -151,7 +152,7 @@
   }
   function spinWheel() {
     if (spinning) return;
-    const n = window.WHEEL.length; let k;
+    const n = WH().length; let k;
     do { k = Math.floor(Math.random() * n); } while (k === wIdx);
     const now = ((wRot % 360) + 360) % 360, want = ((-k * 360 / n) % 360 + 360) % 360;
     wRot += 360 * 5 + ((want - now + 360) % 360);
@@ -162,7 +163,7 @@
     setTimeout(() => {
       spinning = false;
       if (S.mode !== "wheel") return;
-      const W = window.WHEEL[k];
+      const W = WH()[k];
       cur = { id: "w", gen: 1, s: "wheel", uz: W[2], ru: W[3] };
       curPeople = people(); renderCard(false); chime();
       turn ^= 1; renderTurn();
