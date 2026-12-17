@@ -73,7 +73,10 @@
     { id: "coupons", art: "act", type: "life" },
     { id: "challenge", art: "cmd", type: "life" },
     { id: "dates", art: "pose", type: "life" },
-    { id: "jar", art: "act", type: "life" }
+    { id: "jar", art: "act", type: "life" },
+    { id: "memo", art: "cmd", type: "life" },
+    { id: "role", art: "lips", type: "life" },
+    { id: "sets", art: "act", type: "life" }
   ];
   const game = () => GAMES.find(g => g.id === S.mode) || GAMES[0];
 
@@ -114,7 +117,7 @@
   let NIGHTS = new Set(load("nights", []));
   function markNight() { const d = dayKey(); if (!NIGHTS.has(d)) { NIGHTS.add(d); store("nights", [...NIGHTS]); } }
   function draw() {
-    unlockAudio(); markNight();
+    unlockAudio(); if (game().type !== "life" || ["sets", "role", "challenge"].includes(S.mode)) markNight();
     if (game().type === "dice") return rollDice();
     if (game().type === "wheel") return spinWheel();
     if (game().type === "guide") return guideNext();
@@ -192,6 +195,8 @@
       if (!on && WL) { const w = WL; WL = null; w.release(); }
     } catch (e) {}
   }
+  // Ilova yopilsa yoki fonga o'tsa — xotiralar daftari qulflanadi
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && MM.ct && MV.items) { memoLock(); if (S.mode === "memo" && $("home").hidden) lifeRe(); } });
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && gT && !GS.paused) wake(true); });
   const mmss = n => String(Math.floor(n / 60)).padStart(2, "0") + ":" + String(n % 60).padStart(2, "0");
   function guideReset() { clearInterval(gT); gT = null; GS = { mode: S.mode, i: -1, left: 0, paused: false, done: false }; wake(false); saveGS(); }
@@ -313,8 +318,129 @@
     let c = new Date(t.getFullYear(), m - 1, d); if (c < t) c = new Date(t.getFullYear() + 1, m - 1, d);
     return { days: Math.round((c - t) / 864e5), years: c.getFullYear() - y };
   }
+  // ---- D3: Rolli o'yin ----
+  let RL = load("role", null); // { i: rol, k: ochilgan burilishlar }
+  const roleTxt = t => (S.lang === "uz-cyrl" ? window.toCyr(t) : t).replace(/\{([12])\}/g, (m, p) => nm(+p));
+  function roleHtml() {
+    if (!RL) return `<div class="gd"><h2>${esc(T("g_role"))}</h2><p>${esc(T("rlIntro"))}</p></div>`;
+    const R = window.ROLES[RL.i][S.lang === "ru" ? "ru" : "uz"];
+    return `<div class="gd lf rl"><h2>🎭 ${esc(roleTxt(R.t))}</h2>
+      <div class="roles"><div><b>${esc(nm(1))}</b> — ${esc(roleTxt(R.r1))}</div><div><b>${esc(nm(2))}</b> — ${esc(roleTxt(R.r2))}</div></div>
+      <p>${esc(roleTxt(R.sc))}</p>
+      ${R.tw.slice(0, RL.k).map((t, i) => `<div class="tw"><small>${esc(T("rlTw").replace("{n}", i + 1))}</small>${esc(roleTxt(t))}</div>`).join("")}
+      ${RL.k >= R.tw.length ? `<p class="gfree">${esc(T("rlEnd"))}</p>` : `<button type="button" class="more" data-act="rnew">${esc(T("rlNew"))}</button>`}</div>`;
+  }
+  function roleNew() {
+    const ok = window.ROLES.map((r, i) => i).filter(i => (S.mood !== "soft" || window.ROLES[i].soft) && (!RL || i !== RL.i));
+    RL = { i: ok[Math.floor(Math.random() * ok.length)], k: 0 }; store("role", RL);
+  }
+
+  // ---- D3: Mavzuli kechalar ----
+  let ST = load("set", null); // { id, q: [qadamlar], i }
+  const SET = () => window.SETS.find(x => x.id === ST.id);
+  function setStart(id) {
+    const st = window.SETS.find(x => x.id === id), seen = new Set(CAL[dayKey()] || []), used = new Set(), q = [];
+    st.steps.forEach((x, i) => {
+      if (Array.isArray(x)) return q.push("t" + i);
+      // Kayfiyat emas, chegaralar va "Bizga emas" hisobga olinadi
+      let pool = D.filter(c => c.s === x.s && c.l === x.l && !c.g && !used.has(c.id) && !BAN.has(c.id) && !(TAGOF.get(c.id) || []).some(t => S.off.includes(t)));
+      const fr = pool.filter(c => !seen.has(c.id)); if (fr.length) pool = fr;
+      if (!pool.length) return;
+      const c = pool[Math.floor(Math.random() * pool.length)]; used.add(c.id); q.push(c.id);
+    });
+    ST = { id, q, i: 0 }; store("set", ST);
+  }
+  const stCard = () => { const k = ST && ST.q[ST.i]; return k && k[0] !== "t" ? D.find(c => c.id === k) : null; };
+  function setsHtml() {
+    if (!ST) return `<div class="gd lf"><h2>${esc(T("g_sets"))}</h2><p>${esc(T("stIntro"))}</p>${window.SETS.map(x => `<button type="button" class="setb" data-act="sgo" data-v="${x.id}"><b>${x.e} ${esc(tr(x.uz[0], x.ru[0]))}</b><span>${esc(tr(x.uz[1], x.ru[1]))}</span></button>`).join("")}</div>`;
+    const st = SET(), name = `${st.e} ${tr(st.uz[0], st.ru[0])}`;
+    if (ST.i >= ST.q.length) return `<div class="gd"><small>${esc(name)}</small><h2>${esc(T("stEnd"))}</h2><p>${esc(T("stEndT"))}</p><button type="button" class="more" data-act="sre">${esc(T("stOther"))}</button></div>`;
+    const k = ST.q[ST.i], c = stCard();
+    const txt = c ? fill(c, ST.i % 2 ? [2, 1] : [1, 2]) : tr(...st.steps[+k.slice(1)]);
+    return `<div class="gd st"><small>${esc(name)} · ${ST.i + 1} / ${ST.q.length}</small><div class="sbar"><i style="width:${Math.round((ST.i + 1) / ST.q.length * 100)}%"></i></div><p class="stx">${esc(txt)}</p><button type="button" class="more" data-act="sre">${esc(T("stQuit"))}</button></div>`;
+  }
+
+  // ---- D3: Xotiralar daftari (ixtiyoriy PIN: AES-GCM, kalit PIN'dan PBKDF2 bilan) ----
+  // Eslatma: 4 xonali PIN — begona ko'zdan himoya; jiddiy hujumga qarshi emas.
+  let MM = load("memo", { items: [] });
+  const MV = { key: null, items: null, view: "list", stage: "enter", pin: "", first: "", err: "", delq: null, fq: false };
+  const CRY = !!(window.crypto && crypto.subtle);
+  const u8 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), b64 = u => btoa(String.fromCharCode(...new Uint8Array(u)));
+  async function pinKey(pin, salt) {
+    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pin), "PBKDF2", false, ["deriveKey"]);
+    return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 200000, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  }
+  async function memoSave() {
+    if (MV.key) {
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, MV.key, new TextEncoder().encode(JSON.stringify(MV.items)));
+      MM = { salt: MM.salt, iv: b64(iv), ct: b64(ct) };
+    } else MM = { items: MV.items };
+    store("memo", MM);
+  }
+  function memoLock() { if (MM.ct) { MV.key = null; MV.items = null; } MV.view = "list"; MV.pin = ""; MV.err = ""; MV.fq = false; MV.delq = null; }
+  function memoHtml() {
+    if (MM.ct && !MV.items) { MV.view = "pin"; MV.stage = "enter"; }
+    if (!MV.items && !MM.ct) MV.items = MM.items || [];
+    if (MV.view === "pin") {
+      const head = T(MV.stage === "enter" ? "mmPinEnter" : MV.stage === "new" ? "mmPinNew" : "mmPinAgain");
+      return `<div class="gd pin"><h2>🔒 ${esc(T("g_memo"))}</h2><p>${esc(head)}</p><div class="pdots${MV.err ? " bad" : ""}">${[0, 1, 2, 3].map(i => `<i class="${i < MV.pin.length ? "on" : ""}"></i>`).join("")}</div>
+        <p class="perr">${esc(MV.err)}</p><div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, "", 0, "⌫"].map(d => d === "" ? "<span></span>" : `<button type="button" data-act="pd" data-v="${d}">${d}</button>`).join("")}</div>
+        ${MV.stage === "enter" ? `<button type="button" class="more" data-act="mforgot">${esc(T(MV.fq ? "mmForgotQ" : "mmForgot"))}</button>` : `<button type="button" class="more" data-act="mcancel">${esc(T("mmCancel"))}</button>`}</div>`;
+    }
+    if (MV.view === "form") return `<div class="gd lf"><h2>${esc(T("mmWrite"))}</h2><input id="mmdate" type="date" value="${dayKey()}"><div class="tpl">${window.MEMO_PROMPTS.map(x => `<button type="button" data-act="mp" data-v="${esc(tr(...x))}">${esc(tr(...x))}</button>`).join("")}</div>
+      <textarea id="mmtxt" rows="5" maxlength="2000" placeholder="${esc(T("mmPh"))}"></textarea><button type="button" class="go" data-act="msave">${esc(T("mmSave"))}</button><button type="button" class="more" data-act="mcancel">${esc(T("mmCancel"))}</button></div>`;
+    const today = dayKey(), list = MV.items.slice().sort((a, b) => b.d.localeCompare(a.d) || b.id.localeCompare(a.id));
+    const ago = list.filter(x => x.d.slice(5) === today.slice(5) && x.d < today);
+    const row = (x, hl) => `<div class="memo${hl ? " hl" : ""}"><small>${hl ? esc(T("mmAgo").replace("{n}", +today.slice(0, 4) - +x.d.slice(0, 4))) : x.d.split("-").reverse().join(".")}</small><p>${esc(x.t)}</p>${hl ? "" : `<button type="button" data-act="mdel" data-id="${x.id}">${MV.delq === x.id ? esc(T("mmDelQ")) : "✕"}</button>`}</div>`;
+    const ctl = !CRY ? "" : MM.ct ? `<div class="mctl"><button type="button" data-act="mlock">${esc(T("mmLock"))}</button><button type="button" data-act="mpinoff">${esc(T("mmPinOff"))}</button></div>`
+      : `<div class="mctl"><button type="button" data-act="mpinset">${esc(T("mmPinSet"))}</button></div><p class="gfree">${esc(T("mmPinNote"))}</p>`;
+    return `<div class="gd lf"><h2>${esc(T("g_memo"))}</h2>${ago.map(x => row(x, 1)).join("")}${list.length ? list.map(x => row(x)).join("") : `<p>${esc(T("mmNone"))}</p>`}${ctl}</div>`;
+  }
+  async function memoPin(d) {
+    if (d === "⌫") { MV.pin = MV.pin.slice(0, -1); return; }
+    if (MV.pin.length >= 4) return;
+    MV.pin += d; MV.err = "";
+    if (MV.pin.length < 4) return;
+    const pin = MV.pin; lifeRe(); MV.pin = "";
+    if (MV.stage === "enter") {
+      try {
+        const key = await pinKey(pin, u8(MM.salt));
+        const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: u8(MM.iv) }, key, u8(MM.ct));
+        MV.key = key; MV.items = JSON.parse(new TextDecoder().decode(pt)); MV.view = "list";
+      } catch (e) { MV.err = T("mmPinBad"); }
+    } else if (MV.stage === "new") { MV.first = pin; MV.stage = "again"; }
+    else if (pin === MV.first) {
+      MM.salt = b64(crypto.getRandomValues(new Uint8Array(16)));
+      MV.key = await pinKey(pin, u8(MM.salt)); await memoSave(); MV.view = "list"; toast("mmPinOn");
+    } else { MV.err = T("mmPinMis"); MV.stage = "new"; }
+  }
+  async function memoAct(b) {
+    const a = b.dataset.act;
+    if (a === "pd") await memoPin(b.dataset.v);
+    else if (a === "mforgot") { if (!MV.fq) MV.fq = true; else { MM = { items: [] }; store("memo", MM); MV.key = null; MV.items = []; MV.view = "list"; MV.fq = false; } }
+    else if (a === "mcancel") { MV.view = "list"; MV.pin = ""; MV.err = ""; }
+    else if (a === "mp") { const t = $("mmtxt"); t.value = b.dataset.v + (b.dataset.v.endsWith("…") ? " " : ": ") + t.value; t.focus(); return; }
+    else if (a === "msave") {
+      const t = $("mmtxt").value.trim(), d = $("mmdate").value || dayKey(); if (!t) return;
+      MV.items.push({ id: "m" + Date.now().toString(36), d, t }); await memoSave(); MV.view = "list";
+    }
+    else if (a === "mdel") {
+      if (MV.delq !== b.dataset.id) { MV.delq = b.dataset.id; return lifeRe(true); }
+      MV.items = MV.items.filter(x => x.id !== b.dataset.id); MV.delq = null; await memoSave(); return lifeRe(true);
+    }
+    else if (a === "mlock") memoLock();
+    else if (a === "mpinset") { MV.view = "pin"; MV.stage = "new"; MV.pin = ""; MV.err = ""; }
+    else if (a === "mpinoff") { MV.key = null; await memoSave(); toast("mmPinRm"); }
+    if (S.mode === "memo") lifeRe();
+  }
+  function lifeRe(keep) { const el = $("card"), y = el.scrollTop; renderCard(false); lifeBtns(); if (keep) el.scrollTop = y; }
+
   function lifeHtml() {
     const id = S.mode;
+    if (id === "memo") return memoHtml();
+    if (id === "role") return roleHtml();
+    if (id === "sets") return setsHtml();
     if (id === "coupons") {
       if (LV.pick) {
         const from = LV.from || S.me || "1";
@@ -350,6 +476,9 @@
   function lifeBtns() {
     const id = S.mode, acts = $("draw").parentNode.parentNode;
     let k = null;
+    if (id === "memo") k = MV.view === "list" && (MV.items || !MM.ct) ? "mmWrite" : null;
+    if (id === "role") k = !RL ? "rlPick" : RL.k < window.ROLES[RL.i].uz.tw.length ? "rlNext" : "rlNew";
+    if (id === "sets") k = ST && ST.i < ST.q.length ? "stNext" : null;
     if (id === "coupons") k = LV.pick ? null : "cpGive";
     if (id === "challenge") { const d = chDayNo(); k = !CH ? "gStart" : d > 30 ? "chRestart" : CH.done.includes(d) ? null : "chDone"; }
     if (id === "dates") k = LV.form ? null : "dtAdd";
@@ -360,6 +489,13 @@
   }
   function lifeDraw() {
     const id = S.mode;
+    if (id === "memo") MV.view = "form";
+    if (id === "role") {
+      if (!RL || RL.k >= window.ROLES[RL.i].uz.tw.length) roleNew();
+      else { RL.k++; store("role", RL); renderCard(false); lifeBtns(); const el = $("card"); el.scrollTop = el.scrollHeight; return; }
+      chime();
+    }
+    if (id === "sets" && ST) { ST.i++; store("set", ST); if (ST.i >= ST.q.length) chime(); }
     if (id === "coupons") { LV.pick = true; LV.from = S.me || "1"; }
     if (id === "challenge") { const d = chDayNo(); if (!CH || d > 30) CH = { start: dayKey(), done: [] }; else if (!CH.done.includes(d)) { CH.done.push(d); chime(); } store("challenge", CH); }
     if (id === "dates") LV.form = true;
@@ -368,6 +504,10 @@
   }
   function lifeAct(b) {
     const a = b.dataset.act;
+    if (S.mode === "memo") return memoAct(b);
+    if (a === "rnew") { roleNew(); chime(); }
+    if (a === "sgo") { setStart(b.dataset.v); markNight(); chime(); }
+    if (a === "sre") { ST = null; store("set", null); }
     if (a === "from") LV.from = b.dataset.v;
     if (a === "cancel") LV.pick = false;
     if (a === "give" || a === "giveown") {
@@ -386,7 +526,7 @@
     if (a === "jadd") { const t = $("jrtxt").value.replace(/\s+/g, " ").trim(); if (!t) return; JAR.w.push({ id: "w" + Date.now().toString(36), t }); store("jar", JAR); toast("jrAdded"); }
     if (a === "jdone") { JAR.w = JAR.w.filter(x => x !== LV.cur); JAR.d++; LV.cur = null; store("jar", JAR); }
     if (a === "jback") LV.cur = null;
-    if (a !== "sug") { renderCard(false); lifeBtns(); }
+    if (a !== "sug") lifeRe(["use", "deld", "from"].includes(a));
   }
 
   function skip() {
@@ -401,6 +541,7 @@
     if (g.type === "match" || g.type === "life") {
       el.style.setProperty("--pic", ART[g.art]);
       el.innerHTML = g.type === "match" ? matchHtml() : lifeHtml(); el.scrollTop = 0;
+      const sc = S.mode === "sets" && stCard(); if (sc) el.style.setProperty("--pic", ART[BG[sc.s]] || ART.act);
       el.classList.remove("flip");
       if (anim) { void el.offsetWidth; el.classList.add("flip"); }
       return;
@@ -440,7 +581,7 @@
     const [a, b] = S.mode === "guide" || ["match", "life"].includes(game().type) ? [1, 2] : people();
     const k = S.mode === "blind" ? "blindTurn" : S.mode === "massage" ? "massTurn" : S.mode === "guide" || ["match", "life"].includes(game().type) ? "guideTurn" : S.who === "turn" ? "turn" : "fixed";
     $("turn").innerHTML = T(k).replace("{a}", esc(nm(a))).replace("{b}", esc(nm(b)));
-    const sw = (S.safe || "").trim(), showSafe = sw && (S.mode === "blind" || S.mode === "guide" || (cur && cur.s === "boss"));
+    const sw = (S.safe || "").trim(), showSafe = sw && (["blind", "guide", "role", "sets"].includes(S.mode) || (cur && cur.s === "boss"));
     $("safew").hidden = !showSafe;
     if (showSafe) $("safew").innerHTML = T("safeShow").replace("{w}", esc(S.lang === "uz-cyrl" ? window.toCyr(sw) : sw));
   }
@@ -475,7 +616,7 @@
   }
   // O'yinlar menyusi
   // ---- Bosh ekran ----
-  const GROUPS = [["gGames", ["main", "blind", "dice", "wheel", "qa"]], ["gGuides", ["massage", "guide"]], ["gUs", ["match", "coupons", "challenge", "dates", "jar", "limits"]]];
+  const GROUPS = [["gGames", ["main", "sets", "blind", "role", "dice", "wheel", "qa"]], ["gGuides", ["massage", "guide"]], ["gUs", ["match", "coupons", "challenge", "dates", "jar", "memo", "limits"]]];
   const HEART = (x, y, k) => `<path transform="translate(${x} ${y}) scale(${k})" d="M0 -3c-1.6-2.6-5.5-1.6-5.2 1.4C-5 .6 0 4 0 4s5-3.4 5.2-5.6C5.5-4.6 1.6-5.6 0-3z" fill="currentColor" stroke="none"/>`;
   const ICONS = {
     main: `<rect x="8" y="11" width="19" height="27" rx="4" transform="rotate(-12 17 24)"/><rect x="21" y="10" width="19" height="27" rx="4" transform="rotate(10 30 24)"/>${HEART(30, 24, 1.1)}`,
@@ -488,11 +629,14 @@
     coupons: `<path d="M6 14h36v6a4 4 0 0 0 0 8v6H6v-6a4 4 0 0 0 0-8z"/><path d="M31 15v18" stroke-dasharray="2.5 3"/>${HEART(19, 24, 1.2)}`,
     challenge: `<rect x="7" y="10" width="34" height="30" rx="5"/><path d="M7 18h34M15 6v8M33 6v8"/><path d="M17 29l5 5 9-10"/>`,
     dates: `<path d="M9 40h30V27a4 4 0 0 0-4-4H13a4 4 0 0 0-4 4z"/><path d="M9 32c4 3 6 3 10 0s6-3 10 0 6 3 10 0"/><path d="M24 23v-6"/><path d="M24 8c2.2 2.2 2.2 4.4 0 6.6-2.2-2.2-2.2-4.4 0-6.6z" fill="currentColor"/>`,
+    memo: `<path d="M10 8h24a4 4 0 0 1 4 4v28H14a4 4 0 0 1-4-4z"/><path d="M10 36a4 4 0 0 1 4-4h24"/>${HEART(24, 19, 1.4)}`,
+    role: `<path d="M7 10c6 3 14 3 20 0v12c0 7-4 12-10 12S7 29 7 22z"/><path d="M12 19h3M19 19h3M13 26c2 2 6 2 8 0"/><path d="M27 15c5 1 10 0 14-2v11c0 7-4 12-10 12-2 0-4-.6-5.4-1.7"/><path d="M31 23h3M35 29c-2-1.5-5-1.5-7 0"/>`,
+    sets: `<rect x="14" y="8" width="22" height="30" rx="4" transform="rotate(10 25 23)"/><rect x="10" y="10" width="22" height="30" rx="4" transform="rotate(-6 21 25)"/>${HEART(21, 25, 1.4)}`,
     jar: `<path d="M16 7h16v6H16z"/><path d="M16 13c-4 3-7 7-7 12v9a6 6 0 0 0 6 6h18a6 6 0 0 0 6-6v-9c0-5-3-9-7-12"/>${HEART(24, 29, 1.4)}`,
     match: `${HEART(17, 22, 2)}${HEART(31, 28, 2)}<path d="M8 40h32"/>`,
     limits: `<path d="M24 6l14 5v11c0 9-6 15.5-14 19.5C16 37.5 10 31 10 22V11z"/>${HEART(24, 23, 1.3)}`
   };
-  const TINT = { main: "255,92,122", blind: "150,90,220", dice: "242,196,109", wheel: "255,120,90", qa: "90,170,220", massage: "230,150,110", guide: "255,92,160", limits: "160,200,140", match: "255,92,122", coupons: "242,160,90", challenge: "120,190,160", dates: "240,200,110", jar: "170,140,230" };
+  const TINT = { main: "255,92,122", blind: "150,90,220", dice: "242,196,109", wheel: "255,120,90", qa: "90,170,220", massage: "230,150,110", guide: "255,92,160", limits: "160,200,140", match: "255,92,122", coupons: "242,160,90", challenge: "120,190,160", dates: "240,200,110", jar: "170,140,230", memo: "200,150,110", role: "230,110,170", sets: "255,120,80" };
   const icon = id => `<span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true">${ICONS[id]}</svg></span>`;
   const tile = id => `<button type="button" class="tile" data-go="${id}" style="--t:${TINT[id]}">${icon(id)}<b>${esc(T(id === "limits" ? "limitsBtn" : "g_" + id))}</b><span>${esc(T("gd_" + id))}</span></button>`;
   function daySeed() { let h = 7; for (const ch of dayKey()) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; }
@@ -740,7 +884,7 @@
     // Bosh ekran va o'yinga kirish
     const showHome = v => {
       $("home").hidden = !v; open(null);
-      if (v) { if (game().type === "guide") guideLeave(); stopT(); renderHome(); }
+      if (v) { if (game().type === "guide") guideLeave(); memoLock(); stopT(); renderHome(); }
     };
     const enter = id => {
       const changed = S.mode !== id;

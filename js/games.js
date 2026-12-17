@@ -125,3 +125,74 @@ window.CHALLENGE = [
   ["«Yaqinlik qo'llanmasi» bilan kecha", "Вечер с «Путеводителем близости»"],
   ["30 kun uchun bir-biringizga rahmat ayting va bayram qiling 🎉", "Поблагодарите друг друга за 30 дней и отпразднуйте 🎉"]
 ];
+
+// ---- D3: Rolli o'yin ----
+// {1} — er (birinchi rol), {2} — xotin (ikkinchi rol). soft: Romantik kayfiyatda ham chiqadi.
+window.ROLES = [
+  { soft: 1,
+    uz: { t: "Notanishlar", r1: "kafeda yolg'iz o'tirgan notanish erkak", r2: "uning stoliga yaqinlashgan sirli ayol", sc: "Siz bir-biringizni birinchi marta ko'ryapsiz. {2} birinchi bo'lib gap boshlaydi. Haqiqiy ismlaringizni aytmang — bugun boshqa odamsiz.", tw: ["Notanish ayol birdan juda shaxsiy savol beradi. {1} rostini aytishi kerak.", "Hisobni kim to'lashi haqida bahslashing. Yutqazgan o'pich bilan to'laydi.", "Xayrlashish vaqti. Telefon raqami o'rniga nima qoldirasiz?"] },
+    ru: { t: "Незнакомцы", r1: "незнакомец, который сидит один в кафе", r2: "загадочная женщина, подошедшая к его столику", sc: "Вы видите друг друга впервые. {2} заговаривает первой. Не называйте настоящих имён — сегодня вы другие люди.", tw: ["Незнакомка вдруг задаёт очень личный вопрос. {1} должен ответить честно.", "Поспорьте, кто платит по счёту. Проигравший платит поцелуем.", "Время прощаться. Что вы оставите вместо номера телефона?"] } },
+  { soft: 1,
+    uz: { t: "Yangi qo'shnilar", r1: "yaqinda ko'chib kelgan qo'shni", r2: "eshikni taqillatib, bir piyola shakar so'ragan qo'shni", sc: "{2} shakar bahonasida kirdi, lekin ketishga shoshilmayapti. {1} uni choyga taklif qiladi.", tw: ["Qo'shni uyni ko'rsatishni so'raydi. Qaysi xonadan boshlaysiz?", "Ma'lum bo'ladiki, shakar umuman kerak emas edi. Asl sabab nima?", "Qo'shnilar odatiga ko'ra, xayrlashishda uzoq quchoqlashish kerak."] },
+    ru: { t: "Новые соседи", r1: "сосед, который только что переехал", r2: "соседка, постучавшая попросить чашку сахара", sc: "{2} зашла под предлогом сахара, но не торопится уходить. {1} приглашает её на чай.", tw: ["Соседка просит показать квартиру. С какой комнаты начнёте?", "Оказывается, сахар был совсем не нужен. Какова настоящая причина?", "По соседскому обычаю прощаться нужно долгими объятиями."] } },
+  { soft: 1,
+    uz: { t: "Raqs darsi", r1: "qadamlarni chalkashtirib yuboradigan yangi o'quvchi", r2: "sabrli, lekin talabchan raqs o'qituvchisi", sc: "Sekin musiqa qo'ying. {2} {1}ga juftlikda raqsga tushishni o'rgatadi: qo'llar qayerda turadi, qancha yaqin turish kerak.", tw: ["O'qituvchi: «Yaqinroq. Yana yaqinroq.»", "Har bir xato qadam uchun o'quvchi bir o'pich jarima to'laydi.", "Oxirgi mashq: ko'zlarni yumib, faqat bir-biringizni his qilib raqs tushing."] },
+    ru: { t: "Урок танцев", r1: "новичок, который путает шаги", r2: "терпеливая, но строгая учительница танцев", sc: "Включите медленную музыку. {2} учит танцевать в паре, а {1} старается повторять: где лежат руки, насколько близко стоять.", tw: ["Учительница: «Ближе. Ещё ближе.»", "За каждый неверный шаг ученик платит штраф — один поцелуй.", "Последнее упражнение: танцуйте с закрытыми глазами, только чувствуя друг друга."] } },
+  { soft: 1,
+    uz: { t: "Birinchi uchrashuv — qaytadan", r1: "o'sha kuni hayajonlangan yigit", r2: "o'sha kuni uyalgan qiz", sc: "Haqiqiy birinchi uchrashuvingizni qaytadan o'ynang — xuddi hech narsa bilmaganday. Faqat bu safar o'shanda aytolmagan gaplaringizni ayting.", tw: ["{1}: o'sha kuni {2}da sizga birinchi yoqqan narsa nima edi?", "{2}: o'shanda nimadan qo'rqqan edingiz?", "Xayrlashish: o'sha kuni qilmagan narsangizni hozir qiling."] },
+    ru: { t: "Первое свидание — заново", r1: "тот самый взволнованный парень", r2: "та самая смущённая девушка", sc: "Сыграйте ваше настоящее первое свидание заново — будто ничего ещё не знаете. Только в этот раз скажите то, что тогда не решились.", tw: ["{1}: что вам первым понравилось в ней в тот день?", "{2}: чего вы тогда боялись?", "Прощание: сделайте сейчас то, чего не сделали в тот день."] } },
+  { soft: 1,
+    uz: { t: "Uzoq safardan qaytish", r1: "olti oy safarda bo'lib, kutilmaganda qaytgan er", r2: "uni sog'inib kutgan xotin", sc: "{1} eshikdan kirdi — hech kim kutmagan edi. Olti oylik sog'inchni so'z bilan emas, ko'proq harakat bilan ko'rsating.", tw: ["{2} so'raydi: «U yoqlarda meni qanchalik o'ylading?» Batafsil javob bering.", "{1} sovg'a olib kelmagan. Uning o'rniga nima taklif qiladi?", "Bugun kecha sizniki. Telefonlar o'chiriladi."] },
+    ru: { t: "Возвращение из долгой поездки", r1: "муж, неожиданно вернувшийся после полугода в отъезде", r2: "жена, которая скучала и ждала", sc: "{1} вошёл в дверь — его никто не ждал. Покажите полгода тоски не словами, а больше действиями.", tw: ["{2} спрашивает: «Как часто ты обо мне думал там?» Ответьте подробно.", "{1} не привёз подарка. Что он предложит взамен?", "Эта ночь ваша. Телефоны выключены."] } },
+  { soft: 1,
+    uz: { t: "Yulduz va muxlis", r1: "konsertdan keyin yashirincha sahna ortiga kirgan muxlis", r2: "mashhur qo'shiqchi", sc: "{1} yulduzini nihoyat yaqindan ko'rdi va hayajondan gapi chalkashyapti. {2} unga besh daqiqa vaqt beradi.", tw: ["Muxlis yulduzdan dastxat so'raydi — lekin qog'oz yo'q.", "Yulduz muxlisga faqat unga atab bir qo'shiq aytadi (bir-ikki satr yetadi).", "Qo'riqchilar kelyapti! Muxlis ketishdan oldin nima so'raydi?"] },
+    ru: { t: "Звезда и поклонник", r1: "поклонник, тайком пробравшийся за кулисы после концерта", r2: "знаменитая певица", sc: "{1} наконец видит свою звезду вблизи и от волнения путает слова. {2} даёт ему пять минут.", tw: ["Поклонник просит автограф — но бумаги нет.", "Звезда поёт поклоннику песню только для него (пары строк хватит).", "Идёт охрана! О чём поклонник попросит, прежде чем уйти?"] } },
+  { soft: 0,
+    uz: { t: "Mehmonxona", r1: "tungi navbatdagi mehmonxona xodimi", r2: "kechasi yolg'iz kelgan mehmon", sc: "{2} kech kelgan, xonasi tayyor emas. {1} uni kutishga ko'ndirishi va vaqtini qiziqarli o'tkazishi kerak.", tw: ["Mehmon xonani ko'rsatishni so'raydi — xodim ham birga kirishi kerak.", "Ma'lum bo'ladiki, xonada faqat bitta yostiq bor.", "Mehmon ertalab ketadi. Kechani qanday eslab qolishi kerak?"] },
+    ru: { t: "Отель", r1: "ночной администратор отеля", r2: "гостья, приехавшая поздно и одна", sc: "{2} приехала поздно, её номер ещё не готов. {1} должен уговорить её подождать и интересно скоротать время.", tw: ["Гостья просит проводить её в номер — администратор должен войти вместе с ней.", "Оказывается, в номере только одна подушка.", "Утром гостья уезжает. Какой должна запомниться ночь?"] } },
+  { soft: 0,
+    uz: { t: "Massaj saloni", r1: "charchagan mijoz", r2: "salonning eng yaxshi massajchisi", sc: "{1} kun bo'yi ishlab charchagan. {2} unga «maxsus dastur» taklif qiladi — qoidalarni u belgilaydi.", tw: ["Massajchi: «Endi gapirmang. Faqat nafas oling.»", "Mijoz qo'shimcha xizmat so'raydi. Massajchi narxini aytadi.", "Rollar almashadi: endi massajni {1} qiladi."] },
+    ru: { t: "Массажный салон", r1: "уставший клиент", r2: "лучшая массажистка салона", sc: "{1} весь день работал и устал. {2} предлагает ему «особую программу» — правила устанавливает она.", tw: ["Массажистка: «Теперь не говорите. Только дышите.»", "Клиент просит дополнительную услугу. Массажистка называет цену.", "Роли меняются: теперь массаж делает {1}."] } },
+  { soft: 0,
+    uz: { t: "Malika va soqchi", r1: "malikaga sodiq soqchi", r2: "qasrdagi qudratli malika", sc: "Bu kecha malika soqchidan faqat qasrni emas, uning o'zini qo'riqlashni buyuradi. {2}ning har bir so'zi — buyruq.", tw: ["Malika soqchini sinaydi: u qimirlamasdan turishi kerak, nima bo'lsa ham.", "Soqchi sadoqat qasamini ichadi — malikaning qo'lini o'pib.", "Malika soqchiga bitta o'z istagini aytishga ruxsat beradi."] },
+    ru: { t: "Королева и страж", r1: "верный страж королевы", r2: "могущественная королева замка", sc: "Этой ночью королева велит стражу охранять не замок, а её саму. Каждое слово {2} — приказ.", tw: ["Королева испытывает стража: он должен стоять неподвижно, что бы ни случилось.", "Страж приносит клятву верности — целуя руку королевы.", "Королева разрешает стражу высказать одно своё желание."] } },
+  { soft: 0,
+    uz: { t: "Fotograf va model", r1: "talabchan fotograf (kamera yo'q — faqat nigoh)", r2: "birinchi suratga tushayotgan model", sc: "Hech qanday rasm olinmaydi — {1} faqat ko'zlari bilan «suratga oladi». U pozalarni aytadi, {2} bajaradi.", tw: ["Fotograf: «Yelkani ochroq. Nigoh — menga.»", "Fotograf pozani to'g'rilash uchun yaqin keladi — qo'llari bilan.", "So'nggi kadr: model fotografni o'zi tanlagan pozaga qo'yadi."] },
+    ru: { t: "Фотограф и модель", r1: "требовательный фотограф (без камеры — только взгляд)", r2: "модель на первой съёмке", sc: "Никаких снимков — {1} «снимает» только глазами. Он называет позы, {2} их принимает.", tw: ["Фотограф: «Плечо пооткрытее. Взгляд — на меня.»", "Фотограф подходит поправить позу — руками.", "Последний кадр: модель сама ставит фотографа в выбранную ей позу."] } },
+  { soft: 0,
+    uz: { t: "Kutubxona", r1: "kech qolib, shovqin qilgan o'quvchi", r2: "qattiqqo'l kutubxonachi", sc: "Kutubxona yopilgan, faqat siz ikkovingiz qoldingiz. Qoida bitta: faqat shivirlab gaplashish mumkin. {2} tartibni buzganni jazolaydi.", tw: ["O'quvchi yana ovoz chiqardi. Kutubxonachi jazoni tanlaydi.", "Kutubxonachi kitobdan bir jumlani shivirlab o'qiydi — o'quvchining qulog'iga.", "Kim birinchi baland ovozda kulsa yoki gapirsa — yutqazdi."] },
+    ru: { t: "Библиотека", r1: "задержавшийся и шумящий студент", r2: "строгая библиотекарша", sc: "Библиотека закрыта, остались только вы двое. Правило одно: говорить только шёпотом. {2} наказывает нарушителя.", tw: ["Студент снова шумит. Библиотекарша выбирает наказание.", "Библиотекарша шёпотом читает фразу из книги — студенту на ухо.", "Кто первым громко засмеётся или заговорит — проиграл."] } },
+  { soft: 0,
+    uz: { t: "Ikki ayg'oqchi", r1: "qo'lga tushgan ayg'oqchi", r2: "uni so'roq qilayotgan raqib ayg'oqchi", sc: "{1}da muhim sir bor. {2} uni bilib olishi kerak — lekin kuch bilan emas, ayyorlik va jozibasi bilan.", tw: ["Har bir to'g'ri javob uchun ayg'oqchi bitta o'pich oladi.", "Ma'lum bo'ladiki, ikkovingiz ham bir-biringizga ko'proq sir aytmoqchisiz.", "Rollar almashadi: endi so'roqni {1} qiladi."] },
+    ru: { t: "Два шпиона", r1: "пойманный шпион", r2: "допрашивающая его шпионка-соперница", sc: "{1} хранит важную тайну. {2} должна её выведать — не силой, а хитростью и обаянием.", tw: ["За каждый честный ответ шпион получает поцелуй.", "Оказывается, вам обоим хочется выдать друг другу больше тайн.", "Роли меняются: теперь допрос ведёт {1}."] } }
+];
+
+// ---- D3: Mavzuli to'plamlar (kecha ketma-ketligi) ----
+// Qadam: [uz, ru] — ko'rsatma matni, yoki { s, l } — shu bo'limdan karta.
+window.SETS = [
+  { id: "romantic", art: "act", e: "🌸",
+    uz: ["Romantik kecha", "Shoshilmasdan, gaplashib, erkalab"], ru: ["Романтический вечер", "Без спешки: разговоры и нежность"],
+    steps: [["Telefonlarni chetga qo'ying, chiroqni xira qiling va yoqimli musiqa qo'ying.", "Отложите телефоны, приглушите свет и включите приятную музыку."],
+      { s: "qa", l: 1 }, { s: "rom", l: 3 }, { s: "qa", l: 2 }, { s: "mas", l: 3 }, { s: "rom", l: 3 }, { s: "talk", l: 3 }, { s: "rom", l: 3 },
+      ["Kechani quchoqlashib, bir-biringizga bugun nimasi uchun minnatdor ekaningizni aytib yakunlang.", "Завершите вечер в объятиях: скажите друг другу, за что вы сегодня благодарны."]] },
+  { id: "slow", art: "cmd", e: "🕯️",
+    uz: ["Sekin kecha", "Massaj, his-tuyg'u va sabr"], ru: ["Медленный вечер", "Массаж, ощущения и терпение"],
+    steps: [["Bugun hech qayoqqa shoshilmaymiz. Har bir kartaga kamida 3 daqiqa bering.", "Сегодня никуда не спешим. Каждой карточке — минимум 3 минуты."],
+      { s: "mas", l: 3 }, { s: "mas", l: 3 }, { s: "rom", l: 3 }, { s: "ice", l: 3 }, { s: "talk", l: 3 }, { s: "rom", l: 4 }, { s: "mas", l: 4 },
+      ["Oxirida bir necha daqiqa jim yoting — faqat bir-biringizning nafasini tinglang.", "В конце полежите несколько минут молча — просто слушайте дыхание друг друга."]] },
+  { id: "hot", art: "pose", e: "🔥",
+    uz: ["Olovli kecha", "Dadil va qizg'in, bosqichma-bosqich"], ru: ["Огненный вечер", "Смело и горячо, шаг за шагом"],
+    steps: [["Bugun hamma narsa mumkin — faqat chegaralaringiz doirasida. Xavfsiz so'zni eslang.", "Сегодня можно всё — в пределах ваших границ. Помните стоп-слово."],
+      { s: "strip", l: 3 }, { s: "rom", l: 4 }, { s: "boss", l: 4 }, { s: "oral", l: 4 }, { s: "talk", l: 4 }, { s: "wall", l: 4 }, { s: "pose", l: 4 }, { s: "pose", l: 4 },
+      ["Kechadan keyin bir-biringizga eng yoqqan lahzani ayting.", "После всего расскажите друг другу, какой момент понравился больше всего."]] }
+];
+
+// ---- D3: Xotiralar daftari uchun mavzular ----
+window.MEMO_PROMPTS = [
+  ["Ilk uchrashuvimiz", "Наше первое свидание"],
+  ["Eng kulgili kunimiz", "Наш самый смешной день"],
+  ["Bugun minnatdorman, chunki…", "Сегодня я благодарен(на), потому что…"],
+  ["Seni ilk bor sevganimni anglagan lahza", "Момент, когда я понял(а), что люблю тебя"],
+  ["Eng yaxshi safarimiz", "Наша лучшая поездка"],
+  ["Bugungi kechamiz", "Наш сегодняшний вечер"]
+];
