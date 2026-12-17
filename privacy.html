@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ikkimiz — Maxfiylik</title>
+<meta name="theme-color" content="#2a0a14">
+<meta name="robots" content="noindex">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/fonts.css">
+<style>
+:root{color-scheme:dark;--ink:#fbeff0;--mut:#d8a9b4;--rose:#ff5c7a;--gold:#f2c46d}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(120% 70% at 50% 0%,#5c1328 0%,#2a0a14 55%,#1a050c 100%) fixed;color:var(--ink);font:17px/1.6 "Nunito Sans",system-ui,sans-serif}
+main{max-width:640px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 20px max(32px,env(safe-area-inset-bottom))}
+h1{font:600 36px/1.1 "Playfair Display",serif;margin:12px 0 4px}
+h2{font-size:18px;margin:26px 0 6px;color:var(--gold)}
+p,li{color:#f3dde2}
+ul{padding-left:20px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}
+button,a.btn{font:inherit;font-weight:700;font-size:15px;color:#fff;border:0;border-radius:14px;min-height:44px;padding:0 16px;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+.seg button{flex:1;justify-content:center;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.12)}
+.seg button[aria-pressed=true]{background:var(--rose);border-color:var(--rose)}
+.back{background:rgba(255,255,255,.1)}
+.del{background:#8e0f30;margin-top:6px}
+.ok{color:var(--gold);font-weight:700}
+button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+  <a class="btn back" href="./" id="back">←</a>
+  <div class="seg" id="lang"></div>
+  <div id="doc"></div>
+  <button class="del" id="del"></button>
+  <p class="ok" id="ok" hidden></p>
+</main>
+<script src="js/i18n.js"></script>
+<script>
+{
+const TXT = {
+  uz: {
+    title: "Maxfiylik",
+    del: "Barcha ma'lumotlarni o'chirish", sure: "Aniqmi? Yana bosing", ok: "Hammasi o'chirildi.",
+    body: [
+      ["Qisqacha", "<b>Ikkimiz</b> sizning shaxsiy ma'lumotlaringizni yig'maydi va hech qayerga yubormaydi."],
+      ["Telefoningizda nima saqlanadi", "<ul><li>Siz kiritgan ismlar</li><li>O'yin sozlamalari: til, tartib, ovoz, taymer</li><li>Kalendar xotirasi: qaysi kuni qaysi kartalar chiqqani (kartalar takrorlanmasligi uchun). 30 kundan eskilari o'zi o'chadi.</li><li>18+ tasdig'i</li></ul>Bularning hammasi faqat <b>shu telefonning brauzerida</b> saqlanadi."],
+      ["Nima qilinmaydi", "<ul><li>Ro'yxatdan o'tish, email yoki telefon raqam so'ralmaydi</li><li>Ma'lumot serverga yuborilmaydi</li><li>Reklama va kuzatuv tizimlari yo'q</li></ul>"],
+      ["Ma'lumotlarni o'chirish", "Kalendar xotirasini sozlamalardagi <b>“Xotirani tozalash”</b> tugmasi bilan, hamma narsani esa pastdagi tugma bilan o'chirasiz."],
+      ["Kimlar uchun", "Ilova faqat 18 yoshdan katta, turmush qurgan juftliklar uchun."],
+      ["O'zgarishlar", "Ilovaga yangi imkoniyatlar (masalan, ikki telefonda o'ynash) qo'shilganda, bu sahifa yangilanadi."]
+    ]
+  },
+  ru: {
+    title: "Конфиденциальность",
+    del: "Удалить все данные", sure: "Точно? Нажмите ещё раз", ok: "Все данные удалены.",
+    body: [
+      ["Коротко", "<b>Ikkimiz</b> не собирает ваши личные данные и никуда их не отправляет."],
+      ["Что хранится на телефоне", "<ul><li>Введённые вами имена</li><li>Настройки игры: язык, порядок, звук, таймер</li><li>Календарная память: какие карты выпадали в какой день (чтобы карты не повторялись). Записи старше 30 дней удаляются сами.</li><li>Подтверждение 18+</li></ul>Всё это хранится только <b>в браузере этого телефона</b>."],
+      ["Чего мы не делаем", "<ul><li>Не просим регистрацию, email или номер телефона</li><li>Не отправляем данные на сервер</li><li>Не используем рекламу и системы отслеживания</li></ul>"],
+      ["Удаление данных", "Календарную память можно очистить кнопкой <b>«Очистить память»</b> в настройках, а всё сразу — кнопкой ниже."],
+      ["Для кого", "Приложение только для супружеских пар старше 18 лет."],
+      ["Изменения", "Когда в приложении появятся новые возможности (например, игра на двух телефонах), эта страница будет обновлена."]
+    ]
+  }
+};
+const cyr = s => s.split(/(<[^>]+>)/).map(p => p.startsWith("<") ? p : toCyr(p)).join("");
+TXT["uz-cyrl"] = { title: cyr(TXT.uz.title), del: cyr(TXT.uz.del), sure: cyr(TXT.uz.sure), ok: cyr(TXT.uz.ok), body: TXT.uz.body.map(([h, b]) => [cyr(h), cyr(b)]) };
+
+let lang = location.hash.slice(1);
+if (!TXT[lang]) { try { lang = JSON.parse(localStorage.getItem("ikkimiz:settings") || "{}").lang; } catch (e) {} }
+if (!TXT[lang]) lang = "uz";
+let arm = 0;
+function paint() {
+  const t = TXT[lang];
+  document.documentElement.lang = lang === "ru" ? "ru" : lang === "uz-cyrl" ? "uz-Cyrl" : "uz";
+  document.title = "Ikkimiz — " + t.title.replace(/<[^>]+>/g, "");
+  document.getElementById("doc").innerHTML = `<h1>${t.title}</h1>` + t.body.map(([h, b]) => `<h2>${h}</h2><p>${b}</p>`).join("");
+  document.getElementById("del").textContent = t.del;
+  document.getElementById("lang").innerHTML = [["uz", "O'zbek"], ["uz-cyrl", "Ўзбек"], ["ru", "Русский"]].map(([v, l]) => `<button data-v="${v}" aria-pressed="${v === lang}">${l}</button>`).join("");
+}
+document.getElementById("lang").onclick = e => { const b = e.target.closest("button"); if (!b) return; lang = b.dataset.v; history.replaceState(null, "", "#" + lang); paint(); };
+document.getElementById("del").onclick = () => {
+  const t = TXT[lang], btn = document.getElementById("del");
+  if (!arm) { arm = 1; btn.textContent = t.sure; setTimeout(() => { arm = 0; btn.textContent = t.del; }, 3000); return; }
+  try { Object.keys(localStorage).filter(k => k.startsWith("ikkimiz:")).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+  arm = 0; btn.hidden = true; const ok = document.getElementById("ok"); ok.textContent = t.ok; ok.hidden = false;
+};
+paint();
+}
+</script>
+</body>
+</html>

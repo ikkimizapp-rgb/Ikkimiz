@@ -1,0 +1,16 @@
+// Ikkimiz — karta fonlari (SVG, ilova ichida chiziladi).
+(function(){
+const svg=b=>`url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice">'+b+'</svg>')}")`;
+const H=(x,y,r,o,f)=>`<path transform="translate(${x} ${y}) scale(${r}) rotate(${(x*7)%40-20})" fill="${f}" opacity="${o}" d="M0 9C-6 4-10 1-10-3c0-3 2-6 5-6 2 0 4 1 5 3 1-2 3-3 5-3 3 0 5 3 5 6 0 4-4 7-10 12z"/>`;
+const fr=x=>{x=Math.sin(x)*43758.5453;return x-Math.floor(x)};
+const rnd=(n,f)=>Array.from({length:n},(_,i)=>f(i,fr(i*12.9898+1),fr(i*78.233+7)));
+const ART={
+ act:svg(`<defs><radialGradient id="g" cx=".5" cy=".35" r=".8"><stop offset="0" stop-color="#d6224a"/><stop offset=".6" stop-color="#7a0f2c"/><stop offset="1" stop-color="#2a0712"/></radialGradient></defs><rect width="400" height="500" fill="url(#g)"/>`+rnd(26,(i,a,b)=>H(a*400,b*500,1+((i*3)%5),.12+((i%4)*.08),i%3?"#ff8fa6":"#ffd0da")).join("")+`<rect width="400" height="500" fill="#000" opacity=".28"/>`),
+ cmd:svg(`<defs><radialGradient id="g" cx=".5" cy=".8" r=".9"><stop offset="0" stop-color="#8a3a12"/><stop offset=".45" stop-color="#3d0c17"/><stop offset="1" stop-color="#14040a"/></radialGradient><radialGradient id="f"><stop offset="0" stop-color="#ffe9a8"/><stop offset=".4" stop-color="#ffb347" stop-opacity=".7"/><stop offset="1" stop-color="#ff7a2a" stop-opacity="0"/></radialGradient></defs><rect width="400" height="500" fill="url(#g)"/>`+[[70,330,90],[150,370,130],[260,350,110],[335,390,80]].map(([x,y,h])=>`<circle cx="${x}" cy="${y-18}" r="60" fill="url(#f)" opacity=".55"/><rect x="${x-14}" y="${y}" width="28" height="${h}" rx="4" fill="#f3e2cf"/><path d="M${x} ${y-34}c8 10 9 20 0 28c-9-8-8-18 0-28z" fill="#ffd36e"/>`).join("")+`<rect width="400" height="500" fill="#000" opacity=".3"/>`),
+ pose:svg(`<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c0b2e"/><stop offset=".6" stop-color="#5a1236"/><stop offset="1" stop-color="#9a1e3c"/></linearGradient></defs><rect width="400" height="500" fill="url(#g)"/><circle cx="300" cy="110" r="52" fill="#ffe7ef" opacity=".85"/><circle cx="318" cy="98" r="48" fill="#2a0e33" opacity=".35"/>`+rnd(40,(i,a,b)=>`<circle cx="${a*400}" cy="${b*260}" r="${(i%3)*.6+.6}" fill="#fff" opacity="${.3+(i%4)*.15}"/>`).join("")+rnd(14,(i,a,b)=>`<ellipse cx="${a*400}" cy="${320+b*180}" rx="${9+(i%4)*3}" ry="${5+(i%3)*2}" transform="rotate(${i*37} ${a*400} ${320+b*180})" fill="${i%2?'#e0244f':'#ff6f8d'}" opacity=".75"/>`).join("")+`<rect width="400" height="500" fill="#000" opacity=".3"/>`),
+ back:null
+};
+ 
+ART.lips=svg(`<defs><radialGradient id="g" cx=".5" cy=".45" r=".8"><stop offset="0" stop-color="#b3123a"/><stop offset=".7" stop-color="#4a0718"/><stop offset="1" stop-color="#1a030a"/></radialGradient></defs><rect width="400" height="500" fill="url(#g)"/>`+rnd(9,(i,a,b)=>`<g transform="translate(${a*360+20} ${b*460+20}) scale(${.5+(i%3)*.35}) rotate(${i*23-40})" opacity="${.18+(i%3)*.1}"><path d="M-40 0c10-14 22-18 30-10c5-3 10-3 20 0c8-8 20-4 30 10c-14 6-24 22-40 22s-26-16-40-22z" fill="#ff5c7a"/><path d="M-40 0c16 3 30 2 40-2c10 4 24 5 40 2" stroke="#3a0612" stroke-width="3" fill="none"/></g>`).join("")+`<rect width="400" height="500" fill="#000" opacity=".25"/>`);
+window.ART=ART;
+})();

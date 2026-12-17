@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ikkimiz</title>
+<meta name="description" content="Ikkimiz — er-xotin uchun romantik kecha o'yini.">
+<meta name="theme-color" content="#2a0a14">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ikkimiz">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<!-- Ochilish ekrani -->
+<div class="cover splash" id="splash">
+  <div class="box">
+    <img class="logo" src="icons/icon-192.png" alt="">
+    <h1 class="brand">Ikkimiz</h1>
+  </div>
+</div>
+
+<!-- 18+ tasdiq oynasi -->
+<div class="cover gate" id="gate" hidden>
+  <div class="box">
+    <img class="logo" src="icons/icon-192.png" alt="">
+    <h1 class="brand">Ikkimiz</h1>
+    <p class="tagline" data-t="tagline"></p>
+    <div class="seg" id="glang"></div>
+    <p class="txt" id="gtxt" data-t="gateText"></p>
+    <button class="go" id="gyes" data-t="gateYes"></button>
+    <button class="no" id="gno" data-t="gateNo"></button>
+    <p class="foot"><span data-t="gatePrivacy"></span> <a id="gprivacy" href="privacy.html" data-t="privacy"></a></p>
+  </div>
+</div>
+
+<main>
+  <div class="top">
+    <div class="tabs" id="mode"><button data-v="main" data-t="tabMain"></button><button data-v="blind" data-t="tabBlind"></button></div>
+    <button class="gear" id="gear" data-ta="settings" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+  </div>
+
+  <section class="panel sheet" id="sheet" hidden>
+    <p class="sub" id="sub"></p>
+    <div>
+      <div class="lbl" data-t="lang"></div>
+      <div class="seg" id="lang"></div>
+    </div>
+    <div class="names">
+      <label><span data-t="husband"></span><input id="n1" autocomplete="off" maxlength="24"></label>
+      <label><span data-t="wife"></span><input id="n2" autocomplete="off" maxlength="24"></label>
+    </div>
+    <div id="whobox">
+      <div class="lbl" data-t="who"></div>
+      <div class="seg" id="who"></div>
+    </div>
+    <div id="blindbox" hidden>
+      <div class="lbl" data-t="blindWho"></div>
+      <div class="seg" id="bl"></div>
+    </div>
+    <div>
+      <div class="lbl" data-t="order"></div>
+      <div class="seg" id="ord"></div>
+    </div>
+    <div>
+      <div class="lbl" data-t="timer"></div>
+      <div class="seg" id="tmr"></div>
+    </div>
+    <div>
+      <div class="lbl" data-t="sound"></div>
+      <div class="seg" id="snd"></div>
+    </div>
+    <div class="cal">
+      <p class="note" id="calnote"></p>
+      <button id="calclr" data-t="calClear"></button>
+    </div>
+    <button class="go" id="done" data-t="done"></button>
+    <p class="foot"><a id="privacy" href="privacy.html" data-t="privacy"></a></p>
+  </section>
+
+  <div class="turn" id="turn"></div>
+
+  <div class="stage"><div class="cardx" id="card"></div></div>
+
+  <div class="bottom">
+    <div class="timer" id="timer" hidden>
+      <button id="tminus" data-ta="timerMinus">−</button>
+      <span id="tval">60</span>
+      <button id="tplus" data-ta="timerPlus">+</button>
+      <button id="tgo"></button>
+    </div>
+    <div class="acts">
+      <button class="go" id="draw" data-th="draw"></button>
+      <button id="skip" data-t="skip"></button>
+    </div>
+  </div>
+</main>
+
+<script src="js/i18n.js"></script>
+<script src="js/cards.js"></script>
+<script src="js/art.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

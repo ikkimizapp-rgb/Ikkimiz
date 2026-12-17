@@ -1,0 +1,75 @@
+/* Ikkimiz — asosiy uslublar */
+:root{color-scheme:dark;--bg:#2a0a14;--deep:#1a050c;--ink:#fbeff0;--mut:#d8a9b4;--rose:#ff5c7a;--gold:#f2c46d;--sheet:#3a0d1a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{margin:0;background:radial-gradient(120% 70% at 50% 0%,#5c1328 0%,var(--bg) 55%,var(--deep) 100%) fixed;color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+input{-webkit-user-select:text;user-select:text}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:0 16px}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+a{color:var(--mut)}
+[hidden]{display:none!important}
+
+/* Asosiy ekran */
+main{max-width:520px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) 16px calc(env(safe-area-inset-bottom) + 34px);display:flex;flex-direction:column;gap:10px;height:100vh;height:100svh;position:relative}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:rgba(0,0,0,.3);border-radius:16px;padding:4px}
+.tabs button{background:none;font-weight:700;font-size:14px;white-space:nowrap;padding:0 6px;color:var(--mut);border-radius:12px;overflow:hidden;text-overflow:ellipsis}
+.tabs button[aria-pressed=true]{background:var(--rose);color:#fff}
+.gear{width:52px;padding:0;background:rgba(0,0,0,.3);border-radius:16px;display:grid;place-items:center}
+.gear svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.turn{text-align:center;font-size:15px;color:var(--mut);min-height:24px}
+.turn b{color:var(--gold);font-size:18px}
+
+/* Karta */
+.stage{perspective:1000px;flex:1;min-height:0;display:grid}
+.cardx{border-radius:24px;padding:28px 22px min(116px,15svh);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.5),0 0 0 6px rgba(255,92,122,.18);position:relative;overflow:hidden;background:var(--pic) center/cover no-repeat,#3a0d1a;color:#fff}
+.cardx::before,.cardx::after{content:"";position:absolute;width:60px;height:60px;border:2px solid rgba(255,255,255,.35);border-radius:50%}
+.cardx::before{top:-30px;left:-30px}.cardx::after{bottom:-30px;right:-30px}
+.cardx p{margin:0;font-size:clamp(20px,5.6vw,26px);line-height:1.4;max-width:30ch;font-weight:600;text-shadow:0 2px 12px rgba(0,0,0,.7)}
+.flip{animation:fl .5s ease}
+@keyframes fl{0%{transform:rotateY(90deg) scale(.9);opacity:.3}100%{transform:none;opacity:1}}
+
+/* Pastki qism */
+.bottom{display:grid;gap:10px;position:relative;z-index:2}
+.timer{display:flex;align-items:center;justify-content:center;gap:10px}
+.timer span{font:600 26px "Playfair Display",serif;min-width:3.2ch;text-align:center;color:var(--gold)}
+.timer button{background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.15);font-weight:600}
+.acts{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:calc(-1 * min(110px,14svh));position:relative;z-index:2}
+.timer:not([hidden])+.acts{margin-top:0}
+.go{background:var(--rose);color:#fff;font-weight:800;font-size:18px;min-height:56px;box-shadow:0 10px 30px rgba(255,92,122,.4)}
+#draw{width:min(176px,24svh);height:min(176px,24svh);border-radius:50%;padding:0;font-size:22px;line-height:1.15;box-shadow:0 10px 30px rgba(255,92,122,.45),0 0 0 6px rgba(255,92,122,.15)}
+#draw:active{transform:scale(.95)}
+#skip{min-height:40px;padding:0 18px;font-size:15px;background:none;color:var(--ink);font-weight:700;opacity:.85}
+
+/* Sozlamalar oynasi */
+.panel{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:16px;display:grid;gap:12px}
+.panel.sheet{position:absolute;z-index:5;left:12px;right:12px;top:calc(max(12px,env(safe-area-inset-top)) + 60px);background:var(--sheet);box-shadow:0 0 0 100vmax rgba(10,2,6,.6),0 20px 60px rgba(0,0,0,.6);max-height:calc(100svh - 90px);overflow:auto;-webkit-overflow-scrolling:touch}
+.sub{text-align:center;color:var(--mut);margin:0;font-size:14px}
+.names{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+label,.lbl{font-size:13px;color:var(--mut);display:grid;gap:4px}
+.lbl{margin-bottom:6px}
+input{font-size:16px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:10px 12px;min-height:44px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{flex:1;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.12);font-weight:600;font-size:14px;padding:0 8px}
+.seg button[aria-pressed=true]{background:var(--rose);border-color:var(--rose);color:#fff}
+.cal{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:rgba(0,0,0,.2);border-radius:14px;padding:8px 8px 8px 12px}
+.cal .note{text-align:start;flex:1;font-size:13px;color:var(--mut);margin:0}
+.cal button{min-height:40px;font-size:13px;font-weight:600;background:rgba(255,255,255,.08);color:var(--mut);padding:0 12px}
+.foot{text-align:center;font-size:13px;margin:0}
+
+/* Ochilish ekrani va 18+ oynasi */
+.cover{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:max(24px,env(safe-area-inset-top)) 24px max(24px,env(safe-area-inset-bottom));background:radial-gradient(120% 70% at 50% 20%,#6a1630 0%,var(--bg) 55%,var(--deep) 100%);text-align:center}
+.cover .box{display:grid;gap:16px;justify-items:center;max-width:380px;width:100%}
+.logo{width:112px;height:112px;border-radius:26px;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+.brand{font:600 44px/1 "Playfair Display",serif;margin:4px 0 0}
+.tagline{margin:0;color:var(--mut);font-size:16px}
+.gate p.txt{margin:8px 0 0;font-size:17px;line-height:1.5}
+.gate .go{width:100%}
+.gate .no{background:none;color:var(--mut);font-weight:700}
+.gate .seg{width:100%}
+.splash{transition:opacity .45s ease}
+.splash.out{opacity:0;pointer-events:none}
+.splash .logo{animation:glow 1.6s ease-in-out infinite alternate}
+@keyframes glow{from{box-shadow:0 18px 50px rgba(0,0,0,.5)}to{box-shadow:0 18px 60px rgba(255,92,122,.35)}}
+@media(prefers-reduced-motion:reduce){.flip,.splash .logo{animation:none}.splash{transition:none}}

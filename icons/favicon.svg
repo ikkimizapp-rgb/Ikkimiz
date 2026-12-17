@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="70%">
+      <stop offset="0" stop-color="#6a1430"/><stop offset=".55" stop-color="#3a0b1b"/><stop offset="1" stop-color="#1a050c"/>
+    </radialGradient>
+    <linearGradient id="heart" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e2345a"/><stop offset="1" stop-color="#8e0f30"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ff5c7a" stop-opacity=".45"/><stop offset="1" stop-color="#ff5c7a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="fl" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#ffb070"/><stop offset=".6" stop-color="#ffe08a"/><stop offset="1" stop-color="#fff6dc"/>
+    </linearGradient>
+    <path id="flame" d="M4,-92 C2,-62 30,-40 30,2 C30,34 16,52 0,52 C-16,52 -30,34 -30,6 C-30,-26 -8,-44 4,-92 Z"/><path id="core" d="M1,-30 C6,-14 14,-2 14,14 C14,28 8,36 0,36 C-8,36 -14,28 -14,14 C-14,-2 -4,-12 1,-30 Z"/><radialGradient id="fg" cx="50%" cy="60%" r="50%"><stop offset="0" stop-color="#ffd27a" stop-opacity=".7"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <circle cx="256" cy="262" r="200" fill="url(#glow)"/>
+  <path d="M256 410 C 150 340 96 282 96 214 C 96 160 136 124 184 124 C 216 124 242 140 256 166 C 270 140 296 124 328 124 C 376 124 416 160 416 214 C 416 282 362 340 256 410 Z" fill="url(#heart)"/>
+  <path d="M256 410 C 150 340 96 282 96 214 C 96 160 136 124 184 124 C 216 124 242 140 256 166 C 270 140 296 124 328 124 C 376 124 416 160 416 214 C 416 282 362 340 256 410 Z" fill="none" stroke="#ffd2dc" stroke-opacity=".35" stroke-width="4"/>
+  <ellipse cx="256" cy="258" rx="92" ry="96" fill="url(#fg)"/>
+  <g transform="translate(222 280) rotate(12)"><use href="#flame" fill="url(#fl)"/><use href="#core" fill="#fffaf0" opacity=".85"/></g>
+  <g transform="translate(290 280) rotate(-12) scale(-1 1)"><use href="#flame" fill="url(#fl)"/><use href="#core" fill="#fffaf0" opacity=".85"/></g>
+</svg>
