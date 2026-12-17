@@ -190,6 +190,337 @@ window.SCENES = [
         fail: "🚨 Зажёгся свет. На пороге {v:муж|жена}: «Что здесь происходит?!» Гость собрал чемодан той же ночью…"
       }
     }
+  },
+  {
+    id: "affair", e: "🤫", art: "lips", hidden: 1, sus: 1,
+    uz: {
+      t: "Yashirin uchrashuv", d: "Ikkalangiz ham oilalisiz — boshqa odamlar bilan. Bugun bir soatga «ish bor» deb uydan chiqdingiz. Ijaraga olingan kvartira, yopiq pardalar — va telefonlar har lahzada jiringlashi mumkin…",
+      ra: "uylangan erkak — xotiniga «ishda kechikaman» degan", rb: "turmushdagi ayol — eriga «dugonamnikida bo'laman» degan",
+      set: "Bir xonani «ijara kvartira»ga aylantiring: pardalarni yoping, chiroqni xira qiling, bitta sham yoqing. Telefonni yoningizga, ovozini yoqib qo'ying. {A} birinchi keladi, {B} bir necha daqiqadan keyin eshikni sekin taqillatadi.",
+      rule: "Uchrashuv — bir soat. Ikkalangizning uyingizda ham kutishyapti: hech kim hech narsa sezmasligi kerak.",
+      cards: {
+        a: [
+          { c: "Bu sizning birinchi yashirin uchrashuvingiz. Yuragingiz gup-gup uryapti — lekin buni ko'rsatmaysiz.", g: "Bugun u bilan yaqinlik qiling — lekin oxirgi qadamni u qo'ysin.", l: "Men buni ko'p o'yladim… juda ko'p." },
+          { c: "Siz u bilan bir yildan beri yashirincha uchrashasiz. Har safar xayrlashish qiyinroq.", g: "U bilan yaqinlik qiling — va undan «Ketging kelmayapti» degan gapni eshiting.", l: "Har safar ketayotganingda men shu yerda qolib ketaman." },
+          { c: "Xotiningiz bugun nimanidir sezgandek bo'ldi. Vaqt juda kam.", g: "Vaqt tugashidan oldin u bilan yaqinlik qiling — telefon jiringlasa ham to'xtamang.", l: "Bizda atigi bir soat bor. Uni behuda o'tkazmaylik." }
+        ],
+        b: [
+          { c: "Bu yerga kelishdan oldin uch marta qaytib ketmoqchi bo'ldingiz. Lekin baribir keldingiz.", g: "Avval «Ketishim kerak» deb uni ishontiring — keyin esa u bilan yaqinlik qiling.", l: "Men bu yerga kelmasligim kerak edi…" },
+          { c: "Eringiz bugun sizni kuzatayotganga o'xshaydi. Lekin bu sizni yanada hayajonlantiradi.", g: "Uni o'zingiz yo'ldan ozdiring — va u bilan yaqinlik qiling.", l: "Agar u bilib qolsa ham… afsuslanmayman." },
+          { c: "Bu uchrashuvni siz tashkil qildingiz: kvartira, sham, hammasi. Nima istashingizni aniq bilasiz.", g: "Uchrashuvni to'liq boshqaring: u bilan yaqinlik qiling — qachon va qanday bo'lishini siz hal qiling.", l: "Bugun hammasini men hal qilaman." }
+        ]
+      },
+      st: [
+        { t: "Yetib kelish", x: "{A} kvartirada kutyapti. Eshik sekin taqilladi. {B} atrofga qarab, tezda ichkariga kiradi. Birinchi daqiqalar — tortinish va sabrsizlik.", s: ["a", "Hech kim ko'rmadimi?"], m: 2,
+          evs: [
+            { k: "hide", x: "🚪 Zinapoyada qo'shnining ovozi! Eshik oldidan tezda uzoqlashing!", b: "Uzoqlashdik" }
+          ] },
+        { t: "Yolg'onlar", x: "Telefonlar jiringlay boshladi. Uydagilarga ishonarli javob berish kerak — bir-biringizning yoningizda turib.", s: ["b", "Telefoningni o'chir… yo'q, o'chirma — shubhalanadi."], m: 3,
+          evs: [
+            { k: "ask", x: "📱 {A}, xotiningiz yozdi: «Qachon kelasan? Bolalar kutyapti»", o: [["«Majlis cho'zildi, bir soatdan keyin»", 0], ["«Bilmadim…»", 20], ["Javob bermaslik", 30]] },
+            { k: "hush", x: "📞 {B}, eringiz qo'ng'iroq qilyapti — gaplashing! {A}, bir og'iz ham gapirmang!", b: "Jim turdik" },
+            { k: "ask", x: "📱 {B}, eringiz yana yozdi: «Qayerdasan? Rasmga tushib yubor-chi»", o: [["Dugonangiz bilan eski rasmni yuborish", 0], ["«Telefonim o'chyapti, uyda ko'rasan»", 10], ["«Nega menga ishonmaysan?!»", 25]] }
+          ] },
+        { t: "Yaqinlashish", x: "Endi telefonlar jim. Pardalar yopiq. Bir-biringizga juda yaqinsiz… lekin devorlar yupqa.", s: ["a", "Shuncha vaqt seni kutdim…"], m: 4,
+          evs: [
+            { k: "hush", x: "👂 Qo'shni xonadan ovoz eshitildi — devorlar juda yupqa! Faqat pichirlang!", b: "Pichirlayapmiz" },
+            { k: "hide", x: "🔔 Eshik qo'ng'irog'i chalindi! Chiroqni o'chiring va yashiring!", b: "Yashirindik!" },
+            { k: "ask", x: "🚪 Eshik ortidan: «Kvartira egasiman, hammasi joyidami?»", o: [["«Ha, rahmat, hammasi yaxshi»", 0], ["Javob bermaslik", 15], ["Eshikni ochish", 30]] }
+          ] },
+        { t: "Yashirin soat", x: "Vaqt kam, xavf katta — lekin bu soat faqat sizniki. Maqsadingizga erishish vaqti keldi.", s: ["b", "Hech narsani o'ylama… faqat sen va men."], m: 6,
+          evs: [
+            { k: "hush", x: "📳 Stol ustida telefon titray boshladi… Qimirlamang, ovoz chiqmasin!", b: "Qimirlamadik" },
+            { k: "ask", x: "📱 {A}, xotiningiz yozdi: «Ishxonangga qo'ng'iroq qildim — u yerda yo'qsan!»", o: [["«Mijoz bilan tashqaridaman»", 5], ["«Telefonim boshqa joyda edi»", 15], ["«Keyin gaplashamiz»", 30]] },
+            { k: "hide", x: "🚗 Deraza ostida xuddi {B}ning eriniki kabi mashina to'xtadi! Derazadan uzoqlashing!", b: "Uzoqlashdik" },
+            { k: "hush", x: "🔊 Qo'shni devorni taqillatdi: «Shovqin qilmanglar!» Jim!", b: "Jim bo'ldik" }
+          ] },
+        { t: "Xayrlashuv", x: "Soat tugayapti. Kiyinish, izlarni yo'qotish va alohida-alohida chiqish kerak. Oxirgi bir necha daqiqa…", s: ["a", "Keyingi safar qachon?"], m: 3,
+          evs: [
+            { k: "ask", x: "💄 {A}ning ko'ylagida lab bo'yog'i izi qoldi! Nima qilasiz?", o: [["Ko'ylakni teskari kiyib, ustidan kurtka", 0], ["Ro'molcha bilan artish", 10], ["«Hech kim sezmaydi»", 25]] },
+            { k: "hide", x: "🚪 Yo'lakda qadam tovushlari! Birga chiqmang — bittangiz kutib turing!", b: "Alohida chiqdik" },
+            { k: "ask", x: "📱 {B}, eringiz yozdi: «Uydaman. Qayerdasan?»", o: [["«10 daqiqada uydaman»", 0], ["«Taksida ketyapman»", 5], ["«Bilmadim, kechikaman»", 30]] }
+          ] }
+      ],
+      end: {
+        soft: "Bugun faqat quchoqlashib, pichirlab o'tirdingiz — bu ham kam emas edi. Alohida-alohida chiqdingiz, har biringiz o'z uyingizga. Lekin keyingi uchrashuv sanasi allaqachon belgilangan…",
+        hot: "Telefonlar o'chirildi, pardalar mahkam yopildi. Bu soat — faqat sizniki. Qolganini o'zingiz davom ettirasiz… faqat sekinroq, devorlar yupqa 🤫",
+        fail: "🚨 Eshik qattiq taqilladi: «Och! Bilaman, ichkaridasan!» Yashirin uchrashuv fosh bo'ldi…"
+      }
+    },
+    ru: {
+      t: "Тайное свидание", d: "Вы оба в браке — с другими людьми. Сегодня каждый ушёл из дома на час, сославшись на дела. Съёмная квартира, задёрнутые шторы — и телефоны, которые могут зазвонить в любую секунду…",
+      ra: "женатый мужчина — сказал жене, что задержится на работе", rb: "замужняя женщина — сказала мужу, что будет у подруги",
+      set: "Превратите комнату в «съёмную квартиру»: задёрните шторы, приглушите свет, зажгите одну свечу. Телефон положите рядом и включите звук. {A} приходит первым, {B} через несколько минут тихо стучит в дверь.",
+      rule: "Свидание — один час. Вас обоих ждут дома: никто ничего не должен заподозрить.",
+      cards: {
+        a: [
+          { c: "Это ваше первое тайное свидание. Сердце колотится — но вы этого не показываете.", g: "Будьте с ней близки сегодня — но последний шаг пусть сделает она.", l: "Я много об этом думал… очень много." },
+          { c: "Вы тайно встречаетесь уже год. С каждым разом прощаться всё труднее.", g: "Будьте с ней близки — и услышьте от неё «Не хочу, чтобы ты уходил».", l: "Каждый раз, когда ты уходишь, я остаюсь здесь." },
+          { c: "Жена сегодня будто что-то заподозрила. Времени очень мало.", g: "Будьте с ней близки до конца часа — даже если зазвонит телефон, не останавливайтесь.", l: "У нас всего час. Не будем тратить его зря." }
+        ],
+        b: [
+          { c: "Трижды вы хотели повернуть назад по дороге сюда. Но всё-таки пришли.", g: "Сначала убедите его, что вам «надо уйти» — а потом будьте с ним близки.", l: "Мне не стоило сюда приходить…" },
+          { c: "Муж сегодня будто следит за вами. Но это волнует вас ещё сильнее.", g: "Соблазните его сами — и будьте с ним близки.", l: "Даже если он узнает… я не пожалею." },
+          { c: "Это свидание устроили вы: квартира, свеча, всё. Вы точно знаете, чего хотите.", g: "Полностью ведите встречу: будьте с ним близки — когда и как, решаете вы.", l: "Сегодня всё решаю я." }
+        ]
+      },
+      st: [
+        { t: "Приход", x: "{A} ждёт в квартире. Тихий стук в дверь. {B} оглядывается и быстро заходит. Первые минуты — смущение и нетерпение.", s: ["a", "Тебя никто не видел?"], m: 2,
+          evs: [
+            { k: "hide", x: "🚪 На лестнице голос соседа! Быстро отойдите от двери!", b: "Отошли" }
+          ] },
+        { t: "Ложь", x: "Начинают звонить телефоны. Нужно убедительно отвечать домашним — стоя рядом друг с другом.", s: ["b", "Выключи телефон… нет, не выключай — заподозрят."], m: 3,
+          evs: [
+            { k: "ask", x: "📱 {A}, вам пишет жена: «Когда придёшь? Дети ждут»", o: [["«Совещание затянулось, через час»", 0], ["«Не знаю…»", 20], ["Не отвечать", 30]] },
+            { k: "hush", x: "📞 {B}, звонит муж — отвечайте! {A}, ни слова!", b: "Молчим" },
+            { k: "ask", x: "📱 {B}, муж снова пишет: «Ты где? Скинь фото»", o: [["Отправить старое фото с подругой", 0], ["«Телефон садится, дома увидишь»", 10], ["«Почему ты мне не веришь?!»", 25]] }
+          ] },
+        { t: "Сближение", x: "Телефоны молчат. Шторы задёрнуты. Вы совсем близко… но стены тонкие.", s: ["a", "Я так долго тебя ждал…"], m: 4,
+          evs: [
+            { k: "hush", x: "👂 Из соседней квартиры слышны голоса — стены очень тонкие! Только шёпотом!", b: "Шепчем" },
+            { k: "hide", x: "🔔 Звонок в дверь! Выключите свет и спрячьтесь!", b: "Спрятались!" },
+            { k: "ask", x: "🚪 Из-за двери: «Я хозяин квартиры, всё в порядке?»", o: [["«Да, спасибо, всё хорошо»", 0], ["Не отвечать", 15], ["Открыть дверь", 30]] }
+          ] },
+        { t: "Тайный час", x: "Времени мало, риск велик — но этот час только ваш. Пора добиться своей цели.", s: ["b", "Ни о чём не думай… только ты и я."], m: 6,
+          evs: [
+            { k: "hush", x: "📳 На столе завибрировал телефон… Не двигайтесь, ни звука!", b: "Не двигались" },
+            { k: "ask", x: "📱 {A}, вам пишет жена: «Я звонила тебе на работу — тебя там нет!»", o: [["«Я на выезде у клиента»", 5], ["«Телефон был в другом месте»", 15], ["«Потом поговорим»", 30]] },
+            { k: "hide", x: "🚗 Под окном остановилась машина — точь-в-точь как у мужа! Отойдите от окна!", b: "Отошли" },
+            { k: "hush", x: "🔊 Сосед стучит в стену: «Потише там!» Замрите!", b: "Затихли" }
+          ] },
+        { t: "Прощание", x: "Час на исходе. Одеться, замести следы и выйти по одному. Последние минуты…", s: ["a", "Когда в следующий раз?"], m: 3,
+          evs: [
+            { k: "ask", x: "💄 {A}, на рубашке след помады! Что делаете?", o: [["Надеть сверху куртку и застегнуть", 0], ["Оттереть платком", 10], ["«Никто не заметит»", 25]] },
+            { k: "hide", x: "🚪 В коридоре шаги! Не выходите вместе — один подождёт!", b: "Вышли по одному" },
+            { k: "ask", x: "📱 {B}, муж пишет: «Я дома. Ты где?»", o: [["«Буду через 10 минут»", 0], ["«Еду в такси»", 5], ["«Не знаю, задержусь»", 30]] }
+          ] }
+      ],
+      end: {
+        soft: "Сегодня вы просто обнимались и шептались — и этого было немало. Вышли по одному, каждый к себе домой. Но дата следующей встречи уже назначена…",
+        hot: "Телефоны выключены, шторы плотно задёрнуты. Этот час — только ваш. Дальше продолжайте сами… только тише, стены тонкие 🤫",
+        fail: "🚨 В дверь колотят: «Открывай! Я знаю, что ты там!» Тайное свидание раскрыто…"
+      }
+    }
+  },
+  {
+    id: "newmeet", e: "💬", art: "act", hidden: 1, sus: 1,
+    uz: {
+      t: "Yangi tanish", d: "Xizmat safari. Boshqa shahar, mehmonxona bari. Ikkalangiz ham oilalisiz — lekin buni bir-biringizdan yashirasiz. Uzuklar cho'ntakda…",
+      ra: "xizmat safaridagi erkak — uylanganini yashiradi", rb: "konferensiyaga kelgan ayol — turmushga chiqqanini yashiradi",
+      set: "Nikoh uzuklaringizni yechib, cho'ntakka soling — bu muhim! Stolga ikki stakan qo'ying, chiroqni xira qiling, sekin musiqa yoqing. {A} «bar»da o'tiradi, {B} keyinroq kirib, yonidagi stulga o'tiradi.",
+      rule: "Hech kim oilali ekanini tan olmaydi. Uzuk, telefon yoki gap ustida qo'lga tushsangiz — shubha oshadi. Haqiqiy ismlar taqiqlangan.",
+      cards: {
+        a: [
+          { c: "Siz — Jahongir, muhandissiz. Uyda xotiningiz va ikki farzandingiz bor. Bu safar — besh yildagi birinchi erkin kechangiz.", g: "Uylanganingizni yashirgan holda bu kecha u bilan yaqinlik qiling.", l: "Men hech kimga bog'liq emasman." },
+          { c: "Siz — Bahodir, rahbarsiz. Xotiningiz har kecha aniq soat 23:00 da qo'ng'iroq qiladi.", g: "Xotiningiz qo'ng'iroq qilishidan oldin uni xonangizga olib keting va u bilan yaqinlik qiling.", l: "Bugun telefonimni o'chirib qo'yaman." },
+          { c: "Siz — Timur. Uni ko'rgan zahoti tanidingiz: u xotiningizning dugonasi! Lekin u sizni tanimadi.", g: "U sizni tanib qolmasin — va u bilan yaqinlik qiling.", l: "Biz avval uchrashmaganmiz… aminman." }
+        ],
+        b: [
+          { c: "Siz — Lola, shifokorsiz. Eringiz sizni yaxshi ko'radi — lekin siz ko'pdan beri o'zingizni ayol sifatida his qilmagansiz.", g: "Turmushga chiqqaningizni yashirib, uni yo'ldan ozdiring — kecha u bilan tugasin.", l: "Men ko'pdan beri bunday his qilmagandim." },
+          { c: "Siz — Diana. Uzugingizni yechishni unutdingiz — u hali ham barmog'ingizda! Uni sezdirmasdan yashirish kerak.", g: "Uzukni u sezmasin — va bu kecha u bilan yaqinlik qiling.", l: "Men erkin qushman." },
+          { c: "Siz — Kamola. Bu erkakni ko'rgan zahoti tanidingiz: u dugonangizning eri! Lekin u sizni tanimadi.", g: "Buni bilib turib uni yo'ldan ozdiring — u bilan yaqinlik qiling, lekin hech narsa demang.", l: "Sizni ko'rib, bir tanishimni eslab qoldim…" }
+        ]
+      },
+      st: [
+        { t: "Bar", x: "{A} barda yolg'iz o'tiribdi. {B} kirib, yonidagi stulga o'tiradi. O'ylab topilgan ismlaringizni ayting. Qo'llaringizni ehtiyot qiling — uzuk izi ko'rinib qolmasin.", s: ["b", "Bu yer bo'shmi? Butun mehmonxonada yolg'iz o'tirgan faqat siz ekansiz."], m: 2,
+          evs: [
+            { k: "hide", x: "💍 Barmog'ingizda uzuk izi ko'rinib qoldi! Qo'lingizni tezda yashiring!", b: "Yashirdim" }
+          ] },
+        { t: "Yolg'on hayot", x: "Bir-biringizga o'zingiz haqingizda gapiring — oilasiz, erkin hayot haqida. Har bir yolg'on ishonarli bo'lsin.", s: ["a", "Siz shu yerliksizmi yoki siz ham safardamisiz?"], m: 4,
+          evs: [
+            { k: "ask", x: "🤔 {B} to'satdan so'radi: «Siz uylanganmisiz?»", o: [["«Yo'q, ishim bilan bandman»", 0], ["«Ajrashganman»", 10], ["Uzoq jim qolish", 25]] },
+            { k: "ask", x: "📸 {A}ning telefonida oilaviy rasm yonib qoldi! {B} ko'rib qoldi…", o: [["«Bu — singlim va uning bolalari»", 5], ["Telefonni tezda teskari qo'yish", 15], ["«Eski rasm»", 20]] },
+            { k: "hide", x: "📞 {B}ning telefoni jiringladi — ekranda «Erim ❤️»! Tezda o'chiring!", b: "O'chirdim" }
+          ] },
+        { t: "Raqs", x: "Barda sekin musiqa. Raqsga tushasiz — juda yaqin, juda sekin.", s: ["b", "Raqs tushmaymizmi? Faqat bitta qo'shiq."], m: 3,
+          evs: [
+            { k: "hide", x: "👔 Barga {A}ning hamkasbi kirdi! U sizni taniydi — yuzingizni o'giring!", b: "O'girdim" },
+            { k: "hush", x: "📳 {A}ning cho'ntagida telefon titrayapti… {B} sezmasin!", b: "Sezmadi" },
+            { k: "ask", x: "👀 Hamkasb yaqinlashdi: «Iye, salom! Xotiningiz qalay?»", o: [["Uni chetga olib, «Hech kimga aytma» deyish", 0], ["«Yaxshi, rahmat» — va tezda xayrlashish", 10], ["«Qaysi xotin? Adashdingiz»", 15]] }
+          ] },
+        { t: "Xona", x: "Lift, uzun yo'lak, xona eshigi. Eshik yopildi. Endi maqsadingizga erishish vaqti — lekin telefonlar hali ham yoqiq.", s: ["a", "Xona raqamimni hech kimga aytmagandim… sizdan boshqa."], m: 6,
+          evs: [
+            { k: "ask", x: "📱 {A}, xotiningiz yozdi: «Uxladingmi? Qo'ng'iroq qil»", o: [["«Charchadim, uxlayapman. Ertaga»", 0], ["«Hozir band»", 15], ["Javob bermaslik", 20]] },
+            { k: "hush", x: "📞 {B}, eringiz qo'ng'iroq qilyapti! Gaplashing — {A}, orqada jim!", b: "Jim turdik" },
+            { k: "hide", x: "🔔 Eshik taqilladi: «Xona xizmati!» Yashiring!", b: "Yashirindik!" },
+            { k: "hush", x: "🔊 Qo'shni xonadan devorni taqillatishdi. Sekinroq!", b: "Sekinlashdik" }
+          ] },
+        { t: "Tong", x: "Tong. Uzuklar yana barmoqda. Bir-biringizga haqiqatni aytasizmi — yoki hech narsa bo'lmagandek ketasizmi?", s: ["b", "Sizga bir narsani aytishim kerak…"], m: 3,
+          evs: [
+            { k: "ask", x: "💍 {B} {A}ning barmog'idagi uzukni ko'rib qoldi: «Bu nima?!»", o: [["«Sen ham oilalisan-ku…»", 0], ["«Bu — onamning uzugi»", 15], ["Indamay chiqib ketish", 25]] },
+            { k: "hide", x: "🧹 Farrosh eshikni ochmoqchi! Tezda kiyining!", b: "Kiyindik" }
+          ] }
+      ],
+      end: {
+        soft: "Kecha faqat gaplashib, raqsga tushib o'tdi. Tongda uzuklar yana barmoqlarda edi — va ikkalangiz ham kulib yubordingiz: «Demak, sen ham…» Bu sir endi ikkalangizniki.",
+        hot: "Xona eshigi yopildi, telefonlar o'chirildi, uzuklar stol ustida qoldi. Bu kecha hech kim hech kimga bog'liq emas… Qolganini o'zingiz davom ettirasiz.",
+        fail: "🚨 Eshik ochildi — ostonada {A}ning hamkasbi: «Men hammasini ko'rdim…» Ertaga butun ishxona biladi."
+      }
+    },
+    ru: {
+      t: "Новое знакомство", d: "Командировка. Чужой город, бар отеля. Вы оба в браке — но скрываете это друг от друга. Кольца в кармане…",
+      ra: "мужчина в командировке — скрывает, что женат", rb: "женщина на конференции — скрывает, что замужем",
+      set: "Снимите обручальные кольца и положите в карман — это важно! Поставьте на стол два бокала, приглушите свет, включите медленную музыку. {A} сидит «в баре», {B} входит позже и садится рядом.",
+      rule: "Никто не признаётся, что в браке. Попались на кольце, телефоне или слове — подозрение растёт. Настоящие имена запрещены.",
+      cards: {
+        a: [
+          { c: "Вы — Джахонгир, инженер. Дома жена и двое детей. Эта поездка — первый свободный вечер за пять лет.", g: "Скрывая, что женаты, будьте с ней близки этой ночью.", l: "Я ни от кого не завишу." },
+          { c: "Вы — Баходир, руководитель. Жена звонит каждый вечер ровно в 23:00.", g: "До звонка жены приведите её в свой номер и будьте с ней близки.", l: "Сегодня я выключу телефон." },
+          { c: "Вы — Тимур. Вы сразу её узнали: это подруга вашей жены! Но она вас не узнала.", g: "Пусть она вас так и не узнает — и будьте с ней близки.", l: "Мы раньше не встречались… уверен." }
+        ],
+        b: [
+          { c: "Вы — Лола, врач. Муж вас любит — но вы давно не чувствовали себя женщиной.", g: "Скрыв, что замужем, соблазните его — пусть ночь закончится с ним.", l: "Я давно такого не чувствовала." },
+          { c: "Вы — Диана. Вы забыли снять кольцо — оно всё ещё на пальце! Нужно незаметно его спрятать.", g: "Пусть он не заметит кольца — и будьте с ним близки этой ночью.", l: "Я свободная птица." },
+          { c: "Вы — Камола. Вы сразу его узнали: это муж вашей подруги! Но он вас не узнал.", g: "Зная это, соблазните его — будьте с ним близки, но ничего не говорите.", l: "Вы напомнили мне одного знакомого…" }
+        ]
+      },
+      st: [
+        { t: "Бар", x: "{A} сидит в баре один. {B} входит и садится рядом. Назовите вымышленные имена. Следите за руками — чтобы не был виден след от кольца.", s: ["b", "Здесь свободно? Похоже, вы единственный, кто сидит в этом отеле один."], m: 2,
+          evs: [
+            { k: "hide", x: "💍 На пальце виден след от кольца! Быстро спрячьте руку!", b: "Спрятал(а)" }
+          ] },
+        { t: "Выдуманная жизнь", x: "Расскажите друг другу о себе — о свободной жизни без семьи. Пусть каждая ложь будет убедительной.", s: ["a", "Вы местная или тоже в командировке?"], m: 4,
+          evs: [
+            { k: "ask", x: "🤔 {B} вдруг спрашивает: «Вы женаты?»", o: [["«Нет, я весь в работе»", 0], ["«Я в разводе»", 10], ["Долгое молчание", 25]] },
+            { k: "ask", x: "📸 {A}, на экране вашего телефона высветилось семейное фото! {B} его увидела…", o: [["«Это сестра с детьми»", 5], ["Быстро перевернуть телефон", 15], ["«Старое фото»", 20]] },
+            { k: "hide", x: "📞 {B}, звонит ваш телефон — на экране «Муж ❤️»! Быстро сбросьте!", b: "Сбросила" }
+          ] },
+        { t: "Танец", x: "В баре медленная музыка. Вы танцуете — очень близко, очень медленно.", s: ["b", "Потанцуем? Всего одну песню."], m: 3,
+          evs: [
+            { k: "hide", x: "👔 {A}, в бар вошёл ваш коллега! Он вас знает — отвернитесь!", b: "Отвернулся" },
+            { k: "hush", x: "📳 {A}, в кармане вибрирует телефон… Только бы она не заметила!", b: "Не заметила" },
+            { k: "ask", x: "👀 Коллега подходит: «О, привет! Как жена?»", o: [["Отвести его в сторону: «Никому ни слова»", 0], ["«Хорошо, спасибо» — и быстро попрощаться", 10], ["«Какая жена? Вы ошиблись»", 15]] }
+          ] },
+        { t: "Номер", x: "Лифт, длинный коридор, дверь номера. Дверь закрылась. Пора добиться своей цели — но телефоны всё ещё включены.", s: ["a", "Я никому не говорил номер своей комнаты… кроме вас."], m: 6,
+          evs: [
+            { k: "ask", x: "📱 {A}, вам пишет жена: «Спишь? Позвони»", o: [["«Устал, уже сплю. Завтра»", 0], ["«Сейчас занят»", 15], ["Не отвечать", 20]] },
+            { k: "hush", x: "📞 {B}, звонит муж! Отвечайте — {A}, ни звука!", b: "Молчим" },
+            { k: "hide", x: "🔔 Стук в дверь: «Обслуживание номеров!» Прячьтесь!", b: "Спрятались!" },
+            { k: "hush", x: "🔊 Из соседнего номера стучат в стену. Тише!", b: "Тише" }
+          ] },
+        { t: "Утро", x: "Утро. Кольца снова на пальцах. Скажете друг другу правду — или уйдёте, будто ничего не было?", s: ["b", "Мне нужно вам кое-что сказать…"], m: 3,
+          evs: [
+            { k: "ask", x: "💍 {B} заметила кольцо на пальце партнёра: «Это что?!»", o: [["«Ты ведь тоже замужем…»", 0], ["«Это мамино кольцо»", 15], ["Молча уйти", 25]] },
+            { k: "hide", x: "🧹 Горничная пытается открыть дверь! Быстро одевайтесь!", b: "Оделись" }
+          ] }
+      ],
+      end: {
+        soft: "Ночь прошла в разговорах и танцах. Утром кольца снова были на пальцах — и вы оба рассмеялись: «Значит, ты тоже…» Теперь это ваша общая тайна.",
+        hot: "Дверь номера закрылась, телефоны выключены, кольца остались на столе. Этой ночью никто ни от кого не зависит… Дальше продолжайте сами.",
+        fail: "🚨 Дверь открылась — на пороге коллега: «Я всё видел…» Завтра узнает весь офис."
+      }
+    }
+  },
+  {
+    id: "wedding", e: "💍", art: "pose", hidden: 1, sus: 1,
+    uz: {
+      t: "To'ydagi sir", d: "Katta to'y. Ikkalangiz ham shu yerdasiz — o'z turmush o'rtoqlaringiz bilan. Yillar oldin sevishgansiz va hech kim bu haqda bilmaydi. Bugun yana ko'rishdingiz…",
+      ra: "uylangan erkak — xotini bilan to'yga kelgan", rb: "turmushdagi ayol — eri bilan to'yga kelgan",
+      set: "Bayramona kiyining: {A} — ko'ylak, iloji bo'lsa galstuk; {B} — eng chiroyli ko'ylagi. To'y musiqasini qo'ying. Xonaning ikki chetida — ikki «stol». Turmush o'rtoqlar xayoliy: ularni telefon «jonlantiradi».",
+      rule: "To'yda hamma hammani taniydi. Ochiqchasiga gaplashish — xavfli. Faqat nigoh, raqs va yashirin daqiqalar.",
+      cards: {
+        a: [
+          { c: "Siz uni hali ham sevasiz. U turmushga chiqqandan beri bu haqda hech kimga gapirmagansiz.", g: "To'y tugaguncha u bilan yaqinlik qiling — lekin yashirin joyga uni o'zi chaqirsin.", l: "Sen hali ham o'sha atirni sepasan…" },
+          { c: "Siz to'yga faqat uni ko'rish uchun keldingiz. Xotiningiz kelishni istamagan edi — siz ko'ndirdingiz.", g: "Xotiningiz shu to'yxonada bo'lsa ham, u bilan yaqinlik qiling.", l: "Bu yerga faqat seni deb keldim." },
+          { c: "Uning eri — sizning eng yaqin do'stingiz. Bu sirni olib yurish og'ir, lekin to'xtay olmaysiz.", g: "Do'stingiz yonida turganda unga yashirin iltifot ayting — keyin u bilan yaqinlik qiling.", l: "Ba'zi to'ylar hech qachon tugamasligi kerak." }
+        ],
+        b: [
+          { c: "Siz uni hech qachon unutmagansiz. Bugun eng chiroyli ko'ylagingizni u uchun kiydingiz.", g: "Uni sizni raqsga taklif qilishga majburlang — va to'y tugaguncha u bilan yaqinlik qiling.", l: "Bu ko'ylakni senga atab kiydim." },
+          { c: "Eringiz bugun hammani kuzatib o'tiribdi. Siz esa yuragingiz bilan boshqa joydasiz.", g: "Eringizning nazari ostida uni yo'ldan ozdiring — keyin u bilan yashirincha yaqinlik qiling.", l: "U sezmaydi… u hech qachon sezmagan." },
+          { c: "Unga yillar davomida aytolmagan gapingiz bor. Bugun aytasiz.", g: "Unga yuragingizdagini ayting — va bu kecha u bilan yaqinlik qiling.", l: "Men senga turmushga chiqishim kerak edi." }
+        ]
+      },
+      st: [
+        { t: "Nigohlar", x: "To'yxona. Siz turli stollardasiz, turmush o'rtoqlaringiz yoningizda. Zal bo'ylab nigohlar to'qnashadi — faqat bir soniyaga. Uzoqdan imo-ishora bilan «gaplashing».", s: ["a", "(faqat lab qimirlatib) Salom…"], m: 2,
+          evs: [
+            { k: "hide", x: "👀 {A}, xotiningiz nigohingiz qayoqqa ketayotganini kuzatyapti! Tezda boshqa tomonga qarang!", b: "Qaradim" }
+          ] },
+        { t: "Raqs", x: "Boshlovchi hammani raqsga chaqirdi. Juftlar almashadi — va siz bir-biringiz bilan qolasiz. Juda yaqin, juda sekin, hamma ko'z oldida.", s: ["b", "Hamma bizga qarayapti… sekinroq."], m: 4,
+          evs: [
+            { k: "hide", x: "🎥 Videochi kamerani aynan sizlarga to'g'riladi! Masofa saqlang!", b: "Uzoqlashdik" },
+            { k: "hush", x: "🤵 Shivirlab gaplashyapsiz — yonginangizdan {A}ning xotini o'tib qoldi! Jim!", b: "Jim bo'ldik" },
+            { k: "ask", x: "💃 {B}, eringiz raqs maydoniga keldi: «Endi men bilan raqs tushasanmi?»", o: [["«Albatta, jonim» — va tabassum", 0], ["«Charchadim»", 15], ["Javob bermay, {A}ga qarash", 30]] }
+          ] },
+        { t: "Yo'lak", x: "{B} «makiyajni to'g'rilash»ga chiqdi, {A} esa «havo olish»ga. Orqa yo'lak bo'm-bo'sh. Bir-ikki daqiqa bor…", s: ["a", "Shuncha yildan keyin… sen hech o'zgarmabsan."], m: 3,
+          evs: [
+            { k: "hide", x: "🚶 Yo'lakka ofitsiantlar kirdi! Bir-biringizdan uzoqlashing!", b: "Uzoqlashdik" },
+            { k: "ask", x: "📱 {B}, eringiz yozdi: «Qayerda qolding? Tort olib kelishyapti»", o: [["«Hozir, makiyajimni to'g'rilayapman»", 0], ["«Dugonam bilan gaplashyapman»", 10], ["Javob bermaslik", 25]] },
+            { k: "ask", x: "👵 Bir xola yo'lakka kirdi: «Iye, sizlar bu yerda nima qilyapsizlar?»", o: [["«Kelinga sovg'a olib chiqyapmiz»", 0], ["«Hojatxonani qidiryapmiz»", 10], ["«Shunchaki gaplashyapmiz»", 20]] }
+          ] },
+        { t: "Mashina", x: "To'y avjida. Siz to'yxona orqasidagi mashinadasiz. Qorong'i, oynalar terlab ketgan… Maqsadingizga erishish vaqti — lekin to'yxona eshigi yonginada.", s: ["b", "Bizda o'n daqiqa bor. Faqat o'n daqiqa."], m: 6,
+          evs: [
+            { k: "hide", x: "🔦 Qorovul fonar bilan mashinalarni aylanyapti! Pastga engashing!", b: "Engashdik" },
+            { k: "ask", x: "📞 {A}, xotiningiz qo'ng'iroq qilyapti: «Qayerdasan? Hamma seni so'rayapti!»", o: [["«Mashinadan sovg'ani olyapman»", 0], ["«Tashqarida, havo olyapman»", 10], ["Qo'ng'iroqni rad etish", 30]] },
+            { k: "hush", x: "🎆 Salyut boshlandi — hamma tashqariga chiqyapti! Qimirlamang, jim!", b: "Qimirlamadik" },
+            { k: "hide", x: "🚗 Yondagi mashinaga kimdir o'tiryapti! Ko'rinmang!", b: "Ko'rinmadik" }
+          ] },
+        { t: "Qaytish", x: "Birma-bir zalga qayting. Kiyimni to'g'rilang, sochni tekislang — hech narsa bo'lmagandek. Turmush o'rtoqlar kutyapti.", s: ["a", "Sen birinchi kir. Men besh daqiqadan keyin."], m: 3,
+          evs: [
+            { k: "ask", x: "👔 {A}, xotiningiz so'radi: «Ko'ylaging nega g'ijim?»", o: [["«Raqsda g'ijimlanib ketdi»", 0], ["«Shamol…»", 15], ["«Bilmadim…»", 20]] },
+            { k: "ask", x: "💄 {B}, eringiz so'radi: «Lab bo'yog'ing qayoqqa ketdi?»", o: [["«Tort yedim»", 0], ["Kulib qo'yish", 10], ["«Yo'q, joyida-ku»", 20]] },
+            { k: "hide", x: "📸 Hammani umumiy suratga chaqirishyapti — bir-biringiz yonida turmang!", b: "Alohida turdik" }
+          ] }
+      ],
+      end: {
+        soft: "To'y tugadi. Siz faqat bitta raqs va bitta yashirin quchoqni bo'lishdingiz — lekin bu nigohlar yillar davomida yetadi. Mashinalar ikki tomonga yo'l oldi…",
+        hot: "Salyut osmonni yoritdi, hamma yuqoriga qaradi — sizlar esa hech kim ko'rmaydigan joyda edingiz. Qolganini o'zingiz davom ettirasiz — bu to'y siz uchun hech qachon tugamaydi.",
+        fail: "🚨 Mashina eshigi ochildi. Ostonada — {B}ning eri: «Men bilardim…» Musiqa to'xtadi, butun to'y sizga qarab qoldi."
+      }
+    },
+    ru: {
+      t: "Тайна на свадьбе", d: "Большая свадьба. Вы оба здесь — со своими супругами. Много лет назад вы любили друг друга, и никто об этом не знает. Сегодня вы снова встретились…",
+      ra: "женатый мужчина — пришёл на свадьбу с женой", rb: "замужняя женщина — пришла на свадьбу с мужем",
+      set: "Оденьтесь празднично: {A} — рубашка, можно галстук; {B} — самое красивое платье. Включите свадебную музыку. В двух концах комнаты — два «стола». Супруги воображаемые: их «оживляет» телефон.",
+      rule: "На свадьбе все друг друга знают. Говорить открыто — опасно. Только взгляды, танец и тайные минуты.",
+      cards: {
+        a: [
+          { c: "Вы до сих пор её любите. С тех пор как она вышла замуж, вы никому об этом не говорили.", g: "До конца свадьбы будьте с ней близки — но в укромное место пусть позовёт она.", l: "Ты всё ещё пользуешься теми духами…" },
+          { c: "Вы пришли на свадьбу только ради неё. Жена не хотела идти — вы уговорили.", g: "Будьте с ней близки — даже если жена в этом же зале.", l: "Я пришёл сюда только ради тебя." },
+          { c: "Её муж — ваш лучший друг. Носить эту тайну тяжело, но остановиться вы не можете.", g: "Когда друг стоит рядом, скажите ей тайный комплимент — а потом будьте с ней близки.", l: "Некоторые свадьбы не должны заканчиваться." }
+        ],
+        b: [
+          { c: "Вы так и не смогли его забыть. Сегодня вы надели самое красивое платье — для него.", g: "Добейтесь, чтобы он пригласил вас на танец — и до конца свадьбы будьте с ним близки.", l: "Я надела это платье для тебя." },
+          { c: "Муж сегодня следит за всеми. А ваше сердце совсем в другом месте.", g: "Прямо под взглядом мужа соблазните его — а потом тайком будьте с ним близки.", l: "Он не заметит… он никогда не замечал." },
+          { c: "Есть слова, которые вы годами не могли ему сказать. Сегодня скажете.", g: "Скажите ему, что у вас на сердце — и будьте с ним близки этой ночью.", l: "Мне надо было выйти замуж за тебя." }
+        ]
+      },
+      st: [
+        { t: "Взгляды", x: "Свадебный зал. Вы за разными столами, рядом супруги. Через весь зал встречаются взгляды — всего на секунду. «Говорите» жестами издалека.", s: ["a", "(одними губами) Привет…"], m: 2,
+          evs: [
+            { k: "hide", x: "👀 {A}, жена следит, куда вы смотрите! Быстро отведите взгляд!", b: "Отвёл" }
+          ] },
+        { t: "Танец", x: "Ведущий зовёт всех танцевать. Пары меняются — и вы оказываетесь вместе. Очень близко, очень медленно, у всех на глазах.", s: ["b", "Все на нас смотрят… медленнее."], m: 4,
+          evs: [
+            { k: "hide", x: "🎥 Видеооператор навёл камеру прямо на вас! Держите дистанцию!", b: "Отстранились" },
+            { k: "hush", x: "🤵 Вы шепчетесь — а мимо проходит жена партнёра! Тише!", b: "Притихли" },
+            { k: "ask", x: "💃 {B}, на танцпол пришёл муж: «Теперь со мной потанцуешь?»", o: [["«Конечно, милый» — и улыбка", 0], ["«Я устала»", 15], ["Не ответить и посмотреть на партнёра", 30]] }
+          ] },
+        { t: "Коридор", x: "{B} вышла «поправить макияж», {A} — «подышать воздухом». Задний коридор пуст. Есть минута-две…", s: ["a", "Столько лет… а ты совсем не изменилась."], m: 3,
+          evs: [
+            { k: "hide", x: "🚶 В коридор зашли официанты! Отойдите друг от друга!", b: "Отошли" },
+            { k: "ask", x: "📱 {B}, муж пишет: «Ты где? Торт выносят»", o: [["«Сейчас, поправляю макияж»", 0], ["«Болтаю с подругой»", 10], ["Не отвечать", 25]] },
+            { k: "ask", x: "👵 В коридор заглянула тётушка: «Ой, а что вы тут делаете?»", o: [["«Несём подарок невесте»", 0], ["«Ищем уборную»", 10], ["«Просто разговариваем»", 20]] }
+          ] },
+        { t: "Машина", x: "Свадьба в разгаре. Вы в машине за банкетным залом. Темно, стёкла запотели… Пора добиться своей цели — но дверь зала совсем рядом.", s: ["b", "У нас десять минут. Всего десять."], m: 6,
+          evs: [
+            { k: "hide", x: "🔦 Охранник с фонарём обходит машины! Пригнитесь!", b: "Пригнулись" },
+            { k: "ask", x: "📞 {A}, звонит жена: «Ты где? Тебя все ищут!»", o: [["«Забираю подарок из машины»", 0], ["«Вышел подышать»", 10], ["Сбросить звонок", 30]] },
+            { k: "hush", x: "🎆 Начался салют — все выходят на улицу! Замрите, ни звука!", b: "Замерли" },
+            { k: "hide", x: "🚗 Кто-то садится в соседнюю машину! Не высовывайтесь!", b: "Не видно" }
+          ] },
+        { t: "Возвращение", x: "Возвращайтесь в зал по одному. Поправьте одежду, пригладьте волосы — как будто ничего не было. Супруги ждут.", s: ["a", "Заходи первой. Я через пять минут."], m: 3,
+          evs: [
+            { k: "ask", x: "👔 {A}, жена спрашивает: «Почему рубашка мятая?»", o: [["«Помялась в танце»", 0], ["«Ветер…»", 15], ["«Не знаю…»", 20]] },
+            { k: "ask", x: "💄 {B}, муж спрашивает: «А где твоя помада?»", o: [["«Ела торт»", 0], ["Отшутиться улыбкой", 10], ["«Как где? На месте»", 20]] },
+            { k: "hide", x: "📸 Всех зовут на общее фото — не стойте рядом!", b: "Встали отдельно" }
+          ] }
+      ],
+      end: {
+        soft: "Свадьба закончилась. У вас был лишь один танец и одно тайное объятие — но этих взглядов хватит на годы. Машины разъехались в разные стороны…",
+        hot: "Салют осветил небо, все смотрели вверх — а вы были там, где вас никто не видит. Дальше продолжайте сами — для вас эта свадьба никогда не закончится.",
+        fail: "🚨 Дверь машины распахнулась. На пороге — муж: «Я так и знал…» Музыка смолкла, вся свадьба смотрит на вас."
+      }
+    }
   }
 ];
 
