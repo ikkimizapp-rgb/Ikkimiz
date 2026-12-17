@@ -17,7 +17,8 @@
     return "uz";
   }
   // ---- Holat (sozlamalar telefonda saqlanadi) ----
-  const S = Object.assign({ lang: detectLang(), mode: "main", who: "turn", bl: "2", ord: "0", tmr: "0", snd: "1", t: 60, n1: "", n2: "" }, load("settings", {}));
+  const S = Object.assign({ lang: detectLang(), mode: "main", who: "turn", bl: "2", ord: "0", tmr: "0", snd: "1", t: 60, n1: "", n2: "", off: [] }, load("settings", {}));
+  if (!Array.isArray(S.off)) S.off = [];
   let turn = 0, cur = null, curPeople = null;
   const T = k => (I18N[S.lang] || I18N.uz)[k];
   const saveS = () => store("settings", S);
@@ -59,6 +60,31 @@
     for (const day of Object.keys(CAL)) if (day < old) delete CAL[day];
     store(CALK, CAL);
   }
+  // ---- O'yinlar ro'yxati (keyingi o'yinlar shu yerga qo'shiladi) ----
+  const GAMES = [
+    { id: "main", art: "act" },
+    { id: "blind", art: "pose" }
+  ];
+
+  // ---- Chegaralar: karta mavzulari (bo'lim va matndan aniqlanadi) ----
+  const TAGS = {
+    oral: c => c.s === "oral" || /og.iz bilan (chuqur )?erkalash|oral erkala|lablar bilan erkalaydi/i.test(c.uz),
+    tongue: c => /(^|\s)til\s/i.test(c.uz),
+    tie: c => /qo.llarini [^.]*bog.la/i.test(c.uz),
+    ice: c => c.s === "ice" || /(^|\s)muz/i.test(c.uz),
+    strip: c => c.s === "strip" || /echin/i.test(c.uz),
+    dom: c => c.s === "boss" || /bo.ysun|izmingga|ixtiyoringizda|taslim/i.test(c.uz),
+    stand: c => c.s === "wall" || /tik turgan|tik turib|ko.tarib/i.test(c.uz),
+    self: c => /o.zini [^.]*erkalaydi/i.test(c.uz)
+  };
+  const TAGOF = new Map();
+  for (const c of D) TAGOF.set(c.id, Object.keys(TAGS).filter(k => !c.u && TAGS[k](c)));
+
+  // ---- Sevimlilar, "Bizga emas", o'z kartalarim ----
+  let FAV = new Set(load("favs", [])), BAN = new Set(load("blocked", [])), MINE = load("custom", []) || [];
+  const allCards = () => D.concat(MINE);
+  const allowed = c => !BAN.has(c.id) && !(TAGOF.get(c.id) || []).some(t => S.off.includes(t));
+
   const inMode = c => (S.mode === "blind") === (c.s === "blind") && (!c.g || c.g === (S.bl === "1" ? "w" : "m"));
 
   // ---- Qizg'inlik (yumshoqdan qizg'inga tartibi uchun) ----
@@ -68,13 +94,15 @@
   // ---- Karta tortish ----
   function draw() {
     unlockAudio();
-    let pool = D.filter(inMode);
+    let pool = allCards().filter(c => inMode(c) && allowed(c));
+    if (!pool.length) { cur = null; renderCard(false, true); return; }
     const seen = new Set(CAL[dayKey()] || []);
     const fresh = pool.filter(c => !seen.has(c.id)); if (fresh.length) pool = fresh;
     if (S.ord === "1") { const m = Math.min(...pool.map(heat)); pool = pool.filter(c => heat(c) <= m + 1); }
     const L = lastSeen(), ls = c => L[c.id] || "", minL = pool.map(ls).sort()[0];
-    pool = pool.filter(c => ls(c) === minL);
-    let c; do { c = pool[Math.floor(Math.random() * pool.length)]; } while (pool.length > 1 && c === cur);
+    pool = pool.filter(c => ls(c) === minL || FAV.has(c.id)); // sevimlilar navbat kutmaydi
+    const bag = []; for (const c of pool) { bag.push(c); if (FAV.has(c.id)) bag.push(c); } // sevimlilar 2 baravar ko'p
+    let c; do { c = bag[Math.floor(Math.random() * bag.length)]; } while (pool.length > 1 && c === cur);
     curPeople = people(); cur = c; calRecord(c);
     renderCard(true); renderCal();
     setTimeout(chime, 0);
@@ -83,11 +111,13 @@
   function skip() { if (!cur) return draw(); turn ^= 1; draw(); }
 
   // ---- Chizish ----
-  function renderCard(anim) {
+  function renderCard(anim, empty) {
     const el = $("card");
+    $("fav").style.visibility = $("ban").style.visibility = cur ? "" : "hidden";
+    $("fav").setAttribute("aria-pressed", !!(cur && FAV.has(cur.id)));
     if (!cur) {
       el.style.setProperty("--pic", S.mode === "blind" ? ART.pose : ART.act);
-      el.innerHTML = `<p>${esc(T(S.mode === "blind" ? "startBlind" : "startMain"))}</p>`;
+      el.innerHTML = `<p>${esc(T(empty ? "emptyPool" : S.mode === "blind" ? "startBlind" : "startMain"))}</p>`;
     } else {
       el.style.setProperty("--pic", ART[BG[cur.s]] || ART.act);
       el.innerHTML = `<p>${esc(fill(cur, curPeople))}</p>`;
@@ -106,7 +136,7 @@
     el.onclick = e => { const b = e.target.closest("button"); if (!b) return; S[key] = b.dataset.v; saveS(); seg(id, list, key, after); after && after(); };
   }
   function renderCal() {
-    const t = new Set(CAL[dayKey()] || []), L = lastSeen(), pool = D.filter(inMode);
+    const t = new Set(CAL[dayKey()] || []), L = lastSeen(), pool = allCards().filter(c => inMode(c) && allowed(c));
     const today = pool.filter(c => t.has(c.id)).length, fresh = pool.filter(c => !t.has(c.id) && !L[c.id]).length;
     $("calnote").innerHTML = T("calNote").replace("{n}", today).replace("{m}", fresh);
   }
@@ -121,7 +151,27 @@
     $("whobox").hidden = S.mode === "blind";
     $("blindbox").hidden = S.mode !== "blind";
     $("sub").textContent = T(S.mode === "blind" ? "subBlind" : "subMain");
-    renderCal();
+    renderCal(); renderGames(); renderLimits();
+  }
+  // O'yinlar menyusi
+  function renderGames() {
+    $("gamename").textContent = T("g_" + S.mode);
+    $("gamelist").innerHTML = GAMES.map(g => `<button type="button" class="game" data-v="${g.id}" aria-pressed="${S.mode === g.id}" style="--pic:${ART[g.art]}"><b>${esc(T("g_" + g.id))}</b><span>${esc(T("gd_" + g.id))}</span></button>`).join("");
+  }
+  // Chegaralar, o'z kartalarim, sevimlilar soni
+  function renderLimits() {
+    $("limlist").innerHTML = Object.keys(TAGS).map(k => `<button type="button" data-v="${k}" role="switch" aria-checked="${!S.off.includes(k)}"><span>${esc(T("lim_" + k))}</span><i aria-hidden="true"></i></button>`).join("");
+    seg("newmode", [["main", T("g_main")], ["blind", T("g_blind")]], "nm");
+    $("newcard").placeholder = T("cardPh");
+    $("mylist").innerHTML = MINE.length ? MINE.map(c => `<li><span><small>${esc(T("g_" + (c.s === "blind" ? "blind" : "main")))}</small>${esc(c.uz)}</span><button type="button" data-id="${c.id}" aria-label="${esc(T("del"))}">✕</button></li>`).join("") : `<li class="none">${esc(T("noMine"))}</li>`;
+    $("favnote").innerHTML = T("favNote").replace("{n}", FAV.size);
+    $("bannote").innerHTML = T("banNote").replace("{n}", BAN.size);
+  }
+  // Pastdagi qisqa xabar
+  let toastT = null;
+  function toast(k) {
+    const el = $("toast"); el.textContent = T(k); el.hidden = false;
+    clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, 2400);
   }
   // Barcha qat'iy matnlarni tanlangan tilga o'tkazish
   function applyLang() {
@@ -133,9 +183,6 @@
     $("tgo").textContent = timer ? T("timerStop") : T("timerGo");
     $("privacy").href = "privacy.html#" + S.lang;
     renderSettings(); renderTurn(); renderCard(false);
-  }
-  function renderMode() {
-    for (const b of $("mode").children) b.setAttribute("aria-pressed", S.mode === b.dataset.v);
   }
 
   // ---- Taymer ----
@@ -204,15 +251,74 @@
     $("n1").value = S.n1; $("n2").value = S.n2;
     $("tval").textContent = S.t;
     $("timer").hidden = S.tmr !== "1";
-    renderMode(); applyLang();
+    if (!GAMES.some(g => g.id === S.mode)) S.mode = "main";
+    S.nm = S.nm || "main";
+    applyLang();
     $("draw").onclick = draw; $("skip").onclick = skip; $("tgo").onclick = startT;
     $("tplus").onclick = () => { S.t = Math.min(600, S.t + 15); saveS(); if (!timer) $("tval").textContent = S.t; };
     $("tminus").onclick = () => { S.t = Math.max(15, S.t - 15); saveS(); if (!timer) $("tval").textContent = S.t; };
     for (const k of ["n1", "n2"]) $(k).addEventListener("input", () => { S[k] = $(k).value; saveS(); renderTurn(); renderSettings(); if (cur) renderCard(false); });
-    $("mode").onclick = e => { const b = e.target.closest("button"); if (!b || S.mode === b.dataset.v) return; S.mode = b.dataset.v; saveS(); cur = null; renderMode(); renderSettings(); renderTurn(); renderCard(false); if (S.mode === "blind") sheet(true); };
-    const sheet = v => { $("sheet").hidden = !v; $("gear").setAttribute("aria-expanded", v); if (v) renderCal(); };
-    $("gear").onclick = () => sheet($("sheet").hidden);
-    $("done").onclick = () => sheet(false);
+    // Oynalar: bir vaqtda faqat bittasi ochiq
+    const SHEETS = ["sheet", "games", "limits"];
+    const open = id => {
+      for (const s of SHEETS) $(s).hidden = s !== id;
+      $("gear").setAttribute("aria-expanded", id === "sheet");
+      $("gamebtn").setAttribute("aria-expanded", id === "games");
+      if (id === "sheet") renderCal();
+      if (id === "limits") renderLimits();
+    };
+    $("gear").onclick = () => open($("sheet").hidden ? "sheet" : null);
+    $("gamebtn").onclick = () => open($("games").hidden ? "games" : null);
+    $("done").onclick = () => open(null);
+    $("openlim").onclick = () => open("limits");
+    $("limdone").onclick = () => { open("sheet"); renderCal(); };
+    $("gamelist").onclick = e => {
+      const b = e.target.closest("button"); if (!b) return;
+      const changed = S.mode !== b.dataset.v;
+      S.mode = b.dataset.v; saveS(); open(null);
+      if (!changed) return;
+      cur = null; renderSettings(); renderTurn(); renderCard(false);
+      if (S.mode === "blind") open("sheet");
+    };
+    // Chegaralar
+    $("limlist").onclick = e => {
+      const b = e.target.closest("button"); if (!b) return;
+      const k = b.dataset.v;
+      S.off = S.off.includes(k) ? S.off.filter(x => x !== k) : S.off.concat(k); saveS();
+      renderLimits(); renderCal();
+    };
+    // O'z kartam
+    $("addcard").onclick = () => {
+      const v = $("newcard").value.replace(/\s+/g, " ").trim(); if (!v) return;
+      MINE.push({ id: "u" + Date.now().toString(36), s: S.nm === "blind" ? "blind" : "rom", l: 3, u: 1, uz: v, ru: v });
+      store("custom", MINE); $("newcard").value = ""; renderLimits(); renderCal();
+    };
+    $("mylist").onclick = e => {
+      const b = e.target.closest("button[data-id]"); if (!b) return;
+      MINE = MINE.filter(c => c.id !== b.dataset.id); store("custom", MINE);
+      if (cur && cur.id === b.dataset.id) { cur = null; renderCard(false); }
+      renderLimits(); renderCal();
+    };
+    // Sevimlilar va "Bizga emas"
+    $("fav").onclick = () => {
+      if (!cur) return;
+      if (FAV.has(cur.id)) { FAV.delete(cur.id); toast("favOff"); } else { FAV.add(cur.id); toast("favOn"); }
+      store("favs", [...FAV]); $("fav").setAttribute("aria-pressed", FAV.has(cur.id));
+    };
+    let banArm = 0, banT = null;
+    $("ban").onclick = () => {
+      if (!cur) return;
+      if (!banArm) { banArm = 1; $("ban").classList.add("armed"); toast("banSure"); clearTimeout(banT); banT = setTimeout(() => { banArm = 0; $("ban").classList.remove("armed"); }, 3000); return; }
+      banArm = 0; clearTimeout(banT); $("ban").classList.remove("armed");
+      BAN.add(cur.id); FAV.delete(cur.id); store("blocked", [...BAN]); store("favs", [...FAV]);
+      toast("banDone"); draw();
+    };
+    const twoTap = (id, fn) => { let a = 0; $(id).onclick = () => {
+      if (!a) { a = 1; $(id).textContent = T("calSure"); setTimeout(() => { a = 0; $(id).textContent = T("reset"); }, 3000); return; }
+      a = 0; fn(); $(id).textContent = T("calDone"); renderLimits(); renderCal(); if (cur) renderCard(false);
+    }; };
+    twoTap("favclr", () => { FAV = new Set(); store("favs", []); });
+    twoTap("banclr", () => { BAN = new Set(); store("blocked", []); });
     let arm = 0;
     $("calclr").onclick = () => {
       if (!arm) { arm = 1; $("calclr").textContent = T("calSure"); setTimeout(() => { arm = 0; $("calclr").textContent = T("calClear"); }, 3000); return; }

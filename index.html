@@ -43,11 +43,33 @@
   </div>
 </div>
 
+<div class="toast" id="toast" role="status" hidden></div>
 <main>
   <div class="top">
-    <div class="tabs" id="mode"><button data-v="main" data-t="tabMain"></button><button data-v="blind" data-t="tabBlind"></button></div>
+    <button class="gamebtn" id="gamebtn" aria-expanded="false"><span id="gamename"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
     <button class="gear" id="gear" data-ta="settings" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
   </div>
+
+  <section class="panel sheet" id="games" hidden>
+    <p class="sub" data-t="pickGame"></p>
+    <div class="games" id="gamelist"></div>
+  </section>
+
+  <section class="panel sheet" id="limits" hidden>
+    <p class="sub" data-t="limitsSub"></p>
+    <div class="lbl" data-t="limits"></div>
+    <div class="lims" id="limlist"></div>
+    <div class="lbl" data-t="myCards"></div>
+    <div class="add">
+      <textarea id="newcard" rows="2" maxlength="220"></textarea>
+      <div class="seg" id="newmode"></div>
+      <button class="go" id="addcard" data-t="addCard"></button>
+    </div>
+    <ul class="mine" id="mylist"></ul>
+    <div class="cal"><p class="note" id="favnote"></p><button id="favclr" data-t="reset"></button></div>
+    <div class="cal"><p class="note" id="bannote"></p><button id="banclr" data-t="reset"></button></div>
+    <button class="go" id="limdone" data-t="done"></button>
+  </section>
 
   <section class="panel sheet" id="sheet" hidden>
     <p class="sub" id="sub"></p>
@@ -79,6 +101,7 @@
       <div class="lbl" data-t="sound"></div>
       <div class="seg" id="snd"></div>
     </div>
+    <button class="more" id="openlim"><span data-t="limitsBtn"></span><span aria-hidden="true">›</span></button>
     <div class="cal">
       <p class="note" id="calnote"></p>
       <button id="calclr" data-t="calClear"></button>
@@ -99,7 +122,11 @@
       <button id="tgo"></button>
     </div>
     <div class="acts">
-      <button class="go" id="draw" data-th="draw"></button>
+      <div class="drawrow">
+        <button class="mini" id="ban" data-ta="banA"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M6.5 6.5l11 11"/></svg></button>
+        <button class="go" id="draw" data-th="draw"></button>
+        <button class="mini" id="fav" data-ta="favA" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-9-8.6C1.6 8.3 3.4 5 6.6 5c1.9 0 3.2 1 4 2.2.3.4.9.4 1.2 0C12.6 6 13.9 5 15.8 5 19 5 20.8 8.3 19.4 11.4 17.4 15.6 12 20 12 20z"/></svg></button>
+      </div>
       <button id="skip" data-t="skip"></button>
     </div>
   </div>
