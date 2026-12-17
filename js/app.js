@@ -95,7 +95,8 @@
     bite: c => /tishla/i.test(c.uz),
     oil: c => c.s === "mas" || /yog['‘’]/i.test(c.uz),
     lift: c => /ko.tarib|ko.taradi/i.test(c.uz),
-    words: c => c.s === "talk" || /pichirla|shivirla/i.test(c.uz)
+    words: c => c.s === "talk" || /pichirla|shivirla/i.test(c.uz),
+    cheat: () => false // rolli o'yindagi yashirin sahnalar (ikkalasining roziligi bilan ochiladi)
   };
   const TAGOF = new Map();
   for (const c of D) TAGOF.set(c.id, Object.keys(TAGS).filter(k => !c.u && TAGS[k](c)));
@@ -321,21 +322,224 @@
     let c = new Date(t.getFullYear(), m - 1, d); if (c < t) c = new Date(t.getFullYear() + 1, m - 1, d);
     return { days: Math.round((c - t) / 864e5), years: c.getFullYear() - y };
   }
-  // ---- D3: Rolli o'yin ----
-  let RL = load("role", null); // { i: rol, k: ochilgan burilishlar }
+  // ---- Rolli o'yin: sahnalar (js/scenes.js) ----
+  // Eski ROLES faqat "Rolli kecha" mavzuli kechasi uchun qoldi
   const roleTxt = t => (S.lang === "uz-cyrl" ? window.toCyr(t) : t).replace(/\{([12])\}/g, (m, p) => nm(+p));
-  function roleHtml() {
-    if (!RL) return `<div class="gd"><h2>${esc(T("g_role"))}</h2><p>${esc(T("rlIntro"))}</p></div>`;
-    const R = window.ROLES[RL.i][S.lang === "ru" ? "ru" : "uz"];
-    return `<div class="gd lf rl"><h2>🎭 ${esc(roleTxt(R.t))}</h2>
-      <div class="roles"><div><b>${esc(nm(1))}</b> — ${esc(roleTxt(R.r1))}</div><div><b>${esc(nm(2))}</b> — ${esc(roleTxt(R.r2))}</div></div>
-      <p>${esc(roleTxt(R.sc))}</p>
-      ${R.tw.slice(0, RL.k).map((t, i) => `<div class="tw"><small>${esc(T("rlTw").replace("{n}", i + 1))}</small>${esc(roleTxt(t))}</div>`).join("")}
-      ${RL.k >= R.tw.length ? `<p class="gfree">${esc(T("rlEnd"))}</p>` : `<button type="button" class="more" data-act="rnew">${esc(T("rlNew"))}</button>`}</div>`;
+  const SCN = id => window.SCENES.find(x => x.id === id);
+  let RS = load("rs", null);
+  if (RS && (!SCN(RS.id) || !RS.view)) RS = null;
+  let RC = null, rsQ = false, rsEvT = null, rsAlT = null;
+  const RSL = () => { const sc = SCN(RS.id); return S.lang === "ru" ? sc.ru : sc.uz; };
+  const rsSave = () => store("rs", RS);
+  const cheatOn = () => !!S.cheatOK && S.mood !== "soft";
+  const pA = () => RS && RS.v === "b" ? 2 : 1; // a rolini kim o'ynaydi
+  const rp = r => r === "a" ? pA() : 3 - pA();
+  // Matn: {v:A|B} variant, {A}/{B} rol egalari, {1}/{2} ismlar
+  function sx(t) {
+    t = t.replace(/\{v:([^|}]*)\|([^}]*)\}/g, (m, x, y) => RS && RS.v === "b" ? y : x)
+      .replace(/\{([AB12])\}/g, (m, k) => "\u0000" + (k === "A" ? pA() : k === "B" ? 3 - pA() : k) + "\u0000");
+    if (S.lang === "uz-cyrl") t = window.toCyr(t);
+    return esc(t).replace(/\u0000(\d)\u0000/g, (m, p) => esc(nm(+p)));
   }
-  function roleNew() {
-    const ok = window.ROLES.map((r, i) => i).filter(i => (S.mood !== "soft" || window.ROLES[i].soft) && (!RL || i !== RL.i));
-    RL = { i: ok[Math.floor(Math.random() * ok.length)], k: 0 }; store("role", RL);
+  const LVC = [15, 10, 7], LVM = [30, 40, 50], LVK = [.5, 1, 1.5];
+  const evCount = st => st.ev ? [Math.min(st.ev, 1), st.ev, st.ev + 1][RS.lv] : 0;
+  const sMins = sc => sc.uz.st.reduce((n, x) => n + x.m, 0) + 5;
+  const passHtml = (r, k) => `<div class="gd pass"><div class="pic">🙈</div><h2>${esc(T("rsOnly").replace("{a}", nm(rp(r))))}</h2><p>${esc(T("rsLook").replace("{b}", nm(rp(r === "a" ? "b" : "a"))))}</p>${k ? `<small>${esc(T(k))}</small>` : ""}</div>`;
+  const stopBtn = () => `<button type="button" class="more rstop" data-act="rstop">${esc(T(rsQ ? "rsStopQ" : "rsStop"))}</button>`;
+
+  function roleHtml() {
+    if (RS && SCN(RS.id).hidden && !cheatOn()) { rsClear(); RS = null; rsSave(); }
+    if (RC) return consentHtml();
+    if (!RS) return rsList();
+    const sc = SCN(RS.id), L = RSL(), head = `<small>${sc.e} ${esc(tr(sc.uz.t, sc.ru.t))}</small>`;
+    if (RS.view === "intro") {
+      const roles = `<div class="roles"><div><b>${esc(nm(rp("a")))}</b> — ${sx(L.ra)}</div><div><b>${esc(nm(rp("b")))}</b> — ${sx(L.rb)}</div></div>`;
+      return `<div class="gd lf rs"><h2>${sc.e} ${esc(tr(sc.uz.t, sc.ru.t))}</h2><p>${sx(L.d)}</p>
+        ${sc.variants ? `<div class="lbl">${esc(T("rsVariant"))}</div><div class="seg col">${["a", "b"].map(v => `<button type="button" data-act="rvar" data-v="${v}" aria-pressed="${RS.v === v}">${sx(L["v" + v])}</button>`).join("")}</div>` : ""}
+        ${roles}
+        ${sc.sus ? `<div class="lbl">${esc(T("rsLevel"))}</div><div class="seg">${[0, 1, 2].map(v => `<button type="button" data-act="rlv" data-v="${v}" aria-pressed="${RS.lv === v}">${esc(T("rsLv" + v))}</button>`).join("")}</div><p class="gfree">${esc(T("rsLvT" + RS.lv))}</p>` : ""}
+        <div class="lbl">${esc(T("rsProps"))}</div><p class="rtx">${sx(L.set)}</p>
+        <div class="lbl">${esc(T("rsRule"))}</div><p class="rtx">${sx(L.rule)}</p>
+        <p class="gfree">${esc(T(sc.sus ? "rsSilent" : "rsHow"))}</p>
+        <button type="button" class="more" data-act="rback">${esc(T("rsBack"))}</button></div>`;
+    }
+    if (RS.view === "secret") {
+      const r = RS.sp < 2 ? "a" : "b";
+      if (RS.sp % 2 === 0) return passHtml(r, "rsCardFor");
+      const c = L.cards[r][RS.ci[r]];
+      return `<div class="gd lf sec"><small>${esc(T("rsCard"))}</small><h2>${esc(nm(rp(r)))}</h2><p class="rtx">${sx(c.c)}</p>
+        <div class="lbl">${esc(T("rsGoal"))}</div><div class="tw">${sx(c.g)}</div>
+        <div class="lbl">${esc(T("rsLine"))}</div><div class="tw">«${sx(c.l)}»</div><p class="gfree">${esc(T("rsMind"))}</p></div>`;
+    }
+    if (RS.view === "stage") {
+      if (RS.al) {
+        const e = L.evs[RS.al.k], left = Math.max(0, Math.ceil((RS.al.end - Date.now()) / 1000));
+        return `<div class="gd al"><div class="alh">${esc(T("rsAlert"))}</div><h2>${sx(e.x)}</h2><div class="alc">${left}</div>
+          ${e.k === "call" ? e.o.map((o, i) => `<button type="button" class="setb" data-act="ral" data-v="${i}"><b>${sx(o[0])}</b></button>`).join("") : `<button type="button" class="go" data-act="ral" data-v="0">${sx(e.b)}</button>`}</div>`;
+      }
+      if (RS.tq) {
+        const t = L.tw[RS.tq.k];
+        if (!RS.tq.sp) return passHtml(t.to, "rsTwSecret");
+        return `<div class="gd"><small>${esc(T("rsTwSecret"))}</small><h2>${esc(nm(rp(t.to)))}</h2><p class="stx">${sx(t.x)}</p></div>`;
+      }
+      const st = L.st[RS.i], n = L.st.length, c = st.ch, pick = RS.chs[RS.i];
+      const sus = sc.sus ? `<div class="sus"><span>${esc(T("rsSus"))}</span><b><i style="width:${RS.sus}%;background:hsl(${Math.round(120 - RS.sus * 1.2)},75%,52%)"></i></b><em>${RS.sus}%</em></div>` : "";
+      const an = RS.an ? `<div class="tw note">${esc(T("rsAn_" + RS.an.t).replace("{n}", RS.an.d))}</div>` : "";
+      const twk = RS.twAt[RS.i], tw = twk == null ? "" : L.tw[twk].to
+        ? `<div class="tw"><small>${esc(T("rsTw"))}</small>${esc(T("rsTwFor").replace("{a}", nm(rp(L.tw[twk].to))))}</div>`
+        : `<div class="tw"><small>${esc(T("rsTw"))}</small>${sx(L.tw[twk].x)}</div>`;
+      const ch = !c ? "" : pick == null
+        ? `<div class="chq"><b>${sx(c.q)}</b>${c.o.map((o, i) => `<button type="button" class="setb" data-act="rch" data-v="${i}"><b>${sx(o[0])}</b></button>`).join("")}</div>`
+        : `<div class="tw"><small>${sx(c.o[pick][0])}</small>${sx(c.o[pick][1])}${c.o[pick][2] ? ` <em class="up">${esc(T("rsAn_up").replace("{n}", Math.round(c.o[pick][2] * LVK[RS.lv])))}</em>` : ""}</div>`;
+      const canTw = !sc.sus && L.tw && twk == null && RS.tw.length < L.tw.length;
+      return `<div class="gd lf rs st">${head}<div class="sph">${esc(T("rsStage").replace("{n}", RS.i + 1).replace("{m}", n))}</div><div class="sbar"><i style="width:${Math.round((RS.i + 1) / n * 100)}%"></i></div>${sus}
+        <h2>${sx(st.t)}</h2><p class="rtx">${sx(st.x)}</p>
+        <div class="say"><small>${esc(T("rsSay").replace("{a}", nm(rp(st.s[0]))))}</small>«${sx(st.s[1])}»</div>
+        ${an}${ch}${tw}
+        <div class="rbtns"><button type="button" class="stt" data-act="rtmr">${esc(T("stTimer"))} · ${esc(T("stMin").replace("{n}", st.m))}</button>${canTw ? `<button type="button" class="stt" data-act="rtw">${esc(T("rsTwist"))}</button>` : ""}</div>
+        ${stopBtn()}</div>`;
+    }
+    if (RS.view === "check") {
+      const row = r => { const c = L.cards[r][RS.ci[r]], ok = RS.ok[r]; return `<div class="chk"><b>${esc(nm(rp(r)))} <em>${esc(T("rsPts").replace("{n}", ok[0] + ok[1]))}</em></b>
+        ${[["rsGoal", c.g], ["rsLine", "«" + c.l + "»"]].map(([k, t], i) => `<button type="button" data-act="rok" data-v="${r}${i}" aria-pressed="${!!ok[i]}"><i>${ok[i] ? "✓" : "✗"}</i><span><small>${esc(T(k))}</small>${sx(t)}</span></button>`).join("")}</div>`; };
+      return `<div class="gd lf rs">${head}<h2>${esc(T("rsCheck"))}</h2><p class="rtx">${esc(T(sc.sus ? "rsCheckS" : "rsCheckT"))}</p>${row("a")}${row("b")}</div>`;
+    }
+    if (RS.view === "vote") {
+      const r = RS.vp < 2 ? "a" : "b";
+      if (RS.vp % 2 === 0) return passHtml(r, "rsVoteH");
+      return `<div class="gd lf"><h2>${esc(T("rsVoteH"))}</h2><p class="rtx">${esc(T("rsVoteT"))}</p>${["h", "s", "x"].map(v => `<button type="button" class="setb vote" data-act="rvote" data-v="${v}"><b>${esc(T("rsV_" + v))}</b></button>`).join("")}</div>`;
+    }
+    if (RS.view === "end") {
+      const R = RS.res, h = R === "fail" ? (RS.caught ? "rsCaught" : "rsEndFail") : "rsEnd_" + R;
+      const txt = R === "stop" ? esc(T("rsStopT")) : sx(L.end[R]);
+      const sc2 = RS.pts ? `<div class="score">${esc(nm(rp("a")))}: ${RS.pts[0]}/2 · ${esc(nm(rp("b")))}: ${RS.pts[1]}/2</div><div class="tw win">${esc(RS.pts[0] === RS.pts[1] ? T("rsTie") : T("rsWin").replace("{a}", nm(rp(RS.pts[0] > RS.pts[1] ? "a" : "b"))))}</div>` : "";
+      return `<div class="gd lf rs">${head}<h2>${esc(T(h))}</h2><p class="rtx">${txt}</p>
+        ${RS.wish ? `<div class="tw">${esc(T("rsWish").replace("{a}", nm(rp(RS.wish))))}</div>` : ""}
+        ${R === "fail" ? `<div class="tw pen">${esc(tr(...window.PENALTY[RS.pen]))}</div>${S.mood !== "soft" ? `<p class="gfree">${esc(T("rsHotLock"))}</p>` : ""}` : ""}
+        ${sc2}</div>`;
+    }
+    // exit — rollardan chiqish
+    return `<div class="gd lf rs exit"><h2>${esc(T("rsExit"))}</h2><p class="rtx">${esc(T("rsExitT"))}</p>
+      ${sc.hidden ? `<p class="rtx">${esc(T("rsExitH"))}</p><div class="real">${esc(T("rsReal"))}</div>` : ""}</div>`;
+  }
+  function rsList() {
+    const card = ([id, e, uz, ru]) => { const sc = SCN(id); return `<button type="button" class="scb${sc ? "" : " soon"}" data-act="rgo" data-v="${id}"><i>${e}</i><b>${esc(tr(uz, ru))}</b><span>${esc(sc ? T("stTotal").replace("{n}", sMins(sc)) : T("rsSoon"))}</span></button>`; };
+    const H = window.SCENE_LIST;
+    let hid = "";
+    if (S.mood !== "soft") hid = cheatOn()
+      ? `<div class="lbl">${esc(T("rsHiddenOn"))}</div><div class="scg">${H.hidden.map(card).join("")}</div>`
+      : `<button type="button" class="setb lock" data-act="rlock"><b>${esc(T("rsHidden"))}</b><span>${esc(T("rsHiddenD"))}</span></button>`;
+    return `<div class="gd lf rs"><h2>${esc(T("g_role"))}</h2><p class="rtx">${esc(T("rsIntro"))}</p><div class="scg">${H.main.map(card).join("")}</div>${hid}</div>`;
+  }
+  function consentHtml() {
+    if (RC.p === 1) return `<div class="gd pass"><div class="pic">📱</div><h2>${esc(T("rsCPass").replace("{n}", nm(2)))}</h2><button type="button" class="go" data-act="rcok">${esc(T("rsReady"))}</button></div>`;
+    const p = RC.p ? 2 : 1;
+    return `<div class="gd lf"><h2>${esc(T("rsCQ").replace("{n}", nm(p)))}</h2><p class="rtx">${esc(T("rsCT"))}</p>
+      <button type="button" class="go" data-act="rcy" data-v="1">${esc(T("rsCYes"))}</button><button type="button" class="more" data-act="rcy" data-v="0">${esc(T("rsCNo"))}</button></div>`;
+  }
+  function rsOpen(id) {
+    const sc = SCN(id);
+    if (!sc) return toast("rsSoonT");
+    RS = { id, view: "intro", v: "a", lv: 1 }; rsSave();
+  }
+  function rsStart() {
+    const L = RSL();
+    Object.assign(RS, { view: "secret", sp: 0, ci: { a: rnd(L.cards.a.length), b: rnd(L.cards.b.length) }, i: 0, sus: 0, evl: evCount(L.st[0]), tw: [], twAt: {}, chs: {}, ok: { a: [0, 0], b: [0, 0] }, al: null, an: null, tq: null, le: -1 });
+    audioOn(); markNight(); if (SCN(RS.id).sus) wake(true);
+  }
+  // Xavf signallari (shubhali sahnalar)
+  function rsClear() { clearTimeout(rsEvT); rsEvT = null; clearInterval(rsAlT); rsAlT = null; }
+  function rsArm() {
+    if (S.mode !== "role" || !$("home").hidden || !RS || RS.view !== "stage" || !SCN(RS.id).sus) return rsClear();
+    if (RS.al) { if (!rsAlT) rsAlT = setInterval(rsTick, 250); return; }
+    if (RS.evl > 0 && !rsEvT && !RS.tq) {
+      const [lo, hi] = [[45, 90], [25, 60], [15, 40]][RS.lv];
+      rsEvT = setTimeout(() => { rsEvT = null; rsFire(); }, (lo + Math.random() * (hi - lo)) * 1000);
+    }
+  }
+  function rsFire() {
+    if (!RS || RS.view !== "stage" || RS.al) return;
+    const E = RSL().evs; let k; do k = rnd(E.length); while (E.length > 1 && k === RS.le);
+    RS.le = k; RS.evl--; RS.al = { k, end: Date.now() + LVC[RS.lv] * 1000 }; RS.an = null; rsSave();
+    stTimerStop(); bell(); lifeRe();
+  }
+  function rsTick() {
+    if (!RS || !RS.al) return rsClear();
+    const left = Math.ceil((RS.al.end - Date.now()) / 1000);
+    if (left <= 0) return rsResolve(-1);
+    const el = $("card").querySelector(".alc"); if (el) el.textContent = left;
+  }
+  function rsSus(d) { RS.sus = Math.min(100, RS.sus + d); if (RS.sus < 100) return false; rsClear(); stTimerStop(); Object.assign(RS, { view: "end", res: "fail", caught: 1, al: null, pen: rnd(window.PENALTY.length) }); rsSave(); bell(); return true; }
+  function rsResolve(opt) {
+    clearInterval(rsAlT); rsAlT = null;
+    const e = RSL().evs[RS.al.k]; let d;
+    if (e.k === "call") d = Math.round((opt < 0 ? Math.max(...e.o.map(o => o[1])) + 10 : e.o[opt][1]) * LVK[RS.lv]);
+    else d = opt < 0 ? Math.round(LVM[RS.lv] * (e.k === "hush" ? 2 / 3 : 1)) : 0;
+    RS.al = null; RS.an = { t: opt < 0 ? "miss" : d ? "up" : "safe", d };
+    if (!rsSus(d)) rsSave();
+    lifeRe();
+  }
+  function rsDraw() {
+    const L = RSL(), sc = SCN(RS.id);
+    if (RS.view === "intro") return rsStart();
+    if (RS.view === "secret") { if (++RS.sp > 3) RS.view = "stage"; return; }
+    if (RS.view === "stage") {
+      if (RS.tq) { if (RS.tq.sp) RS.tq = null; else RS.tq.sp = 1; return; }
+      if (sc.sus && RS.evl > 0) { rsClear(); return rsFire(); }
+      rsClear(); stTimerStop(); RS.an = null; RS.i++; rsQ = false;
+      if (RS.i >= L.st.length) { RS.view = "check"; wake(false); } else RS.evl = evCount(L.st[RS.i]);
+      return;
+    }
+    if (RS.view === "check") {
+      const pa = RS.ok.a[0] + RS.ok.a[1], pb = RS.ok.b[0] + RS.ok.b[1]; RS.pts = [pa, pb];
+      if (!sc.sus && pa + pb < 2) return Object.assign(RS, { view: "end", res: "fail", pen: rnd(window.PENALTY.length) });
+      if (S.mood === "soft") return Object.assign(RS, { view: "end", res: "soft" });
+      return Object.assign(RS, { view: "vote", vp: 0, vt: {} });
+    }
+    if (RS.view === "vote") { RS.vp++; return; }
+    if (RS.view === "end") { RS.view = "exit"; return; }
+    if (RS.view === "exit") { RS = null; chime(); }
+  }
+  function rsAct(b) {
+    const a = b.dataset.act, v = b.dataset.v;
+    if (a !== "rstop") rsQ = false;
+    if (a === "rgo") rsOpen(v);
+    if (a === "rback") RS = null;
+    if (a === "rvar") RS.v = v;
+    if (a === "rlv") RS.lv = +v;
+    if (a === "rlock") RC = { p: 0, y: [] };
+    if (a === "rcy") {
+      RC.y.push(v === "1");
+      if (RC.p === 0) RC.p = 1;
+      else { const ok = RC.y.every(Boolean); RC = null; S.cheatOK = ok; saveS(); toast(ok ? "rsCOpen" : "rsCClosed"); if (ok) chime(); }
+    }
+    if (a === "rcok") RC.p = 2;
+    if (a === "rtmr") return stTimer(b, RSL().st[RS.i].m);
+    if (a === "rtw") {
+      const L = RSL(), free = L.tw.map((t, i) => i).filter(i => !RS.tw.includes(i)), k = free[rnd(free.length)];
+      RS.tw.push(k); RS.twAt[RS.i] = k; if (L.tw[k].to) { RS.tq = { k, sp: 0 }; rsClear(); stTimerStop(); }
+      chime();
+    }
+    if (a === "rch") {
+      const o = RSL().st[RS.i].ch.o[+v]; RS.chs[RS.i] = +v;
+      if (o[2] && rsSus(Math.round(o[2] * LVK[RS.lv]))) return lifeRe();
+    }
+    if (a === "ral" && RS.al) return rsResolve(+v);
+    if (a === "rok") { const r = v[0], i = +v[1]; RS.ok[r][i] = RS.ok[r][i] ? 0 : 1; }
+    if (a === "rvote") {
+      if (RS.vp === 1) { RS.vt.a = v; RS.vp = 2; }
+      else {
+        RS.vt.b = v; const x = [RS.vt.a, RS.vt.b];
+        RS.res = x.includes("x") ? "stop" : x[0] === "h" && x[1] === "h" ? "hot" : "soft";
+        RS.wish = RS.res === "soft" ? (x[0] === "h" ? "a" : x[1] === "h" ? "b" : null) : null;
+        RS.view = "end"; chime();
+      }
+    }
+    if (a === "rstop") {
+      if (!rsQ) { rsQ = true; return lifeRe(true); }
+      rsQ = false; rsClear(); stTimerStop(); wake(false); RS.view = "exit"; RS.al = null; RS.tq = null;
+    }
+    rsSave(); lifeRe(["rok", "rch", "rtw"].includes(a));
   }
 
   // ---- D3: Mavzuli kechalar ----
@@ -403,9 +607,9 @@
   // Qadam taymeri (ixtiyoriy)
   let stT = null, stLeft = 0;
   function stTimerStop() { if (stT) { clearInterval(stT); stT = null; wake(false); } }
-  function stTimer(btn) {
+  function stTimer(btn, min) {
     if (stT) { stTimerStop(); btn.textContent = T("stTimer"); return; }
-    audioOn(); stLeft = stStep().m * 60; wake(true);
+    audioOn(); stLeft = (min || stStep().m) * 60; wake(true);
     const tick = () => {
       const b = $("card").querySelector(".stt"); if (!b) return stTimerStop();
       if (stLeft <= 0) { stTimerStop(); b.textContent = T("stUp"); b.classList.add("up"); bell(); return; }
@@ -672,12 +876,30 @@
     if (LV.cur) return `<div class="gd"><h2>✨ ${esc(raw(LV.cur.t))}</h2><div class="ans"><button type="button" data-act="jdone">${esc(T("jrDone"))}</button><button type="button" data-act="jback">${esc(T("jrBack"))}</button></div>${cnt}</div>`;
     return `<div class="gd lf"><h2>${esc(T("g_jar"))}</h2>${JAR.w.length ? cnt : `<p>${esc(T("jrEmpty"))}</p>`}<textarea id="jrtxt" rows="3" maxlength="160" placeholder="${esc(T("jrPh"))}"></textarea><button type="button" class="go" data-act="jadd">${esc(T("jrAdd"))}</button></div>`;
   }
+  function rsBtn() {
+    if (RC) return null;
+    if (!RS) return "rsRandom";
+    const V = RS.view;
+    if (V === "intro") return "rsStart";
+    if (V === "secret") return RS.sp % 2 ? "rsHid" : "rsShow";
+    if (V === "stage") {
+      if (RS.al) return null;
+      if (RS.tq) return RS.tq.sp ? "rsHid" : "rsShow";
+      const L = RSL(), st = L.st[RS.i];
+      if (st.ch && RS.chs[RS.i] == null) return null;
+      return RS.i === L.st.length - 1 ? "rsReveal" : "rsNext";
+    }
+    if (V === "check") return "rsResult";
+    if (V === "vote") return RS.vp % 2 ? null : "rsShow";
+    if (V === "end") return "rsGo";
+    return "rsFinish";
+  }
   function lifeBtns() {
     const id = S.mode, acts = $("draw").parentNode.parentNode;
     let k = null;
     if (id === "stories") k = SV.view === "list" ? "sWrite" : SV.view === "write" || SV.view === "preview" ? "sSend" : null;
     if (id === "memo") k = MV.view === "list" && (MV.items || !MM.ct) ? "mmWrite" : null;
-    if (id === "role") k = !RL ? "rlPick" : RL.k < window.ROLES[RL.i].uz.tw.length ? "rlNext" : "rlNew";
+    if (id === "role") { k = rsBtn(); rsArm(); }
     if (id === "sets") k = ST && !stWho && ST.i < ST.q.length ? (ST.i === ST.q.length - 1 ? "gFinish" : "stNext") : null;
     if (id === "coupons") k = LV.pick ? null : "cpGive";
     if (id === "challenge") { const d = chDayNo(); k = !CH ? "gStart" : d > 30 ? "chRestart" : CH.done.includes(d) ? null : "chDone"; }
@@ -692,9 +914,10 @@
     if (id === "stories") return storiesDraw();
     if (id === "memo") MV.view = "form";
     if (id === "role") {
-      if (!RL || RL.k >= window.ROLES[RL.i].uz.tw.length) roleNew();
-      else { RL.k++; store("role", RL); renderCard(false); lifeBtns(); const el = $("card"); el.scrollTop = el.scrollHeight; return; }
-      chime();
+      rsQ = false;
+      if (!RS) { const ok = window.SCENES.filter(x => !x.hidden); rsOpen(ok[rnd(ok.length)].id); chime(); }
+      else rsDraw();
+      rsSave(); if (!RS || RS.view !== "stage" || !RS.al) renderCard(true); lifeBtns(); return;
     }
     if (id === "sets" && ST) { stTimerStop(); ST.i++; store("set", ST); if (ST.i >= ST.q.length) chime(); }
     if (id === "coupons") { LV.pick = true; LV.from = S.me || "1"; }
@@ -708,7 +931,7 @@
     if (S.mode === "memo") return memoAct(b);
     if (S.mode === "stories") return storiesAct(b);
     if (S.mode === "help") return helpAct(b);
-    if (a === "rnew") { roleNew(); chime(); }
+    if (S.mode === "role") return rsAct(b);
     if (a === "stmr") return stTimer(b);
     if (a === "slen") S.setlen = b.dataset.v, saveS();
     if (a === "sgo") { const st = window.SETS.find(x => x.id === b.dataset.v); if (st.blind === 1) stWho = st.id; else { setStart(st.id, 0); markNight(); chime(); } }
@@ -749,6 +972,8 @@
       el.style.setProperty("--pic", ART[g.art]);
       el.innerHTML = g.type === "match" ? matchHtml() : lifeHtml(); el.scrollTop = 0;
       const sc = S.mode === "sets" && stCard(); if (sc) el.style.setProperty("--pic", ART[BG[sc.s]] || ART.act);
+      if (S.mode === "role" && RS) el.style.setProperty("--pic", ART[SCN(RS.id).art] || ART.lips);
+      el.classList.toggle("alarm", S.mode === "role" && !!(RS && RS.al));
       el.classList.remove("flip");
       if (anim) { void el.offsetWidth; el.classList.add("flip"); }
       return;
@@ -912,7 +1137,7 @@
   }
   // Chegaralar, o'z kartalarim, sevimlilar soni
   function renderLimits() {
-    $("limlist").innerHTML = Object.keys(TAGS).map(k => `<button type="button" data-v="${k}" role="switch" aria-checked="${!S.off.includes(k)}"><span>${esc(T("lim_" + k))} <small>· ${esc(T("cnt").replace("{n}", D.filter(c => (TAGOF.get(c.id) || []).includes(k)).length))}</small></span><i aria-hidden="true"></i></button>`).join("");
+    $("limlist").innerHTML = Object.keys(TAGS).map(k => `<button type="button" data-v="${k}" role="switch" aria-checked="${k === "cheat" ? !!S.cheatOK : !S.off.includes(k)}"><span>${esc(T("lim_" + k))} <small>· ${esc(k === "cheat" ? T("limCheatS") : T("cnt").replace("{n}", D.filter(c => (TAGOF.get(c.id) || []).includes(k)).length))}</small></span><i aria-hidden="true"></i></button>`).join("");
     $("safe").placeholder = T("safePh"); $("safe").value = S.safe || "";
     seg("newmode", [["main", T("g_main")], ["blind", T("g_blind")], ["qa", T("g_qa")]], "nm");
     $("newcard").placeholder = T("cardPh");
@@ -1136,7 +1361,8 @@
     // Bosh ekran va o'yinga kirish
     const showHome = v => {
       $("home").hidden = !v; open(null);
-      if (v) { if (game().type === "guide") guideLeave(); memoLock(); stTimerStop(); stopT(); renderHome(); }
+      if (v) { if (game().type === "guide") guideLeave(); memoLock(); stTimerStop(); stopT(); rsClear(); RC = null; rsQ = false; renderHome(); }
+      else if (S.mode === "role") rsArm();
     };
     const enter = id => {
       const changed = S.mode !== id;
@@ -1190,6 +1416,7 @@
     $("limlist").onclick = e => {
       const b = e.target.closest("button"); if (!b) return;
       const k = b.dataset.v;
+      if (k === "cheat") { if (!S.cheatOK) return toast("limCheatHow"); S.cheatOK = false; saveS(); renderLimits(); return toast("rsCClosed"); }
       S.off = S.off.includes(k) ? S.off.filter(x => x !== k) : S.off.concat(k); saveS();
       renderLimits(); renderCal();
     };
