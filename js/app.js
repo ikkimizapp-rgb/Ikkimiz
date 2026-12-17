@@ -398,7 +398,7 @@
         ? `<div class="tw"><small>${esc(T("rsTw"))}</small>${esc(T("rsTwFor").replace("{a}", nm(rp(L.tw[twk].to))))}</div>`
         : `<div class="tw"><small>${esc(T("rsTwAuto"))}</small>${sx(L.tw[twk].x)}</div>`;
       const R = RS.run, run = !sc.sus ? "" : !R ? `<p class="gfree">${esc(T("rsReadyT").replace("{n}", stM(st)))}</p>`
-        : R.done ? `<div class="rclock up">${esc(T("rsTimeUp"))}</div>`
+        : R.done ? `<div class="rclock up">${esc(T(isLove(st) ? "rsLoveDone" : "rsTimeUp"))}</div>`
         : `<div class="rclock"><b>${mmss(Math.max(0, Math.ceil((R.end - Date.now()) / 1000)))}</b><span>${esc(T("rsPlay"))}</span>${R.at.length ? "" : `<button type="button" class="stt mini" data-act="rskip">${esc(T("rsSkip"))}</button>`}</div>`;
       const ch = !c ? "" : pick == null
         ? `<div class="chq"><b>${sx(c.q)}</b>${c.o.map((o, i) => `<button type="button" class="setb" data-act="rch" data-v="${i}"><b>${sx(o[0])}</b></button>`).join("")}</div>`
@@ -408,7 +408,7 @@
         <div class="lbl">${esc(T("rsWhat"))}</div><p class="rtx">${sx(st.x)}</p>
         ${here ? `<div class="here"><b>${esc(T("rsHere"))} ${sx(here.n)}</b>${sx(here.x)}${RS.route.length > 1 ? `<small>${esc(T("rsRoute"))} ${RS.route.map(id => sx(L.pl[id].n)).join(" → ")}</small>` : ""}</div>` : ""}
         <div class="say"><small>${esc(T("rsSay").replace("{a}", nm(rp(st.s[0]))))}</small>«${sx(st.s[1])}»</div>
-        ${an}${tw}${ch}
+        ${isLove(st) && RS.love ? `<div class="tw love">${esc(T(RS.love === "hot" ? "rsLoveHot" : "rsLoveSoft"))}</div>` : ""}${an}${tw}${ch}
         <div class="memo2">${esc(T(sc.sus ? "rsMemoS" : "rsMemo"))}</div>
         <div class="rbtns"><button type="button" class="stt" data-act="rpeek">${esc(T("rsPeek"))}</button>${sc.sus ? "" : `<button type="button" class="stt mini" data-act="rtmr">${esc(T("stTimer"))} · ${esc(T("stMin").replace("{n}", st.m))}</button>`}</div>
         ${stopBtn()}</div>`;
@@ -421,11 +421,12 @@
     if (RS.view === "vote") {
       const r = RS.vp < 2 ? "a" : "b";
       if (RS.vp % 2 === 0) return passHtml(r, "rsVoteH");
-      return `<div class="gd lf"><h2>${esc(T("rsVoteH"))}</h2><p class="rtx">${esc(T("rsVoteT"))}</p>${["h", "s", "x"].map(v => `<button type="button" class="setb vote" data-act="rvote" data-v="${v}"><b>${esc(T("rsV_" + v))}</b></button>`).join("")}</div>`;
+      const m = RS.mid ? "2" : "";
+      return `<div class="gd lf"><h2>${esc(T("rsVoteH"))}</h2><p class="rtx">${esc(T("rsVoteT" + m))}</p>${["h", "s", "x"].map(v => `<button type="button" class="setb vote" data-act="rvote" data-v="${v}"><b>${esc(T("rsV" + m + "_" + v))}</b></button>`).join("")}</div>`;
     }
     if (RS.view === "end") {
       const R = RS.res, h = R === "fail" ? (RS.caught ? "rsCaught" : "rsEndFail") : "rsEnd_" + R;
-      const txt = R === "stop" ? esc(T("rsStopT")) : sx(L.end[R]);
+      const txt = R === "stop" ? esc(T("rsStopT")) : R === "ok" ? esc(T("rsSecretT")) : sx(L.end[R]);
       const sc2 = RS.pts ? `<div class="score">${esc(nm(rp("a")))}: ${RS.pts[0]}/2 · ${esc(nm(rp("b")))}: ${RS.pts[1]}/2</div><div class="tw win">${esc(RS.pts[0] === RS.pts[1] ? T("rsTie") : T("rsWin").replace("{a}", nm(rp(RS.pts[0] > RS.pts[1] ? "a" : "b"))))}</div>` : "";
       return `<div class="gd lf rs">${head}<h2>${esc(T(h))}</h2><p class="rtx">${txt}</p>
         ${RS.wish ? `<div class="tw">${esc(T("rsWish").replace("{a}", nm(rp(RS.wish))))}</div>` : ""}
@@ -464,7 +465,7 @@
   }
   function rsStart() {
     const L = RSL();
-    Object.assign(RS, { view: "secret", sp: 0, ci: { a: rnd(L.cards.a.length), b: rnd(L.cards.b.length) }, i: 0, sus: 0, run: null, pick: null, route: null, pos: 0, soft: S.mood === "soft", tw: [], twAt: {}, chs: {}, ok: { a: [null, null], b: [null, null] }, al: null, an: null, tq: null, pk: null });
+    Object.assign(RS, { view: "secret", sp: 0, ci: { a: rnd(L.cards.a.length), b: rnd(L.cards.b.length) }, i: 0, sus: 0, run: null, pick: null, route: null, pos: 0, love: null, mid: 0, wish: null, soft: S.mood === "soft", tw: [], twAt: {}, chs: {}, ok: { a: [null, null], b: [null, null] }, al: null, an: null, tq: null, pk: null });
     audioOn(); markNight(); if (SCN(RS.id).sus) wake(true);
   }
   // Xavf signallari (shubhali sahnalar): bosqich vaqti yurayotganda — o'ynab turganingizda keladi
@@ -475,7 +476,9 @@
   }
   // Bosqichni boshlash: xavflar vaqt ichida tasodifiy paytlarga taqsimlanadi (tartibi saqlanadi)
   // Bosqich daqiqasi: tunda 3 joy bo'lsa — 8 daqiqa
-  const stM = st => st.night && RS.route && RS.route.length > 2 ? 8 : st.m;
+  // 4-bosqich (yashirin sahnada) — yaqinlik vaqti: 🔥 bo'lsa 10 daqiqa
+  const isLove = st => SCN(RS.id).hidden && st === RSL().st[3];
+  const stM = st => isLove(st) && RS.love === "hot" ? 10 : st.night && RS.route && RS.route.length > 2 ? 8 : st.m;
   const plName = id => RSL().pl[id].n;
   // Xavf obyekti: oddiy (k), joyga bog'liq (p, k) yoki boshqa joyga qochish (mv)
   function evOf(a) {
@@ -483,21 +486,22 @@
     if (a.mv) { const P = L.pl[a.from]; return { k: "hide", mv: 1, x: P.esc.replace("{to}", L.pl[a.to].n), b: P.go }; }
     return a.p ? L.pl[a.p].evs[a.k] : st.evs[a.k];
   }
-  const pickN = (E, n) => E.map((e, i) => i).sort(() => Math.random() - .5).slice(0, Math.min(n, E.length)).sort((x, y) => x - y);
+  // Oson rejimda yaqinlik paytida faqat yengil ("jim bo'ling") xavflar
+  const pickN = (E, n, soft) => { let ix = E.map((e, i) => i); if (soft && ix.some(i => E[i].k === "hush")) ix = ix.filter(i => E[i].k === "hush"); return ix.sort(() => Math.random() - .5).slice(0, Math.min(n, ix.length)).sort((x, y) => x - y); };
   function rsRun() {
     const L = RSL(), st = L.st[RS.i], now = Date.now();
     if (st.night && !RS.route) RS.route = [L.plr[L.plr.length - 1]];
     const dur = stM(st) * 60000, lim = Math.max(20000, dur - 20000), q = [];
     if (st.night) {
-      const R = RS.route, seg = dur / R.length, n = R.length > 1 ? [1, 2, 2][RS.lv] : [2, 3, 4][RS.lv];
+      const R = RS.route, seg = dur / R.length, n = R.length > 1 ? 1 : [1, 2, 3][RS.lv];
       R.forEach((p, s) => {
-        const ks = pickN(L.pl[p].evs, n);
+        const ks = pickN(L.pl[p].evs, n, RS.lv === 0);
         ks.forEach((k, j) => q.push({ t: now + s * seg + seg * .85 * (j + .2 + Math.random() * .6) / ks.length, e: { p, k } }));
         if (s < R.length - 1) q.push({ t: now + (s + 1) * seg - 5000, e: { mv: 1, from: p, to: R[s + 1] } });
       });
       RS.pos = 0;
     } else {
-      const E = st.evs || [], idx = pickN(E, [1, 2, 3][RS.lv] + (st.m >= 6 ? 1 : 0));
+      const E = st.evs || [], idx = isLove(st) ? pickN(E, [1, 2, 3][RS.lv], RS.lv === 0) : pickN(E, [1, 2, 3][RS.lv] + (st.m >= 6 ? 1 : 0));
       idx.forEach((k, j) => q.push({ t: now + Math.min(lim, dur * (j + .2 + Math.random() * .6) / idx.length), e: { k } }));
     }
     q.sort((x, y) => x.t - y.t);
@@ -549,6 +553,8 @@
       rsClear(); stTimerStop(); RS.an = null; RS.run = null; RS.i++; rsQ = false;
       if (RS.i >= L.st.length) { RS.view = "check"; wake(false); }
       else {
+        // Yashirin sahnada yaqinlik bosqichidan oldin — yashirin ovoz
+        if (sc.hidden && RS.i === 3 && !RS.love) Object.assign(RS, { view: "vote", vp: 0, vt: {}, mid: 1 });
         // Burilish o'zi chiqadi: 3-bosqichda (oddiy sahnalarda)
         if (RS.i === 2 && !sc.sus && L.tw && L.tw.length) { const k = rnd(L.tw.length); RS.tw = [k]; RS.twAt[2] = k; if (L.tw[k].to) RS.tq = { k, sp: 0 }; }
       }
@@ -557,6 +563,7 @@
     if (RS.view === "check") {
       const pa = (RS.ok.a[0] || 0) + (RS.ok.a[1] || 0), pb = (RS.ok.b[0] || 0) + (RS.ok.b[1] || 0); RS.pts = [pa, pb];
       if (!sc.sus && pa + pb < 2) return Object.assign(RS, { view: "end", res: "fail", pen: rnd(window.PENALTY.length) });
+      if (sc.hidden) return Object.assign(RS, { view: "end", res: "ok" });
       if (S.mood === "soft") return Object.assign(RS, { view: "end", res: "soft" });
       return Object.assign(RS, { view: "vote", vp: 0, vt: {} });
     }
@@ -589,7 +596,7 @@
       else if (P.sp === 3) {
         P.c.b = v; P.sp = 4; const L = RSL(), ord = L.plr;
         if (P.c.a === P.c.b) { RS.route = [v]; RS.sus = Math.max(0, RS.sus - 10); }
-        else RS.route = RS.lv === 2 ? ord.slice() : ord.filter(x => x === P.c.a || x === P.c.b);
+        else { const two = ord.filter(x => x === P.c.a || x === P.c.b); RS.route = RS.lv === 2 ? ord.slice() : RS.lv === 1 ? two : two.slice(0, 1); }
         chime();
       }
     }
@@ -603,9 +610,13 @@
       if (RS.vp === 1) { RS.vt.a = v; RS.vp = 2; }
       else {
         RS.vt.b = v; const x = [RS.vt.a, RS.vt.b];
-        RS.res = x.includes("x") ? "stop" : x[0] === "h" && x[1] === "h" ? "hot" : "soft";
-        RS.wish = RS.res === "soft" ? (x[0] === "h" ? "a" : x[1] === "h" ? "b" : null) : null;
-        RS.view = "end"; chime();
+        const res = x.includes("x") ? "stop" : x[0] === "h" && x[1] === "h" ? "hot" : "soft";
+        RS.wish = res === "soft" ? (x[0] === "h" ? "a" : x[1] === "h" ? "b" : null) : null;
+        if (RS.mid) {
+          RS.mid = 0; RS.love = res; RS.view = "stage"; RS.run = null;
+          if (res === "stop") { RS.i = 4; RS.an = { t: "lstop", d: 0 }; }
+        } else { RS.res = res; RS.view = "end"; }
+        chime();
       }
     }
     if (a === "rstop") {
