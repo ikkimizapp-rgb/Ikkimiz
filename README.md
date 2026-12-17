@@ -37,3 +37,7 @@ Kirillcha matn avtomatik o'giriladi.
 ## Yangi versiya chiqarganda
 
 `sw.js` dagi `VERSION` ni o'zgartiring (masalan `ikkimiz-v2`), shunda telefonlardagi eski nusxa yangilanadi.
+
+## Mutaxassis tekshiruvi kerak
+`js/guides.js` dagi "Yaqinlik qo'llanmasi" va massaj ogohlantirishlari matnlari pullik versiyaga
+qo'shilishidan oldin shifokor yoki oila psixologi tomonidan tekshirilishi kerak.

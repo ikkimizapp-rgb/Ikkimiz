@@ -76,6 +76,12 @@
     startQa: "Savol kartasini torting", startDice: "Zarlarni tashlang", startWheel: "G'ildirakni aylantiring",
     drawDice: "Zarni<br>tashlash", drawWheel: "Aylan\u00ADtirish",
     music: "Fon musiqasi", m_off: "O'chiq", m_rain: "Yomg'ir", m_sea: "Dengiz", m_fire: "Gulxan", m_pad: "Mayin kuy",
+    g_massage: "Massaj", gd_massage: "Qadam-baqadam, taymer bilan · 20 daqiqa",
+    g_guide: "Yaqinlik qo'llanmasi", gd_guide: "Er-xotin uchun 6 bosqich, shoshilmasdan",
+    gStart: "Boshlash", gNext: "Keyingi", gFinish: "Yakunlash", gAgain: "Qaytadan",
+    gPause: "Pauza", gResume: "Davom ettirish", gNoTimer: "Taymersiz — o'z vaqtingizda",
+    gImportant: "Muhim", gThanks: "Tamom",
+    massTurn: "Massaj: <b>{a}</b> → <b>{b}</b>", guideTurn: "<b>{a}</b> va <b>{b}</b>",
     volume: "Ovoz balandligi", dA: "Harakat", dP: "Joy", dT: "Vaqt",
     musicNote: "Telefoningizdagi o'z musiqangizni ham yoqishingiz mumkin — Ikkimiz uni to'xtatmaydi."
   };
@@ -156,6 +162,12 @@
     startQa: "Вытяните карту с вопросом", startDice: "Бросьте кубики", startWheel: "Крутите колесо",
     drawDice: "Бросить<br>кубики", drawWheel: "Крутить",
     music: "Фоновая музыка", m_off: "Выкл", m_rain: "Дождь", m_sea: "Море", m_fire: "Камин", m_pad: "Мелодия",
+    g_massage: "Массаж", gd_massage: "Шаг за шагом, с таймером · 20 минут",
+    g_guide: "Путеводитель близости", gd_guide: "6 этапов для супругов, без спешки",
+    gStart: "Начать", gNext: "Далее", gFinish: "Завершить", gAgain: "Заново",
+    gPause: "Пауза", gResume: "Продолжить", gNoTimer: "Без таймера — в своём темпе",
+    gImportant: "Важно", gThanks: "Готово",
+    massTurn: "Массаж: <b>{a}</b> → <b>{b}</b>", guideTurn: "<b>{a}</b> и <b>{b}</b>",
     volume: "Громкость", dA: "Действие", dP: "Место", dT: "Время",
     musicNote: "Можно включить и свою музыку на телефоне — Ikkimiz её не остановит."
   };

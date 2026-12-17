@@ -66,7 +66,9 @@
     { id: "blind", art: "pose", type: "cards", start: "startBlind", btn: "draw" },
     { id: "qa", art: "lips", type: "cards", start: "startQa", btn: "draw" },
     { id: "dice", art: "cmd", type: "dice", start: "startDice", btn: "drawDice" },
-    { id: "wheel", art: "pose", type: "wheel", start: "startWheel", btn: "drawWheel" }
+    { id: "wheel", art: "pose", type: "wheel", start: "startWheel", btn: "drawWheel" },
+    { id: "massage", art: "cmd", type: "guide" },
+    { id: "guide", art: "act", type: "guide" }
   ];
   const game = () => GAMES.find(g => g.id === S.mode) || GAMES[0];
 
@@ -101,6 +103,7 @@
     unlockAudio();
     if (game().type === "dice") return rollDice();
     if (game().type === "wheel") return spinWheel();
+    if (game().type === "guide") return guideNext();
     let pool = allCards().filter(c => inMode(c) && allowed(c));
     if (!pool.length) { cur = null; renderCard(false, true); return; }
     const seen = new Set(CAL[dayKey()] || []);
@@ -161,13 +164,77 @@
     }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 50 : 3500);
   }
 
-  function skip() { if (!cur) return draw(); turn ^= 1; draw(); }
+  // ---- Qadam-baqadam qo'llanmalar (massaj, yaqinlik) ----
+  let GS = { i: -1, left: 0, paused: false, done: false }, gT = null, WL = null;
+  const gdata = () => window.GUIDES[S.mode];
+  async function wake(on) {
+    try {
+      if (on && !WL && navigator.wakeLock) { WL = await navigator.wakeLock.request("screen"); WL.addEventListener("release", () => { WL = null; }); }
+      if (!on && WL) { const w = WL; WL = null; w.release(); }
+    } catch (e) {}
+  }
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && gT && !GS.paused) wake(true); });
+  const mmss = n => String(Math.floor(n / 60)).padStart(2, "0") + ":" + String(n % 60).padStart(2, "0");
+  function guideReset() { clearInterval(gT); gT = null; GS = { i: -1, left: 0, paused: false, done: false }; wake(false); }
+  function guideTick() {
+    if (GS.paused || GS.left <= 0) return;
+    GS.left--;
+    const st = gdata().steps[GS.i], t = $("card").querySelector(".gtime"), bar = $("card").querySelector(".gbar i");
+    if (t) t.textContent = mmss(GS.left);
+    if (bar) bar.style.width = (100 - GS.left / (st.m * 60) * 100) + "%";
+    if (GS.left === 0) { chime(); if (GS.i < gdata().steps.length - 1) setTimeout(() => { if (gT && GS.left === 0) guideNext(); }, 1500); }
+  }
+  function guideNext() {
+    const G = gdata(), n = G.steps.length;
+    if (GS.done) { guideReset(); renderCard(true); renderGuideBtns(); return; }
+    if (GS.i >= n - 1) {
+      clearInterval(gT); gT = null; GS.done = true; wake(false); chime();
+      renderCard(true); renderGuideBtns();
+      if (S.mode === "massage" && S.who === "turn") { turn ^= 1; }
+      return;
+    }
+    GS.i++; GS.left = G.steps[GS.i].m * 60; GS.paused = false;
+    clearInterval(gT); gT = setInterval(guideTick, 1000); wake(true);
+    curPeople = people(); renderCard(true); renderGuideBtns(); renderTurn();
+  }
+  function guidePause() {
+    if (GS.i < 0 || GS.done) return;
+    GS.paused = !GS.paused; wake(!GS.paused); renderGuideBtns();
+  }
+  function renderGuideBtns() {
+    const g = game();
+    if (g.type !== "guide") { $("skip").textContent = T("skip"); $("skip").style.visibility = ""; return; }
+    const n = gdata().steps.length, st = gdata().steps[GS.i];
+    $("draw").innerHTML = T(GS.done ? "gAgain" : GS.i < 0 ? "gStart" : GS.i >= n - 1 ? "gFinish" : "gNext");
+    $("skip").style.visibility = GS.i >= 0 && !GS.done && st && st.m ? "" : "hidden";
+    $("skip").textContent = T(GS.paused ? "gResume" : "gPause");
+  }
+  function guideHtml() {
+    const G = gdata(), pp = curPeople || people(), tx = a => esc(fill({ uz: a[0], ru: a[1] }, pp));
+    if (GS.done) return `<div class="gd"><h2>${esc(T("gThanks"))}</h2><p>${tx(G.done)}</p></div>`;
+    if (GS.i < 0) return `<div class="gd"><small>${esc(T("gImportant"))}</small><h2>${esc(T("g_" + S.mode))}</h2><p>${tx(G.intro)}</p></div>`;
+    const st = G.steps[GS.i], B = window.BODY;
+    const body = st.z ? `<svg class="body" viewBox="0 0 100 200" aria-hidden="true">${B.svg}<g class="zone">${B.zones[st.z]}</g></svg>` : "";
+    const tm = st.m ? `<span class="gtime">${mmss(GS.left)}</span>` : `<span class="gfree">${esc(T("gNoTimer"))}</span>`;
+    const bar = st.m ? `<div class="gbar"><i style="width:${100 - GS.left / (st.m * 60) * 100}%"></i></div>` : "";
+    return `<div class="gd"><div class="ghead"><small>${GS.i + 1} / ${G.steps.length}</small>${tm}</div>${bar}<h2>${tx(st.t)}</h2>${body}<p>${tx(st.x)}</p></div>`;
+  }
+
+  function skip() {
+    if (game().type === "guide") return guidePause(); if (!cur) return draw(); turn ^= 1; draw(); }
 
   // ---- Chizish ----
   function renderCard(anim, empty) {
     const el = $("card"), g = game();
     $("fav").style.visibility = $("ban").style.visibility = cur && !cur.gen ? "" : "hidden";
     el.classList.remove("dice");
+    if (g.type === "guide") {
+      el.style.setProperty("--pic", ART[g.art]);
+      el.innerHTML = guideHtml();
+      el.classList.remove("flip");
+      if (anim) { void el.offsetWidth; el.classList.add("flip"); }
+      return;
+    }
     if (g.type === "dice") {
       const face = f => !f ? "?" : S.lang === "ru" ? f[1] : S.lang === "uz-cyrl" ? window.toCyr(f[0]) : f[0];
       const F = cur && cur.faces || [0, 0, 0];
@@ -193,8 +260,8 @@
     if (anim) { void el.offsetWidth; el.classList.add(g.type === "dice" ? "dice" : "flip"); }
   }
   function renderTurn() {
-    const [a, b] = people();
-    const k = S.mode === "blind" ? "blindTurn" : S.who === "turn" ? "turn" : "fixed";
+    const [a, b] = S.mode === "guide" ? [1, 2] : people();
+    const k = S.mode === "blind" ? "blindTurn" : S.mode === "massage" ? "massTurn" : S.mode === "guide" ? "guideTurn" : S.who === "turn" ? "turn" : "fixed";
     $("turn").innerHTML = T(k).replace("{a}", esc(nm(a))).replace("{b}", esc(nm(b)));
   }
   function seg(id, list, key, after) {
@@ -215,13 +282,14 @@
     seg("ord", [["0", T("random")], ["1", T("softToHot")]], "ord");
     seg("tmr", [["1", T("on")], ["0", T("off")]], "tmr", () => { $("timer").hidden = S.tmr !== "1"; if (S.tmr !== "1") stopT(); });
     seg("snd", [["1", T("on")], ["0", T("off")]], "snd");
-    $("whobox").hidden = S.mode === "blind";
+    $("whobox").hidden = S.mode === "blind" || S.mode === "guide";
+    $("timer").hidden = S.tmr !== "1" || game().type === "guide";
     $("blindbox").hidden = S.mode !== "blind";
     $("sub").textContent = T(S.mode === "blind" ? "subBlind" : S.mode === "main" ? "subMain" : "gd_" + S.mode);
     $("draw").innerHTML = T(game().btn);
     $("calnote").parentNode.hidden = game().type !== "cards";
     $("ordbox").hidden = game().type !== "cards";
-    renderMusic();
+    renderMusic(); renderGuideBtns();
     renderCal(); renderGames(); renderLimits();
   }
   // O'yinlar menyusi
@@ -420,7 +488,7 @@
       const changed = S.mode !== b.dataset.v;
       S.mode = b.dataset.v; saveS(); open(null);
       if (!changed) return;
-      cur = null; renderSettings(); renderTurn(); renderCard(false);
+      cur = null; guideReset(); renderSettings(); renderTurn(); renderCard(false);
       if (S.mode === "blind") open("sheet");
     };
     // Chegaralar

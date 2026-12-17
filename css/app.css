@@ -133,3 +133,18 @@ input[type=range]{padding:0;min-height:36px;accent-color:var(--rose);background:
 .dicebox p{font-size:clamp(18px,5vw,23px)!important}
 .dcol{display:grid;justify-items:center;gap:6px}
 .dcol small{font-size:12px;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.06em;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+/* Qo'llanmalar */
+.gd{display:grid;justify-items:center;gap:8px;width:100%}
+.gd small{color:var(--gold);font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:12px;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+.gd h2{margin:0;font:600 clamp(22px,6vw,28px)/1.2 "Playfair Display",serif;text-shadow:0 2px 12px rgba(0,0,0,.7)}
+.cardx .gd p{font-size:clamp(15px,4.1vw,18px);line-height:1.45}
+.body{height:min(150px,19svh);width:auto}
+.bd{fill:rgba(255,255,255,.12);stroke:rgba(255,255,255,.5);stroke-width:1.2;stroke-linejoin:round}
+.zone{fill:var(--rose);opacity:.6;animation:zp 1.4s ease-in-out infinite alternate}
+@keyframes zp{from{opacity:.35}to{opacity:.75}}
+.ghead{display:flex;align-items:baseline;justify-content:center;gap:14px}
+.gtime{font:600 26px/1 "Playfair Display",serif;color:var(--gold);text-shadow:0 2px 10px rgba(0,0,0,.6)}
+.gbar{width:60%;height:4px;background:rgba(255,255,255,.18);border-radius:2px;overflow:hidden}
+.gbar i{display:block;height:100%;background:var(--gold);transition:width 1s linear}
+.gfree{font-size:13px;color:var(--mut);font-weight:700}
+@media(prefers-reduced-motion:reduce){.zone{animation:none}}
