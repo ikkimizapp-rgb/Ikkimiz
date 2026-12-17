@@ -117,7 +117,8 @@
   let NIGHTS = new Set(load("nights", []));
   function markNight() { const d = dayKey(); if (!NIGHTS.has(d)) { NIGHTS.add(d); store("nights", [...NIGHTS]); } }
   function draw() {
-    unlockAudio(); if (game().type !== "life" || ["sets", "role", "challenge"].includes(S.mode)) markNight();
+    unlockAudio(); if (game().type === "guide") audioOn();
+    if (game().type !== "life" || ["sets", "role", "challenge"].includes(S.mode)) markNight();
     if (game().type === "dice") return rollDice();
     if (game().type === "wheel") return spinWheel();
     if (game().type === "guide") return guideNext();
@@ -212,7 +213,7 @@
     const st = gdata().steps[GS.i], t = $("card").querySelector(".gtime"), bar = $("card").querySelector(".gbar i");
     if (t) t.textContent = mmss(GS.left);
     if (bar) bar.style.width = (100 - GS.left / (st.m * 60) * 100) + "%";
-    if (GS.left === 0) { chime(); if (GS.i < gdata().steps.length - 1) setTimeout(() => { if (gT && GS.left === 0) guideNext(); }, 1500); }
+    if (GS.left === 0) { bell(); if (GS.i < gdata().steps.length - 1) setTimeout(() => { if (gT && GS.left === 0) guideNext(); }, 1500); }
   }
   function guideNext() {
     const G = gdata(), n = G.steps.length;
@@ -402,10 +403,10 @@
   function stTimerStop() { if (stT) { clearInterval(stT); stT = null; wake(false); } }
   function stTimer(btn) {
     if (stT) { stTimerStop(); btn.textContent = T("stTimer"); return; }
-    stLeft = stStep().m * 60; wake(true);
+    audioOn(); stLeft = stStep().m * 60; wake(true);
     const tick = () => {
       const b = $("card").querySelector(".stt"); if (!b) return stTimerStop();
-      if (stLeft <= 0) { stTimerStop(); b.textContent = T("stUp"); b.classList.add("up"); chime(); try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {} return; }
+      if (stLeft <= 0) { stTimerStop(); b.textContent = T("stUp"); b.classList.add("up"); bell(); return; }
       b.textContent = "⏱ " + mmss(stLeft--);
     };
     tick(); stT = setInterval(tick, 1000);
@@ -808,6 +809,29 @@
     const dl = AC.createDelay(1), fb = AC.createGain(), wet = AC.createGain();
     dl.delayTime.value = 0.23; fb.gain.value = 0.35; wet.gain.value = 0.35;
     LP.connect(dl); dl.connect(fb).connect(dl); dl.connect(wet).connect(MASTER);
+  }
+  // Taymer qo'ng'irog'i: "Ovoz" sozlamasidan qat'i nazar chaladi (taymerni o'zingiz yoqqansiz)
+  function audioOn() {
+    try {
+      if (navigator.audioSession) navigator.audioSession.type = "ambient";
+      AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+      if (AC.state === "suspended") AC.resume();
+    } catch (e) {}
+  }
+  function bell() {
+    if (!AC) return;
+    try {
+      if (AC.state === "suspended") AC.resume();
+      const t0 = AC.currentTime + 0.05;
+      [0, 1.1, 2.2].forEach(d => [880, 1318.5].forEach((f, j) => {
+        const st = t0 + d + j * 0.12, o = AC.createOscillator(), g = AC.createGain();
+        o.type = "sine"; o.frequency.value = f;
+        g.gain.setValueAtTime(0, st); g.gain.linearRampToValueAtTime(0.4, st + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, st + 1.0);
+        o.connect(g); g.connect(AC.destination); o.start(st); o.stop(st + 1.05);
+        o.onended = () => { o.disconnect(); g.disconnect(); };
+      }));
+    } catch (e) {}
+    try { navigator.vibrate && navigator.vibrate([300, 150, 300, 150, 300]); } catch (e) {}
   }
   function chime() {
     if (S.snd !== "1" || !AC) return;
