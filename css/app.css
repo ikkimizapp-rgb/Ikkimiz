@@ -200,3 +200,21 @@ input[type=range]{padding:0;min-height:36px;accent-color:var(--rose);background:
 .seg.me button{min-height:56px;font-size:16px}
 .go:disabled{opacity:.45;box-shadow:none}
 #setup .names{width:100%;text-align:start}
+/* Xavfsiz so'z va Ikki yurak */
+.safew{text-align:center;font-size:13px;color:var(--mut);margin-top:-6px}
+.safew b{color:#fff}
+.lims small{color:var(--mut);font-weight:600;font-size:12px}
+.cardx.match{overflow-y:auto;justify-content:flex-start;padding-top:24px}
+.cardx.match .gd{margin:auto 0}
+.cardx .mtx{font-size:clamp(14px,3.9vw,16px)!important;line-height:1.45;text-align:start;font-weight:500!important}
+.ans{display:grid;gap:10px;width:100%;max-width:300px;margin-top:10px}
+.ans button{min-height:54px;font-size:17px;font-weight:800;background:rgba(26,5,12,.75);border:1px solid rgba(255,255,255,.2);color:#fff}
+.ans button[data-ans=y]{background:rgba(255,92,122,.85);border-color:var(--rose)}
+.ans button:active{transform:scale(.96)}
+.mh{font-size:clamp(19px,5vw,24px)!important}
+.mres{list-style:none;margin:0;padding:0;display:grid;gap:6px;width:100%}
+.mres li{background:rgba(0,0,0,.35);border-radius:12px;padding:8px 12px;font-weight:600;text-align:start}
+.gd .lbl{color:var(--gold);font-weight:800;margin-top:6px;align-self:start;justify-self:start}
+.gd .more{width:100%;margin-top:8px;color:#fff}
+.panel.sheet>#done,.panel.sheet>#limdone,.panel.sheet>#musdone{box-shadow:0 -12px 16px var(--sheet),0 16px 0 var(--sheet)}
+.cardx.match{padding-bottom:0}.cardx.match .gd{padding-bottom:calc(min(116px,15svh) + 10px)}

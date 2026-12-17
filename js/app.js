@@ -68,7 +68,8 @@
     { id: "dice", art: "cmd", type: "dice", start: "startDice", btn: "drawDice" },
     { id: "wheel", art: "pose", type: "wheel", start: "startWheel", btn: "drawWheel" },
     { id: "massage", art: "cmd", type: "guide" },
-    { id: "guide", art: "act", type: "guide" }
+    { id: "guide", art: "act", type: "guide" },
+    { id: "match", art: "lips", type: "match" }
   ];
   const game = () => GAMES.find(g => g.id === S.mode) || GAMES[0];
 
@@ -81,7 +82,11 @@
     strip: c => c.s === "strip" || /echin/i.test(c.uz),
     dom: c => c.s === "boss" || /bo.ysun|izmingga|ixtiyoringizda|taslim/i.test(c.uz),
     stand: c => c.s === "wall" || /tik turgan|tik turib|ko.tarib/i.test(c.uz),
-    self: c => /o.zini [^.]*erkalaydi/i.test(c.uz)
+    self: c => /o.zini [^.]*erkalaydi/i.test(c.uz),
+    bite: c => /tishla/i.test(c.uz),
+    oil: c => c.s === "mas" || /yog['‘’]/i.test(c.uz),
+    lift: c => /ko.tarib|ko.taradi/i.test(c.uz),
+    words: c => c.s === "talk" || /pichirla|shivirla/i.test(c.uz)
   };
   const TAGOF = new Map();
   for (const c of D) TAGOF.set(c.id, Object.keys(TAGS).filter(k => !c.u && TAGS[k](c)));
@@ -109,6 +114,7 @@
     if (game().type === "dice") return rollDice();
     if (game().type === "wheel") return spinWheel();
     if (game().type === "guide") return guideNext();
+    if (game().type === "match") return matchNext();
     let pool = allCards().filter(c => inMode(c) && allowed(c));
     if (!pool.length) { cur = null; renderCard(false, true); return; }
     const seen = new Set(CAL[dayKey()] || []);
@@ -118,7 +124,7 @@
     pool = pool.filter(c => ls(c) === minL || FAV.has(c.id)); // sevimlilar navbat kutmaydi
     const bag = []; for (const c of pool) { bag.push(c); if (FAV.has(c.id)) bag.push(c); } // sevimlilar 2 baravar ko'p
     let c; do { c = bag[Math.floor(Math.random() * bag.length)]; } while (pool.length > 1 && c === cur);
-    curPeople = people(); cur = c; calRecord(c);
+    curPeople = people(); cur = c; calRecord(c); setTimeout(renderTurn, 0);
     renderCard(true); renderCal();
     setTimeout(chime, 0);
     turn ^= 1; renderTurn(); stopT();
@@ -236,6 +242,58 @@
     return `<div class="gd"><div class="ghead"><small>${GS_.i + 1} / ${G.steps.length}</small>${tm}</div>${bar}<h2>${tx(st.t)}</h2>${body}<p>${tx(st.x)}</p></div>`;
   }
 
+  // ---- Ikki yurak — bir javob ----
+  let MS = { st: "intro" };
+  const mItems = () => window.MATCH.filter(x => !x.t || !S.off.includes(x.t));
+  function matchNext() {
+    if (MS.st === "intro" || MS.st === "result") MS = { st: "turn", who: 1, i: 0, a: { 1: {}, 2: {} }, items: mItems() };
+    else if (MS.st === "turn") MS.st = "q";
+    else if (MS.st === "hand") { MS.who = 2; MS.i = 0; MS.st = "q"; }
+    renderCard(true); renderMatchBtns();
+  }
+  function matchAnswer(v) {
+    MS.a[MS.who][MS.items[MS.i].k] = v; MS.i++;
+    if (MS.i >= MS.items.length) {
+      if (MS.who === 1) MS.st = "hand";
+      else { MS.st = "result"; markNight(); chime(); }
+    }
+    renderCard(MS.st !== "q"); renderMatchBtns();
+  }
+  function matchResult() {
+    const both = [], talk = [], noTags = new Set();
+    for (const it of MS.items) {
+      const x = MS.a[1][it.k], y = MS.a[2][it.k];
+      if (x === "n" || y === "n") { if (it.t) noTags.add(it.t); continue; }
+      if (x === "y" && y === "y") both.push(it); else talk.push(it);
+    }
+    return { both, talk, noTags: [...noTags].filter(t => !S.off.includes(t)) };
+  }
+  const mName = it => esc(S.lang === "ru" ? it.ru : S.lang === "uz-cyrl" ? window.toCyr(it.uz) : it.uz);
+  function matchHtml() {
+    const who = MS.who === 2 ? [2, 1] : [1, 2];
+    const sub = s => s.replace("{a}", esc(nm(who[0]))).replace("{b}", esc(nm(who[1])));
+    if (MS.st === "intro") return `<div class="gd mt"><h2>${esc(T("g_match"))}</h2><p class="mtx">${T("matchIntro")}</p></div>`;
+    if (MS.st === "turn") return `<div class="gd"><h2>${sub(T("mTurn"))}</h2><p>${esc(sub(T("mHide")))}</p></div>`;
+    if (MS.st === "hand") return `<div class="gd"><h2>${T("mHand").replace("{b}", esc(nm(2)))}</h2><p>${esc(T("mHide").replace("{b}", nm(1)))}</p></div>`;
+    if (MS.st === "q") {
+      const it = MS.items[MS.i];
+      return `<div class="gd"><small>${esc(nm(MS.who))} · ${MS.i + 1} / ${MS.items.length}</small><h2>${mName(it)}</h2><div class="ans">${[["y", "mYes"], ["m", "mMaybe"], ["n", "mNo"]].map(([v, k]) => `<button type="button" data-ans="${v}">${esc(T(k))}</button>`).join("")}</div></div>`;
+    }
+    const r = matchResult(), li = a => `<ul class="mres">${a.map(it => `<li>${mName(it)}</li>`).join("")}</ul>`;
+    return `<div class="gd mt"><h2 class="mh">${T("mRes").replace("{n}", r.both.length)}</h2>`
+      + (r.both.length ? `<div class="lbl">${esc(T("mBoth"))}</div>${li(r.both)}` : "")
+      + (r.talk.length ? `<div class="lbl">${esc(T("mTalk"))}</div>${li(r.talk)}` : "")
+      + (!r.both.length && !r.talk.length ? `<p>${esc(T("mNone"))}</p>` : "")
+      + (r.noTags.length ? `<button type="button" class="more" id="mapply">${esc(T("mApply"))} (${r.noTags.length})</button>` : "")
+      + `</div>`;
+  }
+  function renderMatchBtns() {
+    if (game().type !== "match") { $("draw").parentNode.parentNode.style.visibility = ""; return; }
+    $("draw").parentNode.parentNode.style.visibility = MS.st === "q" ? "hidden" : "";
+    $("draw").innerHTML = T(MS.st === "result" ? "gAgain" : "gStart");
+    $("skip").style.visibility = "hidden";
+  }
+
   function skip() {
     if (game().type === "guide") return guidePause(); if (!cur) return draw(); turn ^= 1; draw(); }
 
@@ -244,6 +302,14 @@
     const el = $("card"), g = game();
     $("fav").style.visibility = $("ban").style.visibility = cur && !cur.gen ? "" : "hidden";
     el.classList.remove("dice");
+    el.classList.toggle("match", g.type === "match");
+    if (g.type === "match") {
+      el.style.setProperty("--pic", ART.lips);
+      el.innerHTML = matchHtml(); el.scrollTop = 0;
+      el.classList.remove("flip");
+      if (anim) { void el.offsetWidth; el.classList.add("flip"); }
+      return;
+    }
     if (g.type === "guide") {
       el.style.setProperty("--pic", ART[g.art]);
       el.innerHTML = guideHtml();
@@ -276,9 +342,12 @@
     if (anim) { void el.offsetWidth; el.classList.add(g.type === "dice" ? "dice" : "flip"); }
   }
   function renderTurn() {
-    const [a, b] = S.mode === "guide" ? [1, 2] : people();
-    const k = S.mode === "blind" ? "blindTurn" : S.mode === "massage" ? "massTurn" : S.mode === "guide" ? "guideTurn" : S.who === "turn" ? "turn" : "fixed";
+    const [a, b] = S.mode === "guide" || S.mode === "match" ? [1, 2] : people();
+    const k = S.mode === "blind" ? "blindTurn" : S.mode === "massage" ? "massTurn" : S.mode === "guide" || S.mode === "match" ? "guideTurn" : S.who === "turn" ? "turn" : "fixed";
     $("turn").innerHTML = T(k).replace("{a}", esc(nm(a))).replace("{b}", esc(nm(b)));
+    const sw = (S.safe || "").trim(), showSafe = sw && (S.mode === "blind" || S.mode === "guide" || (cur && cur.s === "boss"));
+    $("safew").hidden = !showSafe;
+    if (showSafe) $("safew").innerHTML = T("safeShow").replace("{w}", esc(S.lang === "uz-cyrl" ? window.toCyr(sw) : sw));
   }
   function seg(id, list, key, after) {
     const el = $(id);
@@ -306,12 +375,12 @@
     $("draw").innerHTML = T(game().btn);
     $("calnote").parentNode.hidden = game().type !== "cards";
     $("ordbox").hidden = game().type !== "cards";
-    renderMusic(); renderGuideBtns();
+    renderMusic(); renderGuideBtns(); renderMatchBtns();
     renderCal(); renderHome(); renderLimits();
   }
   // O'yinlar menyusi
   // ---- Bosh ekran ----
-  const GROUPS = [["gGames", ["main", "blind", "dice", "wheel", "qa"]], ["gGuides", ["massage", "guide"]], ["gUs", ["limits"]]];
+  const GROUPS = [["gGames", ["main", "blind", "dice", "wheel", "qa"]], ["gGuides", ["massage", "guide"]], ["gUs", ["match", "limits"]]];
   const HEART = (x, y, k) => `<path transform="translate(${x} ${y}) scale(${k})" d="M0 -3c-1.6-2.6-5.5-1.6-5.2 1.4C-5 .6 0 4 0 4s5-3.4 5.2-5.6C5.5-4.6 1.6-5.6 0-3z" fill="currentColor" stroke="none"/>`;
   const ICONS = {
     main: `<rect x="8" y="11" width="19" height="27" rx="4" transform="rotate(-12 17 24)"/><rect x="21" y="10" width="19" height="27" rx="4" transform="rotate(10 30 24)"/>${HEART(30, 24, 1.1)}`,
@@ -321,9 +390,10 @@
     qa: `<path d="M7 10h34v22H23l-9 7v-7H7z"/><path d="M19.5 17.5a4.5 4.5 0 1 1 6 4.2c-1.2.5-1.5 1.3-1.5 2.6"/><circle cx="24" cy="28" r="1.4" fill="currentColor" stroke="none"/>`,
     massage: `<path d="M13 31V15a2.2 2.2 0 0 1 4.4 0v9M17.4 23V11a2.2 2.2 0 0 1 4.4 0v12M21.8 22V10a2.2 2.2 0 0 1 4.4 0v12.5M26.2 23v-8a2.2 2.2 0 0 1 4.4 0v14c0 7-4.5 11-10.5 11-5 0-8-3-10-7l-3-6.5a2.2 2.2 0 0 1 3.7-2.3L13 30"/><path d="M34 9c2 1.5 2 3.5 0 5s-2 3.5 0 5M39 9c2 1.5 2 3.5 0 5s-2 3.5 0 5"/>`,
     guide: `<path d="M24 14c-5-4-12-4.5-17-2.5v25c5-2 12-1.5 17 2.5 5-4 12-4.5 17-2.5v-25c-5-2-12-1.5-17 2.5z"/><path d="M24 14v25"/>${HEART(15.5, 24, .9)}${HEART(32.5, 24, .9)}`,
+    match: `${HEART(17, 22, 2)}${HEART(31, 28, 2)}<path d="M8 40h32"/>`,
     limits: `<path d="M24 6l14 5v11c0 9-6 15.5-14 19.5C16 37.5 10 31 10 22V11z"/>${HEART(24, 23, 1.3)}`
   };
-  const TINT = { main: "255,92,122", blind: "150,90,220", dice: "242,196,109", wheel: "255,120,90", qa: "90,170,220", massage: "230,150,110", guide: "255,92,160", limits: "160,200,140" };
+  const TINT = { main: "255,92,122", blind: "150,90,220", dice: "242,196,109", wheel: "255,120,90", qa: "90,170,220", massage: "230,150,110", guide: "255,92,160", limits: "160,200,140", match: "255,92,122" };
   const icon = id => `<span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true">${ICONS[id]}</svg></span>`;
   const tile = id => `<button type="button" class="tile" data-go="${id}" style="--t:${TINT[id]}">${icon(id)}<b>${esc(T(id === "limits" ? "limitsBtn" : "g_" + id))}</b><span>${esc(T("gd_" + id))}</span></button>`;
   function daySeed() { let h = 7; for (const ch of dayKey()) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; }
@@ -366,7 +436,8 @@
   }
   // Chegaralar, o'z kartalarim, sevimlilar soni
   function renderLimits() {
-    $("limlist").innerHTML = Object.keys(TAGS).map(k => `<button type="button" data-v="${k}" role="switch" aria-checked="${!S.off.includes(k)}"><span>${esc(T("lim_" + k))}</span><i aria-hidden="true"></i></button>`).join("");
+    $("limlist").innerHTML = Object.keys(TAGS).map(k => `<button type="button" data-v="${k}" role="switch" aria-checked="${!S.off.includes(k)}"><span>${esc(T("lim_" + k))} <small>· ${esc(T("cnt").replace("{n}", D.filter(c => (TAGOF.get(c.id) || []).includes(k)).length))}</small></span><i aria-hidden="true"></i></button>`).join("");
+    $("safe").placeholder = T("safePh"); $("safe").value = S.safe || "";
     seg("newmode", [["main", T("g_main")], ["blind", T("g_blind")], ["qa", T("g_qa")]], "nm");
     $("newcard").placeholder = T("cardPh");
     $("mylist").innerHTML = MINE.length ? MINE.map(c => `<li><span><small>${esc(T("g_" + (c.s === "blind" || c.s === "qa" ? c.s : "main")))}</small>${esc(c.uz)}</span><button type="button" data-id="${c.id}" aria-label="${esc(T("del"))}">✕</button></li>`).join("") : `<li class="none">${esc(T("noMine"))}</li>`;
@@ -595,6 +666,14 @@
     $("vol").oninput = () => { S.vol = +$("vol").value; saveS(); if (mNode) mNode.gain.setTargetAtTime(S.vol / 100 * 0.6, AC.currentTime, 0.1); };
     $("limdone").onclick = () => { open(limHome ? null : "sheet"); limHome = false; renderCal(); };
     $("openlim").addEventListener("click", () => { limHome = false; });
+    $("card").addEventListener("click", e => {
+      const a = e.target.closest("[data-ans]"); if (a && MS.st === "q") return matchAnswer(a.dataset.ans);
+      if (e.target.closest("#mapply")) {
+        const r = matchResult(); S.off = [...new Set(S.off.concat(r.noTags))]; saveS();
+        toast("mApplied"); renderCard(false); renderCal();
+      }
+    });
+    $("safe").addEventListener("input", () => { S.safe = $("safe").value; saveS(); renderTurn(); });
     // Chegaralar
     $("limlist").onclick = e => {
       const b = e.target.closest("button"); if (!b) return;

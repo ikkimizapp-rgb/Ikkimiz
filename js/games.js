@@ -55,3 +55,25 @@
     ["Istak", "Желание", "{b} bitta istak aytadi — {a} bajaradi.", "{b} загадывает желание — {a} исполняет."]
   ];
 })();
+
+// ---- Ikki yurak — bir javob: holatlar ro'yxati. t — chegaralardagi mavzu (rad etilsa, shu mavzu o'chiriladi) ----
+window.MATCH = [
+  ["Uzoq o'pishlar", "Долгие поцелуи"], ["Sham yorug'ida kecha", "Вечер при свечах"],
+  ["Yog' bilan massaj", "Массаж с маслом", "oil"], ["Ko'z bog'lash", "Повязка на глаза"],
+  ["Qo'llarni yengil bog'lash", "Лёгкое связывание рук", "tie"], ["Muz va iliqlik o'yinlari", "Игры со льдом и теплом", "ice"],
+  ["Sekin echinish raqsi", "Медленный танец с раздеванием", "strip"], ["Bir-biringizni echintirish", "Раздевать друг друга", "strip"],
+  ["Qulog'iga ehtirosli gaplar", "Страстные слова на ушко", "words"], ["Yengil tishlash", "Лёгкие укусы", "bite"],
+  ["Og'iz bilan erkalanish", "Получать оральные ласки", "oral"], ["Og'iz bilan erkalash", "Дарить оральные ласки", "oral"],
+  ["Til bilan erkalash", "Ласки языком", "tongue"], ["Biri boshqaradi, biri bo'ysunadi", "Один ведёт, другой подчиняется", "dom"],
+  ["Tik turgan holatda", "Стоя", "stand"], ["Ko'tarib olish", "Поднять на руки", "lift"],
+  ["Ko'zgu oldida", "Перед зеркалом"], ["Chiroq yoqiq holda", "При включённом свете"],
+  ["Erta tongda yaqinlik", "Близость рано утром"], ["Kunduzi kutilmagan yaqinlik", "Неожиданная близость днём"],
+  ["Yangi poza sinab ko'rish", "Попробовать новую позу"], ["Xotin yuqorida", "Жена сверху"],
+  ["Rolli o'yin", "Ролевая игра"], ["Chiroyli ichki kiyim", "Красивое бельё"],
+  ["Sherigim o'zini erkalashini tomosha qilish", "Смотреть, как партнёр ласкает себя", "self"], ["Uzoq kecha — bir soatdan ko'p", "Долгая ночь — больше часа"],
+  ["Tez va shiddatli", "Быстро и страстно"], ["Kunduzi ehtirosli xabarlar", "Страстные сообщения днём"],
+  ["Musiqa ostida yaqinlik", "Близость под музыку"], ["Uydan tashqarida, masalan mehmonxonada", "Не дома, например в гостинице"],
+  ["Uzoq oldindan erkalash", "Долгая прелюдия"], ["Ovozni tutib turmaslik", "Не сдерживать голос"],
+  ["Taymerli o'yinlar", "Игры с таймером"], ["Bir-biringizga massaj (yog'siz)", "Массаж друг другу (без масла)"],
+  ["Yangi joylarni o'pish", "Целовать новые места"], ["Yaqinlikdan keyin uzoq quchoqlashish", "Долгие объятия после близости"]
+].map(([uz, ru, t], i) => ({ k: "m" + i, uz, ru, t }));
