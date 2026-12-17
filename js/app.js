@@ -336,28 +336,96 @@
   }
 
   // ---- D3: Mavzuli kechalar ----
-  let ST = load("set", null); // { id, q: [qadamlar], i }
+  let ST = load("set", null); // { id, q: [qadam], i, bw: ko'zi bog'liq (0/1/2), d: massaj qiluvchi }
+  if (ST && (!Array.isArray(ST.q) || ST.q.some(x => typeof x !== "object"))) ST = null; // eski format
+  let stWho = null; // ko'z bog'lash tanlovi kutilayotgan kecha
   const SET = () => window.SETS.find(x => x.id === ST.id);
-  function setStart(id) {
-    const st = window.SETS.find(x => x.id === id), seen = new Set(CAL[dayKey()] || []), used = new Set(), q = [];
-    st.steps.forEach((x, i) => {
-      if (Array.isArray(x)) return q.push("t" + i);
-      // Kayfiyat emas, chegaralar va "Bizga emas" hisobga olinadi
-      let pool = D.filter(c => c.s === x.s && c.l === x.l && !c.g && !used.has(c.id) && !BAN.has(c.id) && !(TAGOF.get(c.id) || []).some(t => S.off.includes(t)));
-      const fr = pool.filter(c => !seen.has(c.id)); if (fr.length) pool = fr;
-      if (!pool.length) return;
-      const c = pool[Math.floor(Math.random() * pool.length)]; used.add(c.id); q.push(c.id);
-    });
-    ST = { id, q, i: 0 }; store("set", ST);
+  const rnd = n => Math.floor(Math.random() * n);
+  const stShort = st => S.setlen === "s" && !st.quick;
+  function setSteps(st, short) {
+    const out = [];
+    st.ph.forEach((ph, p) => ph.forEach(x => { if (!short || (Array.isArray(x) ? x[3] : x.endsWith("*"))) out.push([p, x]); }));
+    return out;
   }
-  const stCard = () => { const k = ST && ST.q[ST.i]; return k && k[0] !== "t" ? D.find(c => c.id === k) : null; };
+  const stepMin = x => Array.isArray(x) ? x[2] : /^mass/.test(x) ? 3 : /^mas/.test(x) ? 4 : /^role/.test(x) ? 5 : /^tw/.test(x) ? 4 : /^(qa|match|wheel|talk)/.test(x) ? 2 : 3;
+  const setMins = (st, short) => Math.round(setSteps(st, short).reduce((n, [, x]) => n + stepMin(x), 0) / 5) * 5;
+  function setStart(id, bw) {
+    const st = window.SETS.find(x => x.id === id), seen = new Set(CAL[dayKey()] || []), used = new Set(), q = [];
+    const MS_ = window.GUIDES.massage.steps, role = rnd(window.ROLES.length), mq = mItems().sort(() => Math.random() - .5);
+    let mi = 1, tw = 0, qi = 0;
+    for (const [p, x] of setSteps(st, stShort(st))) {
+      const m = stepMin(x);
+      if (Array.isArray(x)) { q.push({ p, k: "t", x: [x[0], x[1]], m }); continue; }
+      const n = x.replace("*", "");
+      if (n === "dice") { const X = window.DICE; q.push({ p, k: "d", a: rnd(X.act.length), b: rnd(X.part.length), t: rnd(X.time.length), m }); }
+      else if (n === "wheel") { const W = st.id === "romantic" ? window.WHEEL_SOFT : window.WHEEL; q.push({ p, k: "w", s: st.id === "romantic" ? 1 : 0, i: rnd(W.length), m }); }
+      else if (n === "mass") { if (mi < MS_.length) { q.push({ p, k: "m", i: mi, m: MS_[mi].m || m }); mi++; } }
+      else if (n === "match") { const it = mq[qi++]; if (it) q.push({ p, k: "q", i: window.MATCH.indexOf(it), m }); }
+      else if (n === "role") q.push({ p, k: "r", i: role, m });
+      else if (n === "tw") { if (tw < 3) q.push({ p, k: "rt", i: role, n: tw++, m }); }
+      else {
+        const sec = n.slice(0, -1), l = +n.slice(-1);
+        // Kayfiyat emas, chegaralar va "Bizga emas" hisobga olinadi
+        let pool = D.filter(c => c.s === sec && c.l === l && !used.has(c.id) && !BAN.has(c.id) && !(TAGOF.get(c.id) || []).some(t => S.off.includes(t))
+          && (sec === "blind" ? !c.g || c.g === (bw === 1 ? "w" : "m") : !c.g));
+        const fr = pool.filter(c => !seen.has(c.id)); if (fr.length) pool = fr;
+        if (!pool.length) continue;
+        const c = pool[rnd(pool.length)]; used.add(c.id); q.push({ p, k: "c", id: c.id, m });
+      }
+    }
+    ST = { id, q, i: 0, bw: bw || 0, d: 1 + rnd(2) }; store("set", ST);
+  }
+  const stStep = () => ST && ST.q[ST.i];
+  const stCard = () => { const x = stStep(); return x && x.k === "c" ? D.find(c => c.id === x.id) : null; };
+  function stPP(x) {
+    if (ST.bw) return [3 - ST.bw, ST.bw];
+    if (x.k === "m" || ST.id === "massage") return [ST.d, 3 - ST.d];
+    return ST.i % 2 ? [2, 1] : [1, 2];
+  }
+  function stBody(x) {
+    const pp = stPP(x), F = (u, r) => esc(fill({ uz: u, ru: r }, pp));
+    if (x.k === "t") return `<p class="stx">${esc(tr(...x.x))}</p>`;
+    if (x.k === "c") { const c = stCard(); return `<p class="stx">${esc(fill(c, pp))}</p>`; }
+    if (x.k === "d") {
+      const X = window.DICE, A = X.act[x.a], P = X.part[x.b], Tm = X.time[x.t];
+      return `<p class="stx">🎲 ${F(`{b}ning ${P[0]} ${A[0]}\u00A0·\u00A0${Tm[0]}`, `${A[1]} {b:его|её} ${P[1]}\u00A0·\u00A0${Tm[1]}`)}</p>`;
+    }
+    if (x.k === "w") { const w = (x.s ? window.WHEEL_SOFT : window.WHEEL)[x.i]; return `<h2>🎡 ${esc(tr(w[0], w[1]))}</h2><p class="stx">${F(w[2], w[3])}</p>`; }
+    if (x.k === "m") { const g = window.GUIDES.massage.steps[x.i]; return `<h2>💆 ${F(...g.t)}</h2><p class="stx">${F(...g.x)}</p>`; }
+    if (x.k === "q") { const it = window.MATCH[x.i]; return `<p>${esc(T("stMatch"))}</p><h2>«${esc(tr(it.uz, it.ru))}»</h2><p class="gfree">${esc(T("stMatchT"))}</p>`; }
+    const R = window.ROLES[x.i][S.lang === "ru" ? "ru" : "uz"];
+    if (x.k === "r") return `<h2>🎭 ${esc(roleTxt(R.t))}</h2><div class="roles"><div><b>${esc(nm(1))}</b> — ${esc(roleTxt(R.r1))}</div><div><b>${esc(nm(2))}</b> — ${esc(roleTxt(R.r2))}</div></div><p>${esc(roleTxt(R.sc))}</p>`;
+    return `<small>🎭 ${esc(roleTxt(R.t))}</small><div class="tw"><small>${esc(T("rlTw").replace("{n}", x.n + 1))}</small>${esc(roleTxt(R.tw[x.n]))}</div>`;
+  }
+  // Qadam taymeri (ixtiyoriy)
+  let stT = null, stLeft = 0;
+  function stTimerStop() { if (stT) { clearInterval(stT); stT = null; wake(false); } }
+  function stTimer(btn) {
+    if (stT) { stTimerStop(); btn.textContent = T("stTimer"); return; }
+    stLeft = stStep().m * 60; wake(true);
+    const tick = () => {
+      const b = $("card").querySelector(".stt"); if (!b) return stTimerStop();
+      if (stLeft <= 0) { stTimerStop(); b.textContent = T("stUp"); b.classList.add("up"); chime(); try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {} return; }
+      b.textContent = "⏱ " + mmss(stLeft--);
+    };
+    tick(); stT = setInterval(tick, 1000);
+  }
   function setsHtml() {
-    if (!ST) return `<div class="gd lf"><h2>${esc(T("g_sets"))}</h2><p>${esc(T("stIntro"))}</p>${window.SETS.map(x => `<button type="button" class="setb" data-act="sgo" data-v="${x.id}"><b>${x.e} ${esc(tr(x.uz[0], x.ru[0]))}</b><span>${esc(tr(x.uz[1], x.ru[1]))}</span></button>`).join("")}</div>`;
+    if (stWho) {
+      const st = window.SETS.find(x => x.id === stWho);
+      return `<div class="gd lf"><h2>${st.e} ${esc(tr(st.uz[0], st.ru[0]))}</h2><p>${esc(T("stWho"))}</p>${[1, 2].map(v => `<button type="button" class="setb" data-act="swho" data-v="${v}"><b>🙈 ${esc(nm(v))}</b></button>`).join("")}<button type="button" class="more" data-act="sback">${esc(T("mmCancel"))}</button></div>`;
+    }
+    if (!ST) {
+      const short = S.setlen === "s";
+      return `<div class="gd lf"><h2>${esc(T("g_sets"))}</h2><p>${esc(T("stIntro"))}</p>
+        <div class="seg">${[["s", "stShort"], ["l", "stLong"]].map(([v, k]) => `<button type="button" data-act="slen" data-v="${v}" aria-pressed="${(S.setlen || "l") === v}">${esc(T(k))}</button>`).join("")}</div>
+        ${window.SETS.map(x => `<button type="button" class="setb" data-act="sgo" data-v="${x.id}"><b>${x.e} ${esc(tr(x.uz[0], x.ru[0]))}</b><span>${esc(tr(x.uz[1], x.ru[1]))} · ${esc(T("stTotal").replace("{n}", setMins(x, short && !x.quick)))}</span></button>`).join("")}</div>`;
+    }
     const st = SET(), name = `${st.e} ${tr(st.uz[0], st.ru[0])}`;
     if (ST.i >= ST.q.length) return `<div class="gd"><small>${esc(name)}</small><h2>${esc(T("stEnd"))}</h2><p>${esc(T("stEndT"))}</p><button type="button" class="more" data-act="sre">${esc(T("stOther"))}</button></div>`;
-    const k = ST.q[ST.i], c = stCard();
-    const txt = c ? fill(c, ST.i % 2 ? [2, 1] : [1, 2]) : tr(...st.steps[+k.slice(1)]);
-    return `<div class="gd st"><small>${esc(name)} · ${ST.i + 1} / ${ST.q.length}</small><div class="sbar"><i style="width:${Math.round((ST.i + 1) / ST.q.length * 100)}%"></i></div><p class="stx">${esc(txt)}</p><button type="button" class="more" data-act="sre">${esc(T("stQuit"))}</button></div>`;
+    const x = stStep();
+    return `<div class="gd st"><small>${esc(name)}</small><div class="sph">${esc(T("stP" + (x.p + 1)))} · ${ST.i + 1} / ${ST.q.length}</div><div class="sbar"><i style="width:${Math.round((ST.i + 1) / ST.q.length * 100)}%"></i></div>
+      ${stBody(x)}<button type="button" class="stt" data-act="stmr">${esc(T("stTimer"))} · ${esc(T("stMin").replace("{n}", x.m))}</button><button type="button" class="more" data-act="sre">${esc(T("stQuit"))}</button></div>`;
   }
 
   // ---- D3: Xotiralar daftari (ixtiyoriy PIN: AES-GCM, kalit PIN'dan PBKDF2 bilan) ----
@@ -478,7 +546,7 @@
     let k = null;
     if (id === "memo") k = MV.view === "list" && (MV.items || !MM.ct) ? "mmWrite" : null;
     if (id === "role") k = !RL ? "rlPick" : RL.k < window.ROLES[RL.i].uz.tw.length ? "rlNext" : "rlNew";
-    if (id === "sets") k = ST && ST.i < ST.q.length ? "stNext" : null;
+    if (id === "sets") k = ST && !stWho && ST.i < ST.q.length ? (ST.i === ST.q.length - 1 ? "gFinish" : "stNext") : null;
     if (id === "coupons") k = LV.pick ? null : "cpGive";
     if (id === "challenge") { const d = chDayNo(); k = !CH ? "gStart" : d > 30 ? "chRestart" : CH.done.includes(d) ? null : "chDone"; }
     if (id === "dates") k = LV.form ? null : "dtAdd";
@@ -495,7 +563,7 @@
       else { RL.k++; store("role", RL); renderCard(false); lifeBtns(); const el = $("card"); el.scrollTop = el.scrollHeight; return; }
       chime();
     }
-    if (id === "sets" && ST) { ST.i++; store("set", ST); if (ST.i >= ST.q.length) chime(); }
+    if (id === "sets" && ST) { stTimerStop(); ST.i++; store("set", ST); if (ST.i >= ST.q.length) chime(); }
     if (id === "coupons") { LV.pick = true; LV.from = S.me || "1"; }
     if (id === "challenge") { const d = chDayNo(); if (!CH || d > 30) CH = { start: dayKey(), done: [] }; else if (!CH.done.includes(d)) { CH.done.push(d); chime(); } store("challenge", CH); }
     if (id === "dates") LV.form = true;
@@ -506,8 +574,12 @@
     const a = b.dataset.act;
     if (S.mode === "memo") return memoAct(b);
     if (a === "rnew") { roleNew(); chime(); }
-    if (a === "sgo") { setStart(b.dataset.v); markNight(); chime(); }
-    if (a === "sre") { ST = null; store("set", null); }
+    if (a === "stmr") return stTimer(b);
+    if (a === "slen") S.setlen = b.dataset.v, saveS();
+    if (a === "sgo") { const st = window.SETS.find(x => x.id === b.dataset.v); if (st.blind === 1) stWho = st.id; else { setStart(st.id, 0); markNight(); chime(); } }
+    if (a === "swho") { setStart(stWho, +b.dataset.v); stWho = null; markNight(); chime(); }
+    if (a === "sback") stWho = null;
+    if (a === "sre") { stTimerStop(); ST = null; stWho = null; store("set", null); }
     if (a === "from") LV.from = b.dataset.v;
     if (a === "cancel") LV.pick = false;
     if (a === "give" || a === "giveown") {
@@ -884,7 +956,7 @@
     // Bosh ekran va o'yinga kirish
     const showHome = v => {
       $("home").hidden = !v; open(null);
-      if (v) { if (game().type === "guide") guideLeave(); memoLock(); stopT(); renderHome(); }
+      if (v) { if (game().type === "guide") guideLeave(); memoLock(); stTimerStop(); stopT(); renderHome(); }
     };
     const enter = id => {
       const changed = S.mode !== id;

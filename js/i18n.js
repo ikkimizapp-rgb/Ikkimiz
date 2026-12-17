@@ -135,6 +135,10 @@
     rlPick: "Rol tanlash", rlNext: "Burilish", rlNew: "Boshqa rol", rlTw: "Burilish {n}", rlEnd: "Sahna sizniki — davomini o'zingiz o'ylab toping 😉",
     stIntro: "Bugun qanday kecha bo'lsin? Tanlang — kartalar o'zi tartib bilan chiqadi. Chegaralaringiz hisobga olinadi.",
     stNext: "Keyingisi", stEnd: "Kecha tugadi 💞", stEndT: "Bugungi kecha shamlar hisobiga qo'shildi.", stOther: "Boshqa kecha", stQuit: "To'xtatish",
+    stP1: "Isinish", stP2: "Yaqinlashish", stP3: "Qizg'in", stP4: "Yakun",
+    stShort: "⏱ Qisqa", stLong: "🌙 To'liq", stTotal: "~{n} daqiqa", stMin: "~{n} daq.",
+    stTimer: "⏱ Taymer", stUp: "Vaqt tugadi ✨", stWho: "Kimning ko'zi bog'lanadi?",
+    stMatch: "3 gacha sanang va bir vaqtda javob bering — «ha» yoki «yo'q»:", stMatchT: "Ikkalangiz «ha» desangiz — hoziroq qiling!",
     volume: "Ovoz balandligi", dA: "Harakat", dP: "Joy", dT: "Vaqt",
     musicNote: "Telefoningizdagi o'z musiqangizni ham yoqishingiz mumkin — Ikkimiz uni to'xtatmaydi."
   };
@@ -274,6 +278,10 @@
     rlPick: "Выбрать роль", rlNext: "Поворот", rlNew: "Другая роль", rlTw: "Поворот {n}", rlEnd: "Сцена ваша — продолжение придумайте сами 😉",
     stIntro: "Каким будет вечер? Выберите — карточки пойдут сами по порядку. Ваши границы учитываются.",
     stNext: "Дальше", stEnd: "Вечер завершён 💞", stEndT: "Этот вечер добавлен к свечам.", stOther: "Другой вечер", stQuit: "Остановить",
+    stP1: "Разогрев", stP2: "Сближение", stP3: "Жарко", stP4: "Финал",
+    stShort: "⏱ Коротко", stLong: "🌙 Полностью", stTotal: "~{n} мин", stMin: "~{n} мин",
+    stTimer: "⏱ Таймер", stUp: "Время вышло ✨", stWho: "Кому завязать глаза?",
+    stMatch: "Досчитайте до 3 и ответьте одновременно — «да» или «нет»:", stMatchT: "Если оба сказали «да» — сделайте это прямо сейчас!",
     volume: "Громкость", dA: "Действие", dP: "Место", dT: "Время",
     musicNote: "Можно включить и свою музыку на телефоне — Ikkimiz её не остановит."
   };

@@ -167,24 +167,58 @@ window.ROLES = [
     ru: { t: "Два шпиона", r1: "пойманный шпион", r2: "допрашивающая его шпионка-соперница", sc: "{1} хранит важную тайну. {2} должна её выведать — не силой, а хитростью и обаянием.", tw: ["За каждый честный ответ шпион получает поцелуй.", "Оказывается, вам обоим хочется выдать друг другу больше тайн.", "Роли меняются: теперь допрос ведёт {1}."] } }
 ];
 
-// ---- D3: Mavzuli to'plamlar (kecha ketma-ketligi) ----
-// Qadam: [uz, ru] — ko'rsatma matni, yoki { s, l } — shu bo'limdan karta.
+// ---- D3: Mavzuli kechalar ----
+// Bosqichlar: [isinish, yaqinlashish, qizg'in, yakun].
+// Qadam: "rom3" — shu bo'lim va darajadan karta; "*" — qisqa kechaga ham kiradi.
+// Maxsus: "dice", "wheel", "mass" (massaj bosqichi), "match" (tezkor savol), "role" (sahna), "tw" (sahna burilishi).
+// Matn qadami: [uz, ru, daqiqa, qisqagaham]. blind: 1 — bitta sherik, 2 — ikkalasi; quick: faqat bitta uzunlik.
 window.SETS = [
-  { id: "romantic", art: "act", e: "🌸",
-    uz: ["Romantik kecha", "Shoshilmasdan, gaplashib, erkalab"], ru: ["Романтический вечер", "Без спешки: разговоры и нежность"],
-    steps: [["Telefonlarni chetga qo'ying, chiroqni xira qiling va yoqimli musiqa qo'ying.", "Отложите телефоны, приглушите свет и включите приятную музыку."],
-      { s: "qa", l: 1 }, { s: "rom", l: 3 }, { s: "qa", l: 2 }, { s: "mas", l: 3 }, { s: "rom", l: 3 }, { s: "talk", l: 3 }, { s: "rom", l: 3 },
-      ["Kechani quchoqlashib, bir-biringizga bugun nimasi uchun minnatdor ekaningizni aytib yakunlang.", "Завершите вечер в объятиях: скажите друг другу, за что вы сегодня благодарны."]] },
-  { id: "slow", art: "cmd", e: "🕯️",
-    uz: ["Sekin kecha", "Massaj, his-tuyg'u va sabr"], ru: ["Медленный вечер", "Массаж, ощущения и терпение"],
-    steps: [["Bugun hech qayoqqa shoshilmaymiz. Har bir kartaga kamida 3 daqiqa bering.", "Сегодня никуда не спешим. Каждой карточке — минимум 3 минуты."],
-      { s: "mas", l: 3 }, { s: "mas", l: 3 }, { s: "rom", l: 3 }, { s: "ice", l: 3 }, { s: "talk", l: 3 }, { s: "rom", l: 4 }, { s: "mas", l: 4 },
-      ["Oxirida bir necha daqiqa jim yoting — faqat bir-biringizning nafasini tinglang.", "В конце полежите несколько минут молча — просто слушайте дыхание друг друга."]] },
-  { id: "hot", art: "pose", e: "🔥",
-    uz: ["Olovli kecha", "Dadil va qizg'in, bosqichma-bosqich"], ru: ["Огненный вечер", "Смело и горячо, шаг за шагом"],
-    steps: [["Bugun hamma narsa mumkin — faqat chegaralaringiz doirasida. Xavfsiz so'zni eslang.", "Сегодня можно всё — в пределах ваших границ. Помните стоп-слово."],
-      { s: "strip", l: 3 }, { s: "rom", l: 4 }, { s: "boss", l: 4 }, { s: "oral", l: 4 }, { s: "talk", l: 4 }, { s: "wall", l: 4 }, { s: "pose", l: 4 }, { s: "pose", l: 4 },
-      ["Kechadan keyin bir-biringizga eng yoqqan lahzani ayting.", "После всего расскажите друг другу, какой момент понравился больше всего."]] }
+  { id: "romantic", e: "🌸", uz: ["Romantik kecha", "Shoshilmasdan, gaplashib, erkalab"], ru: ["Романтический вечер", "Без спешки: разговоры и нежность"],
+    ph: [[["Telefonlarni chetga qo'ying, chiroqni xira qiling, yoqimli musiqa qo'ying.", "Отложите телефоны, приглушите свет, включите приятную музыку.", 1, 1], "qa1*", "match", "rom3*"],
+      ["mass*", "qa2", "rom3*", "talk3", "dice"],
+      ["rom3*", "wheel", "rom4", "rom4*"],
+      [["2 daqiqa jim quchoqlashib yoting. Hech narsa demang — faqat yurak urishini tinglang.", "Полежите 2 минуты молча в объятиях. Ничего не говорите — просто слушайте сердцебиение.", 2, 1], ["Bir-biringizga bugun nimasi uchun minnatdor ekaningizni ayting.", "Скажите друг другу, за что вы сегодня благодарны.", 2, 1]]] },
+  { id: "slow", e: "🕯️", uz: ["Sekin kecha", "Massaj, his-tuyg'u va sabr"], ru: ["Медленный вечер", "Массаж, ощущения и терпение"],
+    ph: [[["Bugun hech qayoqqa shoshilmaymiz. Har bir qadamga vaqt bering — taymer yordam beradi.", "Сегодня никуда не спешим. Дайте каждому шагу время — поможет таймер.", 1, 1], "mass*", "mass"],
+      ["rom3*", "ice3", ["Ko'zlarni yumib, 2 daqiqa bir xil maromda birga nafas oling. Qo'llaringiz bir-biringizning yuragida.", "Закройте глаза и 2 минуты дышите в одном ритме. Ладони — на сердце друг друга.", 2, 0], "mass", "talk3*"],
+      ["rom4*", "ice4", "mas4*", "rom4"],
+      [["Bir necha daqiqa jim yoting — faqat bir-biringizning nafasini tinglang.", "Полежите несколько минут молча — просто слушайте дыхание друг друга.", 3, 1]]] },
+  { id: "hot", e: "🔥", uz: ["Olovli kecha", "Dadil va qizg'in, bosqichma-bosqich"], ru: ["Огненный вечер", "Смело и горячо, шаг за шагом"],
+    ph: [[["Bugun hamma narsa mumkin — faqat chegaralaringiz doirasida. Xavfsiz so'zni eslang.", "Сегодня можно всё — в пределах ваших границ. Помните стоп-слово.", 1, 1], "strip3*", "talk4"],
+      ["rom4*", "dice", "boss3", "strip4*"],
+      ["boss4*", "oral4*", "wall4", "wheel", "pose4*", "pose4"],
+      [["Bir-biringizga bugun eng yoqqan lahzani ayting.", "Расскажите друг другу, какой момент понравился больше всего.", 2, 1]]] },
+  { id: "blind", e: "🙈", blind: 1, uz: ["Ko'zlar bog'liq kecha", "Biringiz ko'rmaydi — faqat his qiladi"], ru: ["Вечер с завязанными глазами", "Один не видит — только чувствует"],
+    ph: [[["Ko'zi bog'lanadigan sherik qulay o'tirsin yoki yotsin. Ko'zini yumshoq mato bilan bog'lang. Xavfsiz so'zni kelishib oling.", "Пусть партнёр с повязкой удобно сядет или ляжет. Завяжите глаза мягкой тканью. Договоритесь о стоп-слове.", 1, 1], "blind3*", "blind3"],
+      ["blind3*", "mass", "blind4", "blind3"],
+      ["blind4*", "blind4", "blind4*", "blind4"],
+      [["Ko'zni sekin oching. Birinchi bo'lib bir-biringizning ko'zlariga qarang va bir daqiqa jim turing.", "Медленно снимите повязку. Первым делом посмотрите друг другу в глаза и помолчите минуту.", 1, 1]]] },
+  { id: "blind2", e: "🙈", blind: 2, uz: ["Ikkalamiz ham ko'r", "Ikkalangiz ko'zni bog'laysiz — faqat qo'l, lab va ovoz"], ru: ["Оба вслепую", "Глаза завязаны у обоих — только руки, губы и голос"],
+    ph: [[["Qanday o'ynaladi: avval qadamni o'qing, taymerni yoqing, keyin ikkalangiz ko'zni bog'lang. Vaqt tugaganda telefon ohista ovoz beradi — shunda ko'zni ochib, keyingisini o'qiysiz.", "Как играть: прочитайте шаг, включите таймер, затем оба завяжите глаза. Когда время выйдет, телефон тихо подаст звук — снимите повязки и читайте следующий.", 1, 1],
+        ["Ikkalangiz ko'zni bog'lang. Faqat barmoq uchlari bilan bir-biringizning yuzini «ko'ring»: qosh, burun, lablar.", "Завяжите глаза оба. Только кончиками пальцев «рассмотрите» лица друг друга: брови, нос, губы.", 3, 1],
+        ["Bir-biringizdan bir qadam uzoqlashing. Biringiz pichirlab chaqiradi, ikkinchisi ovozga qarab topadi. Keyin almashing.", "Отойдите на шаг друг от друга. Один шёпотом зовёт, другой находит по голосу. Потом поменяйтесь.", 3, 0]],
+      [["Ko'r raqs: sekin musiqa qo'ying va ko'zlar bog'liq holda quchoqlashib raqs tushing.", "Слепой танец: включите медленную музыку и танцуйте в обнимку с завязанными глазами.", 3, 1],
+        ["Lablar bilan qidirish: faqat lablaringiz bilan sherigingizning lablarini toping — qo'llarni ishlatmang.", "Поиск губами: найдите губы партнёра только губами — без рук.", 2, 1],
+        ["Navbatma-navbat sherigingizning bo'yni va yelkasiga sekin, nafas bilan teging. Har biringizga 2 daqiqa.", "По очереди медленно касайтесь дыханием шеи и плеч партнёра. По 2 минуты каждому.", 4, 0],
+        ["Bir-biringizni faqat qo'llar bilan sekin echintiring — ko'rmasdan, shoshilmasdan.", "Медленно разденьте друг друга только на ощупь — не видя и не спеша.", 4, 1]],
+      [["Ko'zlar bog'liq holda bir-biringizni butun badan bo'ylab erkalang. Kim qayerga tegishini oldindan bilmaydi.", "С завязанными глазами ласкайте друг друга по всему телу. Никто не знает заранее, где будет прикосновение.", 5, 1],
+        ["Pichirlab bir-biringizga hozir nimani xohlayotganingizni ayting — va shuni qiling.", "Шёпотом скажите друг другу, чего хотите прямо сейчас, — и сделайте это.", 6, 1],
+        ["Endi hech qanday ko'rsatma yo'q. Faqat his-tuyg'u. Taymer — faqat sizlar uchun eslatma.", "Больше никаких подсказок. Только ощущения. Таймер — просто напоминание для вас.", 10, 0]],
+      [["Ko'zlarni bir vaqtda oching va bir-biringizga qarang. Nima his qildingiz — ayting.", "Снимите повязки одновременно и посмотрите друг на друга. Расскажите, что почувствовали.", 2, 1]]] },
+  { id: "massage", e: "💆", uz: ["Massaj kechasi", "Yog', iliq qo'llar va to'liq dam"], ru: ["Вечер массажа", "Масло, тёплые руки и полный отдых"],
+    ph: [[["Sochiq to'shang, xonani iliq qiling, yog'ni kaftlaringizda isiting.", "Постелите полотенце, согрейте комнату, разогрейте масло в ладонях.", 2, 1], "mass*", "mass*"],
+      ["mass", "mass*", "mas3", "mas3*"],
+      ["mas4*", "rom3", "mas4", "rom4*"],
+      [["Endi almashing yoki shunchaki quchoqlashib dam oling.", "Теперь поменяйтесь местами или просто отдохните в объятиях.", 3, 1]]] },
+  { id: "rolenight", e: "🎭", uz: ["Rolli kecha", "Sahnaga kiring — davomi kartalarda"], ru: ["Ролевой вечер", "Войдите в роль — продолжение на карточках"],
+    ph: [["role*", "tw"],
+      ["rom3*", "tw*", "talk4", "dice"],
+      ["rom4*", "tw*", "boss4", "pose4*"],
+      [["Rollardan chiqing va o'zingiz bo'lib quchoqlashing. Kecha qanday o'tdi?", "Выйдите из ролей и обнимитесь уже собой. Как прошёл вечер?", 2, 1]]] },
+  { id: "quick", e: "⚡", quick: 1, uz: ["Tezkor 15 daqiqa", "Vaqt kam bo'lgan kunlar uchun"], ru: ["Быстрые 15 минут", "Для дней, когда мало времени"],
+    ph: [[["15 daqiqa — faqat ikkovingiz uchun. Eshikni yoping.", "15 минут — только для вас двоих. Закройте дверь.", 1, 1]],
+      ["rom3", "dice"], ["rom4", "pose4"],
+      [["Tez, lekin mehr bilan: bir uzoq o'pich bilan yakunlang.", "Быстро, но с любовью: завершите долгим поцелуем.", 1, 1]]] }
 ];
 
 // ---- D3: Xotiralar daftari uchun mavzular ----
