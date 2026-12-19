@@ -342,7 +342,13 @@
   let RS = load("rs", null);
   if (RS && (!SCN(RS.id) || !RS.view)) RS = null;
   let RC = null, rsQ = false, rsAlT = null;
-  const RSL = () => { const sc = SCN(RS.id); return S.lang === "ru" ? sc.ru : sc.uz; };
+  // 2-qism bo'lsa: asosiy sahna + p2 (bosqichlar, yakun, kartalardagi yangi maqsadlar) birlashtiriladi
+  const RSL = () => {
+    const sc = SCN(RS.id), L = S.lang === "ru" ? sc.ru : sc.uz;
+    if (!RS.p2 || !sc.p2) return L;
+    const P = S.lang === "ru" ? sc.p2.ru : sc.p2.uz, mc = r => L.cards[r].map((c, i) => ({ ...c, ...P.cards[r][i] }));
+    return { ...L, ...P, cards: { a: mc("a"), b: mc("b") } };
+  };
   const rsSave = () => store("rs", RS);
   const cheatOn = () => !!S.cheatOK && S.mood !== "soft" && rtOK();
   const pA = () => RS && RS.v === "b" ? 2 : 1; // a rolini kim o'ynaydi
@@ -364,11 +370,11 @@
     if (RC) return consentHtml();
     if (TQ) return tqHtml();
     if (!RS) return rtGate() || rsList();
-    const sc = SCN(RS.id), L = RSL(), head = `<small>${sc.e} ${esc(tr(sc.uz.t, sc.ru.t))}</small>`;
+    const sc = SCN(RS.id), L = RSL(), head = `<small>${sc.e} ${sx(L.t)}</small>`;
     if (RS.view === "intro") {
       const roles = `<div class="roles"><div><b>${esc(nm(rp("a")))}</b> — ${sx(L.ra)}</div><div><b>${esc(nm(rp("b")))}</b> — ${sx(L.rb)}</div></div>`;
       const how = `<div class="how"><b>${esc(T("rsHowT"))}</b><ol>${["rsHow1", "rsHow2", sc.sus ? "rsHowS" : null, "rsHow3"].filter(Boolean).map(k => `<li>${esc(T(k))}</li>`).join("")}</ol></div>`;
-      return `<div class="gd lf rs"><h2>${sc.e} ${esc(tr(sc.uz.t, sc.ru.t))}</h2><p>${sx(L.d)}</p>${how}
+      return `<div class="gd lf rs"><h2>${sc.e} ${sx(L.t)}</h2><p>${sx(L.d)}</p>${RS.p2 && L.rec ? `<div class="how"><b>${esc(T("rsPrev"))}</b><p class="rtx">${sx(L.rec)}</p></div>` : ""}${how}
         ${sc.variants ? `<div class="lbl">${esc(T("rsVariant"))}</div><div class="seg col">${["a", "b"].map(v => `<button type="button" data-act="rvar" data-v="${v}" aria-pressed="${RS.v === v}">${sx(L["v" + v])}</button>`).join("")}</div>` : ""}
         ${roles}
         ${sc.sus ? `<div class="lbl">${esc(T("rsLevel"))}</div><div class="seg">${[0, 1, 2].map(v => `<button type="button" data-act="rlv" data-v="${v}" aria-pressed="${RS.lv === v}">${esc(T("rsLv" + v))}</button>`).join("")}</div><p class="gfree">${esc(T("rsLvT" + RS.lv))}</p>` : ""}
@@ -411,26 +417,26 @@
       const twk = RS.twAt[RS.i], tw = twk == null ? "" : L.tw[twk].to
         ? `<div class="tw"><small>${esc(T("rsTw"))}</small>${esc(T("rsTwFor").replace("{a}", nm(rp(L.tw[twk].to))))}</div>`
         : `<div class="tw"><small>${esc(T("rsTwAuto"))}</small>${sx(L.tw[twk].x)}</div>`;
-      const R = RS.run, run = !sc.sus ? "" : !R ? `<p class="gfree">${esc(T("rsReadyT").replace("{n}", stM(st)))}</p>`
+      const R = RS.run, run = !sc.sus ? "" : !R ? `<p class="gfree">${esc(T("rsReadyS").replace("{n}", stM(st)))}</p>`
         : R.done ? `<div class="rclock up">${esc(T(isLove(st) ? "rsLoveDone" : "rsTimeUp"))}</div>`
         : `<div class="rclock"><b>${mmss(Math.max(0, Math.ceil((R.end - Date.now()) / 1000)))}</b><span>${esc(T("rsPlay"))}</span>${R.at.length ? "" : `<button type="button" class="stt mini" data-act="rskip">${esc(T("rsSkip"))}</button>`}</div>`;
-      const ch = !c ? "" : pick == null
-        ? `<div class="chq"><b>${sx(c.q)}</b>${c.o.map((o, i) => `<button type="button" class="setb" data-act="rch" data-v="${i}"><b>${sx(o[0])}</b></button>`).join("")}</div>`
+      if (c && pick == null && RS.chOpen) return `<div class="gd lf rs st"><div class="sthd"><small>${sc.e} ${sx(L.t)}</small><span class="sph">${RS.i + 1}/${n}</span></div><h2>${esc(T("rsChH"))}</h2><div class="chq"><b>${sx(c.q)}</b>${c.o.map((o, i) => `<button type="button" class="setb" data-act="rch" data-v="${i}"><b>${sx(o[0])}</b></button>`).join("")}</div></div>`;
+      const ch = !c || pick == null ? ""
         : `<div class="tw"><small>${sx(c.o[pick][0])}</small>${sx(c.o[pick][1])}${c.o[pick][2] ? ` <em class="up">${esc(T("rsAn_up").replace("{n}", Math.round(c.o[pick][2] * LVK[RS.lv])))}</em>` : ""}</div>`;
-      return `<div class="gd lf rs st">${head}<div class="sph">${esc(T("rsStage").replace("{n}", RS.i + 1).replace("{m}", n))}</div><div class="sbar"><i style="width:${Math.round((RS.i + 1) / n * 100)}%"></i></div>${sus}${run}
+      return `<div class="gd lf rs st"><div class="sthd"><small>${sc.e} ${sx(L.t)}</small><span class="sph">${RS.i + 1}/${n}</span></div>${sus || `<div class="sbar"><i style="width:${Math.round((RS.i + 1) / n * 100)}%"></i></div>`}${run}
         <h2>${sx(st.t)}</h2>
-        <div class="lbl">${esc(T("rsWhat"))}</div><p class="rtx">${sx(st.x)}</p>
+        <p class="rtx">${sx(st.x)}</p>
         ${here ? `<div class="here"><b>${esc(T("rsHere"))} ${sx(here.n)}</b>${sx(here.x)}${RS.route.length > 1 ? `<small>${esc(T("rsRoute"))} ${RS.route.map(id => sx(L.pl[id].n)).join(" → ")}</small>` : ""}</div>` : ""}
         <div class="say"><small>${esc(T("rsSay").replace("{a}", nm(rp(st.s[0]))))}</small>«${sx(st.s[1])}»</div>
         ${isLove(st) && RS.love ? `<div class="tw love">${esc(T(RS.love === "hot" ? "rsLoveHot" : "rsLoveSoft"))}</div>` : ""}${an}${tw}${ch}
-        <div class="memo2">${esc(T(sc.sus ? "rsMemoS" : "rsMemo"))}</div>
-        <div class="rbtns"><button type="button" class="stt" data-act="rpeek">${esc(T("rsPeek"))}</button>${sc.sus ? "" : `<button type="button" class="stt mini" data-act="rtmr">${esc(T("stTimer"))} · ${esc(T("stMin").replace("{n}", st.m))}</button>`}</div>
-        ${stopBtn()}</div>`;
+        <div class="rbtns"><button type="button" class="stt mini" data-act="rpeek">${esc(T("rsPeek"))}</button>${sc.sus ? "" : `<button type="button" class="stt mini" data-act="rtmr">⏱ ${esc(T("stMin").replace("{n}", st.m))}</button>`}<button type="button" class="stt mini rstop${rsQ ? " q" : ""}" data-act="rstop">${esc(T(rsQ ? "rsStopQ" : "rsStop"))}</button></div></div>`;
     }
     if (RS.view === "check") {
-      const row = r => { const c = L.cards[r][RS.ci[r]], ok = RS.ok[r], n = nm(rp(r)); return `<div class="chk"><b>${esc(n)}</b>
-        ${[["rsQGoal", RS.soft && c.gs ? c.gs : c.g], ["rsQLine", "«" + c.l + "»"]].map(([k, t], i) => `<div class="cq"><span>${esc(T(k).replace("{a}", n))}</span><small>${sx(t)}</small><div class="yn">${[1, 0].map(y => `<button type="button" data-act="rok" data-v="${r}${i}" data-y="${y}" aria-pressed="${ok[i] === y}">${esc(T(y ? "rsYes" : "rsNo"))}</button>`).join("")}</div></div>`).join("")}</div>`; };
-      return `<div class="gd lf rs">${head}<h2>${esc(T("rsCheck"))}</h2><p class="rtx">${esc(T(sc.sus ? "rsCheckS" : "rsCheckT"))}</p>${row("a")}${row("b")}</div>`;
+      // Har bir savol alohida sahifada: a-maqsad, a-jumla, b-maqsad, b-jumla
+      const cp = RS.cp || 0, r = cp < 2 ? "a" : "b", i = cp % 2, c = L.cards[r][RS.ci[r]], n = nm(rp(r)), y0 = RS.ok[r][i];
+      const t = i ? "«" + c.l + "»" : RS.soft && c.gs ? c.gs : c.g;
+      return `<div class="gd lf rs ck"><div class="sthd"><small>${esc(T("rsCheck"))}</small><span class="sph">${cp + 1}/4</span></div>${cp ? "" : `<p class="rtx">${esc(T(sc.sus ? "rsCheckS" : "rsCheckT"))}</p>`}
+        <div class="cq"><span>${esc(T(i ? "rsQLine" : "rsQGoal").replace("{a}", n))}</span><div class="tw">${sx(t)}</div><div class="yn">${[1, 0].map(y => `<button type="button" data-act="rok" data-v="${r}${i}" data-y="${y}" aria-pressed="${y0 === y}">${esc(T(y ? "rsYes" : "rsNo"))}</button>`).join("")}</div></div></div>`;
     }
     if (RS.view === "vote") {
       const r = RS.vp < 2 ? "a" : "b";
@@ -445,7 +451,7 @@
       return `<div class="gd lf rs">${head}<h2>${esc(T(h))}</h2><p class="rtx">${txt}</p>
         ${RS.wish ? `<div class="tw">${esc(T("rsWish").replace("{a}", nm(rp(RS.wish))))}</div>` : ""}
         ${R === "fail" ? `<div class="tw pen">${esc(tr(...window.PENALTY[RS.pen]))}</div>${S.mood !== "soft" ? `<p class="gfree">${esc(T("rsHotLock"))}</p>` : ""}` : ""}
-        ${sc2}</div>`;
+        ${sc2}${sc.p2 && !RS.p2 && ["hot", "soft"].includes(R) ? `<div class="tw note">${esc(T("rsP2Saved"))}</div>` : ""}</div>`;
     }
     // exit — rollardan chiqish
     return `<div class="gd lf rs exit"><h2>${esc(T("rsExit"))}</h2><p class="rtx">${esc(T("rsExitT"))}</p>
@@ -468,7 +474,8 @@
       ? `<div class="lbl">${esc(T("rsHiddenOn"))}</div><div class="scg">${H.hidden.map(card).join("")}</div>`
       : `<button type="button" class="setb lock" data-act="rlock"><b>${esc(T("rsHidden"))}</b><span>${esc(T("rsHiddenD"))}</span></button>`;
     const old = RT && Date.now() - RT.at > M30 ? `<button type="button" class="setb lock" data-act="tqst"><b>${esc(T("rtOld"))}</b><span>${esc(T("rtOldD"))}</span></button>` : "";
-    return `<div class="gd lf rs"><h2>${esc(T("g_role"))}</h2>${old}<p class="rtx">${esc(T("rsIntro"))}</p><div class="scg">${H.main.map(card).join("")}</div>${hid}</div>`;
+    const N = load("rsnext", null), nx = N && SCN(N.id) && SCN(N.id).p2 ? `<div class="p2row"><button type="button" class="setb p2" data-act="rp2"><b>⏳ ${esc(T("rsP2"))}: ${SCN(N.id).e} ${esc(tr(SCN(N.id).uz.t, SCN(N.id).ru.t))}</b><span>${esc(T("rsP2D"))}</span></button><button type="button" class="p2x" data-act="rp2x" aria-label="${esc(T("del"))}">✕</button></div>` : "";
+    return `<div class="gd lf rs"><h2>${esc(T("g_role"))}</h2>${old}${nx}<p class="rtx">${esc(T("rsIntro"))}</p><div class="scg">${H.main.map(card).join("")}</div>${hid}</div>`;
   }
   function consentHtml() {
     if (RC.p === 1) return `<div class="gd pass"><div class="pic">📱</div><h2>${esc(T("rsCPass").replace("{n}", nm(2)))}</h2><button type="button" class="go" data-act="rcok">${esc(T("rsReady"))}</button></div>`;
@@ -586,7 +593,7 @@
   }
   function rsStart() {
     const L = RSL();
-    Object.assign(RS, { view: "secret", sp: 0, ci: { a: rnd(L.cards.a.length), b: rnd(L.cards.b.length) }, i: 0, sus: 0, run: null, pick: null, route: null, pos: 0, love: null, mid: 0, wish: null, soft: S.mood === "soft", tw: [], twAt: {}, chs: {}, ok: { a: [null, null], b: [null, null] }, al: null, an: null, tq: null, pk: null });
+    Object.assign(RS, { view: "secret", sp: 0, ci: RS.nci || { a: rnd(L.cards.a.length), b: rnd(L.cards.b.length) }, i: 0, sus: 0, run: null, pick: null, route: null, pos: 0, love: null, mid: 0, wish: null, soft: S.mood === "soft", tw: [], twAt: {}, chs: {}, ok: { a: [null, null], b: [null, null] }, al: null, an: null, tq: null, pk: null });
     audioOn(); markNight(); if (SCN(RS.id).sus) wake(true);
   }
   // Xavf signallari (shubhali sahnalar): bosqich vaqti yurayotganda — o'ynab turganingizda keladi
@@ -671,6 +678,7 @@
       if (sc.sus && !RS.run) return rsRun();
       if (L.st[RS.i].pick && !RS.route) { if (!RS.pick) RS.pick = { sp: 0, c: {} }; else if (RS.pick.sp % 2 === 0) RS.pick.sp++; return; }
       if (RS.pick) RS.pick.sp = 5;
+      if (L.st[RS.i].ch && RS.chs[RS.i] == null) { RS.chOpen = 1; return; }
       rsClear(); stTimerStop(); RS.an = null; RS.run = null; RS.i++; rsQ = false;
       if (RS.i >= L.st.length) { RS.view = "check"; wake(false); }
       else {
@@ -682,6 +690,7 @@
       return;
     }
     if (RS.view === "check") {
+      if ((RS.cp || 0) < 3) { RS.cp = (RS.cp || 0) + 1; return; }
       const pa = (RS.ok.a[0] || 0) + (RS.ok.a[1] || 0), pb = (RS.ok.b[0] || 0) + (RS.ok.b[1] || 0); RS.pts = [pa, pb];
       if (!sc.sus && pa + pb < 2) return Object.assign(RS, { view: "end", res: "fail", pen: rnd(window.PENALTY.length) });
       if (sc.hidden) return Object.assign(RS, { view: "end", res: "ok" });
@@ -689,7 +698,12 @@
       return Object.assign(RS, { view: "vote", vp: 0, vt: {} });
     }
     if (RS.view === "vote") { RS.vp++; return; }
-    if (RS.view === "end") { RS.view = "exit"; return; }
+    if (RS.view === "end") {
+      // 1-qism yaxshi tugasa — 2-qism saqlanadi; 2-qism tugasa — o'chiriladi
+      if (sc.p2 && !RS.p2 && ["hot", "soft"].includes(RS.res)) store("rsnext", { id: RS.id, ci: RS.ci, v: RS.v, lv: RS.lv });
+      if (RS.p2) store("rsnext", null);
+      RS.view = "exit"; return;
+    }
     if (RS.view === "exit") { RS = null; chime(); }
   }
   function rsAct(b) {
@@ -697,6 +711,8 @@
     if (a !== "rstop") rsQ = false;
     if (a.startsWith("tq")) { tqAct(a, v, b); return lifeRe(a === "tqn"); }
     if (a === "rgo") rsOpen(v);
+    if (a === "rp2") { const N = load("rsnext", null); if (N && SCN(N.id)) RS = { id: N.id, view: "intro", v: N.v || "a", lv: N.lv == null ? 1 : N.lv, p2: 1, nci: N.ci }; }
+    if (a === "rp2x") store("rsnext", null);
     if (a === "rback") RS = null;
     if (a === "rvar") RS.v = v;
     if (a === "rlv") RS.lv = +v;
@@ -723,7 +739,7 @@
       }
     }
     if (a === "rch") {
-      const o = RSL().st[RS.i].ch.o[+v]; RS.chs[RS.i] = +v;
+      const o = RSL().st[RS.i].ch.o[+v]; RS.chs[RS.i] = +v; RS.chOpen = 0;
       if (o[2] && rsSus(Math.round(o[2] * LVK[RS.lv]))) return lifeRe();
     }
     if (a === "ral" && RS.al) return rsResolve(+v);
@@ -1094,12 +1110,12 @@
       if (RS.pk) return RS.pk.sp < 0 ? null : RS.pk.sp ? "rsHid" : "rsShow";
       if (RS.tq) return RS.tq.sp ? "rsHid" : "rsShow";
       const L = RSL(), st = L.st[RS.i];
-      if (st.ch && RS.chs[RS.i] == null) return null;
+      if (st.ch && RS.chs[RS.i] == null && RS.chOpen) return null;
       if (SCN(RS.id).sus) { if (!RS.run) return "rsGoStage"; if (!RS.run.done) return null; }
       if (st.pick && !RS.route) return !RS.pick ? "rsPickGo" : RS.pick.sp % 2 ? null : "rsShow";
       return RS.i === L.st.length - 1 ? "rsReveal" : "rsNext";
     }
-    if (V === "check") return [...RS.ok.a, ...RS.ok.b].some(x => x == null) ? null : "rsResult";
+    if (V === "check") { const cp = RS.cp || 0; return RS.ok[cp < 2 ? "a" : "b"][cp % 2] == null ? null : cp === 3 ? "rsResult" : "rsNext"; }
     if (V === "vote") return RS.vp % 2 ? null : "rsShow";
     if (V === "end") return "rsGo";
     return "rsFinish";
