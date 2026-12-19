@@ -76,6 +76,7 @@
     { id: "jar", art: "act", type: "life" },
     { id: "memo", art: "cmd", type: "life" },
     { id: "role", art: "lips", type: "life" },
+    { id: "read", art: "act", type: "life" },
     { id: "sets", art: "act", type: "life" },
     { id: "stories", art: "lips", type: "life" },
     { id: "help", art: "cmd", type: "life" }
@@ -312,6 +313,18 @@
   // ---- Biz uchun: kuponlar, 30 kunlik sinov, sanalar, istaklar ko'zasi ----
   let CPN = load("coupons", []), CH = load("challenge", null), DATES = load("dates", []), JAR = load("jar", { w: [], d: 0 });
   const LV = { pick: false, from: null, form: false, cur: null };
+  // Maqolalar: AV.cur — ochiq maqola, AV.pg — sahifa; READ — o'qilganlar
+  const AV = { cur: null, pg: 0 }, READ = new Set(load("read", []));
+  const ART_ = id => window.ARTICLES.find(x => x.id === id);
+  const arL = a => S.lang === "ru" ? a.ru : a.uz;
+  const arRow = a => `<button type="button" class="arow" data-art="${a.id}"><i>${a.e}</i><span><b>${esc(tr(a.uz.t, a.ru.t))}</b><small>${esc(tr(a.uz.d, a.ru.d))}</small></span><em>${READ.has(a.id) ? "✓" : esc(T("arMin").replace("{n}", a.min))}</em></button>`;
+  function readHtml() {
+    if (!AV.cur || !ART_(AV.cur)) return `<div class="gd lf"><h2>📖 ${esc(T("g_read"))}</h2><div class="arl">${window.ARTICLES.map(arRow).join("")}</div></div>`;
+    const a = ART_(AV.cur), L = arL(a), P = L.p[AV.pg], n = L.p.length;
+    return `<div class="gd lf rt ar"><div class="rthd"><small>${a.e} ${esc(tr(a.uz.t, a.ru.t))}</small><b class="arpg">${AV.pg + 1}/${n}</b></div><div class="rtbar"><i style="width:${((AV.pg + 1) / n) * 100}%"></i></div>
+      <h2>${esc(tr(P.h, P.h))}</h2><p class="rtx">${esc(S.lang === "uz-cyrl" ? window.toCyr(P.x) : P.x)}</p>
+      <div class="arnav">${AV.pg ? `<button type="button" class="rtbk" data-act="arp">‹ ${esc(T("rtBk"))}</button>` : "<span></span>"}<button type="button" class="rtbk" data-act="arl">${esc(T("arList"))}</button></div></div>`;
+  }
   const tr = (uz, ru) => S.lang === "ru" ? ru : S.lang === "uz-cyrl" ? window.toCyr(uz) : uz;
   const raw = t => t; // foydalanuvchi matni o'zgarmaydi
   const dkN = k => Date.UTC(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.slice(8, 10)) / 864e5;
@@ -1036,6 +1049,7 @@
     if (id === "help") return helpHtml();
     if (id === "memo") return memoHtml();
     if (id === "role") return roleHtml();
+    if (id === "read") return readHtml();
     if (id === "sets") return setsHtml();
     if (id === "coupons") {
       if (LV.pick) {
@@ -1096,6 +1110,7 @@
     if (id === "stories") k = SV.view === "list" ? "sWrite" : SV.view === "write" || SV.view === "preview" ? "sSend" : null;
     if (id === "memo") k = MV.view === "list" && (MV.items || !MM.ct) ? "mmWrite" : null;
     if (id === "role") { k = rsBtn(); rsArm(); }
+    if (id === "read") k = AV.cur && ART_(AV.cur) ? (AV.pg >= arL(ART_(AV.cur)).p.length - 1 ? "arDone" : "arNext") : null;
     if (id === "sets") k = ST && !stWho && ST.i < ST.q.length ? (ST.i === ST.q.length - 1 ? "gFinish" : "stNext") : null;
     if (id === "coupons") k = LV.pick ? null : "cpGive";
     if (id === "challenge") { const d = chDayNo(); k = !CH ? "gStart" : d > 30 ? "chRestart" : CH.done.includes(d) ? null : "chDone"; }
@@ -1120,6 +1135,10 @@
     if (id === "coupons") { LV.pick = true; LV.from = S.me || "1"; }
     if (id === "challenge") { const d = chDayNo(); if (!CH || d > 30) CH = { start: dayKey(), done: [] }; else if (!CH.done.includes(d)) { CH.done.push(d); chime(); } store("challenge", CH); }
     if (id === "dates") LV.form = true;
+    if (id === "read" && AV.cur) {
+      if (AV.pg < arL(ART_(AV.cur)).p.length - 1) AV.pg++;
+      else { READ.add(AV.cur); store("read", [...READ]); AV.cur = null; toast("arDoneT"); chime(); }
+    }
     if (id === "jar" && JAR.w.length) { LV.cur = JAR.w[Math.floor(Math.random() * JAR.w.length)]; chime(); }
     renderCard(true); lifeBtns();
   }
@@ -1129,6 +1148,11 @@
     if (S.mode === "stories") return storiesAct(b);
     if (S.mode === "help") return helpAct(b);
     if (S.mode === "role") return rsAct(b);
+    if (S.mode === "read") {
+      if (a === "arp" && AV.pg) AV.pg--;
+      if (a === "arl") AV.cur = null;
+      return lifeRe();
+    }
     if (a === "stmr") return stTimer(b);
     if (a === "slen") S.setlen = b.dataset.v, saveS();
     if (a === "sgo") { const st = window.SETS.find(x => x.id === b.dataset.v); if (st.blind === 1) stWho = st.id; else { setStart(st.id, 0); markNight(); chime(); } }
@@ -1275,8 +1299,8 @@
   const banner = (id, top, title, desc, art) => `<button type="button" class="banner" data-go="${id}" style="--t:${TINT[id]};--pic:${esc(ART[art])}"><small>${top}</small><b>${esc(title)}</b><span>${esc(desc)}</span></button>`;
   const helpRow = () => `<button class="helpcard" data-go="help"><span class="hi" aria-hidden="true">🤝</span><span class="ht"><b>${esc(T("hCard"))}</b><small>${esc(T("hCardT"))}</small></span><span class="ha" aria-hidden="true">›</span></button>`;
   function paintTabs() {
-    const t = ["today", "games", "us"].includes(S.tab) ? S.tab : "today";
-    for (const k of ["today", "games", "us"]) $("tab-" + k).hidden = k !== t;
+    const t = ["today", "games", "guides", "us"].includes(S.tab) ? S.tab : "today";
+    for (const k of ["today", "games", "guides", "us"]) $("tab-" + k).hidden = k !== t;
     for (const b of $("tabbar").children) b.setAttribute("aria-current", b.dataset.tab === t ? "page" : "false");
   }
   const tile = id => `<button type="button" class="tile" data-go="${id}" style="--t:${TINT[id]}">${icon(id)}<b>${esc(T(id === "limits" ? "limitsBtn" : "g_" + id))}</b><span>${esc(T("gd_" + id))}</span></button>`;
@@ -1311,7 +1335,9 @@
     paintDots();
     // O'yinlar va Biz bo'limlari
     $("tab-games").innerHTML = banner("sets", window.SETS.map(x => x.e).filter((e, i, a) => a.indexOf(e) === i).join(" "), T("gNights"), T("gd_sets"), "act")
-      + `<div class="grid2">${HOME.games.map(gcard).join("")}</div><div class="lbl">${esc(T("gGuides"))}</div><div class="grid2">${HOME.guides.map(gcard).join("")}</div>`;
+      + `<div class="grid2">${HOME.games.map(gcard).join("")}</div>`;
+    $("tab-guides").innerHTML = `<div class="lbl">${esc(T("gPractical"))}</div><div class="grid2">${HOME.guides.map(gcard).join("")}</div>`
+      + `<div class="lbl">📖 ${esc(T("g_read"))}</div><div class="arl">${window.ARTICLES.map(arRow).join("")}</div>${helpRow()}`;
     $("tab-us").innerHTML = banner("stories", "📖", T("g_stories"), T("gd_stories"), "lips")
       + `<div class="grid2">${HOME.us.map(gcard).join("")}</div>${helpRow()}`;
     if (window.BE) window.BE.unread().then(n => { const t = document.querySelector('.banner[data-go="stories"]'); if (t) t.classList.toggle("dot", n > 0); $("usdot").hidden = !n; });
@@ -1581,6 +1607,8 @@
         if (!(ST && ST.id === st.id && ST.i < ST.q.length)) { stTimerStop(); ST = null; stWho = null; if (st.blind === 1) stWho = st.id; else { setStart(st.id, 0); markNight(); } }
         enter("sets"); return;
       }
+      const ar = e.target.closest("[data-art]");
+      if (ar) { AV.cur = ar.dataset.art; AV.pg = 0; enter("read"); return; }
       const b = e.target.closest("[data-go]"); if (!b) return;
       if (b.dataset.go === "limits") { limHome = true; open("limits"); return; }
       if (b.dataset.go === "stories") Object.assign(SV, { view: "list", pub: null });
