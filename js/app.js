@@ -79,7 +79,8 @@
     { id: "read", art: "act", type: "life" },
     { id: "sets", art: "act", type: "life" },
     { id: "stories", art: "lips", type: "life" },
-    { id: "help", art: "cmd", type: "life" }
+    { id: "help", art: "cmd", type: "life" },
+    { id: "pair", art: "lips", type: "life" }
   ];
   const game = () => GAMES.find(g => g.id === S.mode) || GAMES[0];
 
@@ -1059,6 +1060,156 @@
     if (tg && tg.openTelegramLink) tg.openTelegramLink(url); else window.open(url, "_blank", "noopener");
   }
 
+
+  // ---- Ikki telefon rejimi (server: window.PAIR, js/pair.js) ----
+  const PV = { view: null, busy: false, err: "", ok: "", q: null };
+  const PS = () => window.PAIR ? window.PAIR.s : { st: "off" };
+  const dtm = t => { const d = new Date(t); return dt(t) + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+  const partner = () => nm(S.me === "2" ? 1 : 2);
+  function pairRe() {
+    if (S.mode !== "pair" || !$("home").hidden) return;
+    const keep = {}, f = document.activeElement && document.activeElement.id;
+    for (const el of $("card").querySelectorAll("input,textarea")) if (el.id) keep[el.id] = el.value;
+    lifeRe(true);
+    for (const id in keep) if ($(id)) $(id).value = keep[id];
+    if (f && $(f)) $(f).focus();
+    if (PV.view === "msgs") { const c = $("pchat"); if (c) c.scrollTop = c.scrollHeight; }
+  }
+  function pairStatus() {
+    const s = PS();
+    if (s.st === "on") return s.members.length > 1 ? T("pStOn") + (s.unread ? " · 💌 " + T("pNew").replace("{n}", s.unread) : "") : T("pStCode");
+    if (s.st === "wait") return T("pStWait");
+    if (s.st === "load" || (s.st === "off" && window.PAIR && window.PAIR.used)) return T("pStLoad");
+    return T("pStOff");
+  }
+  const pairRow = () => `<button class="helpcard pairc${PS().unread ? " dot" : ""}" data-go="pair"><span class="hi" aria-hidden="true">📱</span><span class="ht"><b>${esc(T("g_pair"))}</b><small id="pairst">${esc(pairStatus())}</small></span><span class="ha" aria-hidden="true">›</span></button>`;
+  let svUnread = 0;
+  function usDot() {
+    $("usdot").hidden = !(svUnread || PS().unread);
+    const r = document.querySelector(".pairc"); if (r) { r.classList.toggle("dot", !!PS().unread); $("pairst").textContent = pairStatus(); }
+  }
+  function pairHook() {
+    if (!window.PAIR) return;
+    window.PAIR.on((s, ev) => {
+      if (ev === "gone") { PV.view = null; toast("pGone"); }
+      if (S.mode === "pair" && PV.view === "msgs" && s.um && $("home").hidden) window.PAIR.seen();
+      usDot(); pairRe();
+    });
+    if (window.PAIR.used) setTimeout(() => window.PAIR.start(), 900);
+  }
+  const pBtn = (act, k, cls, extra) => `<button type="button" class="${cls || "more"}" data-act="${act}"${extra || ""}${PV.busy ? " disabled" : ""}>${esc(T(k))}</button>`;
+  const pMsg = () => (PV.err ? `<p class="perr" role="alert">${esc(PV.err)}</p>` : "") + (PV.ok ? `<p class="pok">${esc(PV.ok)}</p>` : "");
+  const pBack = (to) => `<button type="button" class="back" data-act="pv" data-v="${to || ""}">${esc(T("pBack"))}</button>`;
+  const fp = s => `<div class="pfp">${s.split(" ").map(e => `<span>${e}</span>`).join("")}</div>`;
+  // Asosiy amal pastdagi katta tugmada (boshqa o'yinlardagidek)
+  function pairMain() {
+    const s = PS(), v = PV.view;
+    if (s.st === "err") return { k: "pRetry", act: "pretry" };
+    if (v === "acct" && s.uid) return PV.q === "del" ? { k: "pDelGo", act: "pdodel" } : null;
+    if (s.st === "out") return v === "reg" ? { k: "pReg", act: "pdoreg" } : v === "login" ? { k: "pLogin", act: "pdolog" } : v === "forgot" ? { k: "pResetGo", act: "pdofgt" } : { k: "pReg", act: "pv", v: "reg" };
+    if (s.st === "nopair") return v === "join" ? { k: "pJoinGo", act: "pdojoin" } : { k: "pMk", act: "pmk" };
+    if (s.st === "removed") return { k: "pAgain", act: "pagain" };
+    if (s.st !== "on") return null;
+    if (s.pend.length) return { k: "pAppOk", act: "pok", id: s.pend[0].id };
+    if (s.members.length < 2) return s.code ? null : { k: "pCodeNew", act: "pnew" };
+    if (v === "msgs") return { k: "pSend", act: "psend" };
+    if (!v) return { k: "pMsgs", act: "pv", v: "msgs" };
+    return null;
+  }
+  function pairHtml() {
+    const s = PS(), v = PV.view, W = x => `<div class="gd lf pr">${x}</div>`;
+    if (s.st === "off") { setTimeout(() => window.PAIR && window.PAIR.start()); return W(`<h2>${esc(T("g_pair"))}</h2><p class="pc">${esc(T("pStLoad"))}</p>`); }
+    if (s.st === "load") return W(`<h2>${esc(T("g_pair"))}</h2><p class="pc">${esc(T("pStLoad"))}</p>`);
+    if (s.st === "err") return W(`<h2>${esc(T("g_pair"))}</h2><p class="perr">${esc(T("pE_" + s.err) || T("pE_gen"))}</p>`);
+    if (v === "acct" && s.uid) {
+      return W(`${pBack()}<h2>${esc(T("pAcctH"))}</h2><p class="pc"><b>${esc(s.email)}</b></p><p class="gfree">${esc(T("pPriv"))}</p>${pMsg()}
+        ${pBtn("pout", "pOut")}
+        ${PV.q === "del" ? `<p class="gfree">${esc(T("pDelAccT"))}</p><input id="pdpw" type="password" autocomplete="current-password" placeholder="${esc(T("pPassL"))}">` : pBtn("pdel", "pDelAcc", "more warn")}`);
+    }
+    if (s.st === "out") {
+      if (v === "reg" || v === "login") {
+        const r = v === "reg";
+        return W(`${pBack()}<h2>${esc(T(r ? "pReg" : "pLogin"))}</h2>
+          <input id="pem" type="email" autocomplete="email" inputmode="email" autocapitalize="off" placeholder="${esc(T("pEmail"))}">
+          <input id="ppw" type="password" autocomplete="${r ? "new-password" : "current-password"}" placeholder="${esc(T(r ? "pPass" : "pPassL"))}">
+          ${r ? `<input id="ppw2" type="password" autocomplete="new-password" placeholder="${esc(T("pPass2"))}">` : ""}
+          ${pMsg()}${r ? `<p class="gfree">${esc(T("pPriv"))}</p>` : `<button type="button" class="plink" data-act="pv" data-v="forgot">${esc(T("pForgot"))}</button>`}
+          <button type="button" class="plink" data-act="pv" data-v="${r ? "login" : "reg"}">${esc(T(r ? "pHave" : "pNoAcc"))}</button>`);
+      }
+      if (v === "forgot") return W(`${pBack("login")}<h2>${esc(T("pResetH"))}</h2><p class="gfree">${esc(T("pResetT"))}</p>
+          <input id="pem" type="email" autocomplete="email" inputmode="email" autocapitalize="off" placeholder="${esc(T("pEmail"))}">${pMsg()}`);
+      return W(`<h2>📱 ${esc(T("pIntroH"))}</h2><p class="psm">${esc(T("pIntro"))}</p><ul class="pli">${[1, 2, 3, 4].map(i => `<li>${esc(T("pI" + i))}</li>`).join("")}</ul>
+        <button type="button" class="plink" data-act="pv" data-v="login">${esc(T("pHave"))}</button>`);
+    }
+    const acct = `<button type="button" class="plink" data-act="pv" data-v="acct">👤 ${esc(s.email)}</button>`;
+    if (s.st === "nopair") {
+      if (v === "join") return W(`${pBack()}<h2>${esc(T("pJoinH"))}</h2>
+        <input id="pcode" class="pcin" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="${esc(T("pJoinPh"))}">${pMsg()}`);
+      return W(`<h2>🔗 ${esc(T("pNoPairH"))}</h2><p>${esc(T("pNoPairT"))}</p>${pMsg()}${pBtn("pv", "pJoin", "more", ' data-v="join"')}${acct}`);
+    }
+    if (s.st === "wait") return W(`<h2>⏳ ${esc(T("pWaitH"))}</h2><p class="psm">${esc(T("pWaitT"))}</p>${fp(s.fp)}<p class="gfree">${esc(T("pWaitN"))}</p>${acct}`);
+    if (s.st === "removed") return W(`<h2>${esc(T("pRemH"))}</h2><p>${esc(T("pRemT"))}</p>${pMsg()}${acct}`);
+    // st === "on". Tasdiq so'rovi bo'lsa — alohida ekran
+    if (s.pend.length) {
+      const d = s.pend[0];
+      return W(`<h2>🔔 ${esc(T("pAppH"))}</h2><p class="pc"><b>${esc(d.mine ? T("pAppMe") : T("pAppP") + " · " + partner())}</b></p><p class="psm">${esc(T("pAppT"))}</p>${fp(d.fp)}${pMsg()}
+        ${pBtn("pno", "pAppNo", "more", ` data-id="${d.id}"`)}`);
+    }
+    if (s.members.length < 2) {
+      return W(`<h2>🔗 ${esc(T("pCodeH"))}</h2>${s.code ? `<div class="pcode">${esc(s.code)}</div><p class="psm">${esc(T("pCodeT"))}</p>${pBtn("pnew", "pCodeNew", "plink")}` : ""}${pMsg()}
+        ${PV.q === "unl" ? `<p class="gfree">${esc(T("pUnlinkD"))}</p>` : ""}${pBtn("punl", PV.q === "unl" ? "pUnlinkQ" : "pUnlink", "plink warn")}${acct}`);
+    }
+    if (v === "msgs") {
+      return W(`${pBack()}<h2>${esc(T("pMsgs"))}</h2><p class="gfree">${esc(T("pE2E"))}</p>
+        <div class="chat pchat" id="pchat">${s.msgs.length ? s.msgs.map(m => `<div class="msg ${m.me ? "me" : "ad"}"><small>${esc(m.me ? T("pYou") : partner())} · ${dtm(m.t)}</small>${m.x == null ? esc(T("pBad")) : esc(m.x)}</div>`).join("") : `<p class="gfree">${esc(T("pNoMsg"))}</p>`}</div>
+        <textarea id="pmsg" rows="2" maxlength="4000" placeholder="${esc(T("pMsgPh"))}"></textarea>${pMsg()}`);
+    }
+    if (v === "devs") {
+      return W(`${pBack()}<h2>${esc(T("pDevs"))}</h2><p class="gfree">${esc(T("pDevNote"))}</p>${pMsg()}
+        ${s.devs.slice().sort((a, b) => (b.id === s.myDid) - (a.id === s.myDid) || (b.uid === s.uid) - (a.uid === s.uid)).map(d => `<div class="pdev" data-dev="${d.id === s.myDid ? "me" : d.uid === s.uid ? "mine" : "his"}"><span><b>${esc(T(d.id === s.myDid ? "pDevMe" : d.uid === s.uid ? "pDevMine" : "pDevHis"))}</b><small>${d.at ? dtm(d.at.toMillis()) : ""}${d.ok ? "" : " · " + esc(T("pDevWait"))}</small></span>
+          ${d.id !== s.myDid && d.uid === s.uid ? pBtn("pdevdel", PV.q === "dd" + d.id ? "pDevDelQ" : "pDevDel", "pdel", ` data-id="${d.id}"`) : ""}</div>`).join("")}`);
+    }
+    return W(`<h2>${esc(T("pOnH"))}</h2><p>${esc(T("pOnT").replace("{a}", nm(1)).replace("{b}", nm(2)))}</p>${pMsg()}
+      ${s.um ? `<p class="pc pnew">💌 ${esc(T("pNew").replace("{n}", s.um))}</p>` : ""}
+      ${pBtn("pv", "pDevs", "more", ' data-v="devs"')}${pBtn("pv", "pAcct", "more", ' data-v="acct"')}
+      <p class="gfree">${esc(T("pSoon"))}</p>
+      ${PV.q === "unl" ? `<p class="gfree">${esc(T("pUnlinkD"))}</p>` : ""}${pBtn("punl", PV.q === "unl" ? "pUnlinkQ" : "pUnlink", "plink warn")}`);
+  }
+  async function pRun(fn, ok) {
+    if (PV.busy) return;
+    PV.busy = true; PV.err = ""; PV.ok = ""; pairRe();
+    try { await fn(); if (ok) toast(ok); }
+    catch (e) { PV.err = T("pE_" + (e && e.code)) || T("pE_gen"); }
+    PV.busy = false; pairRe();
+  }
+  function pairAct(b) {
+    const a = b.dataset.act, P_ = window.PAIR, val = id => ($(id) ? $(id).value.trim() : "");
+    if (!["punl", "pdevdel", "pdel", "pdodel"].includes(a)) PV.q = null;
+    if (a === "pv") { PV.view = b.dataset.v || null; PV.err = PV.ok = ""; if (PV.view === "msgs") P_.seen(); lifeRe(); if (PV.view === "msgs") pairRe(); return; }
+    if (a === "pretry") return P_.start();
+    const em = val("pem"), pw = $("ppw") ? $("ppw").value : "";
+    const bad = k => { PV.err = T("pE_" + k); PV.ok = ""; pairRe(); };
+    if (a === "pdoreg" || a === "pdolog" || a === "pdofgt") {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) return bad("mail");
+      if (a === "pdofgt") return pRun(async () => { await P_.reset(em); PV.ok = T("pResetSent"); });
+      if (a === "pdoreg" && pw.length < 8) return bad("pass");
+      if (a === "pdoreg" && pw !== $("ppw2").value) return bad("pass2");
+      if (!pw) return bad("cred");
+      return pRun(async () => { await (a === "pdoreg" ? P_.signUp(em, pw) : P_.signIn(em, pw)); PV.view = null; });
+    }
+    if (a === "pmk") return pRun(() => P_.create());
+    if (a === "pnew") return pRun(() => P_.newCode());
+    if (a === "pdojoin") { const c = val("pcode").toUpperCase(); if (c.length !== 6) return bad("code"); return pRun(async () => { await P_.join(c); PV.view = null; }); }
+    if (a === "pok") return pRun(() => P_.approve(b.dataset.id));
+    if (a === "pno") return pRun(() => P_.reject(b.dataset.id));
+    if (a === "pagain") return pRun(() => P_.again());
+    if (a === "psend") { const x = val("pmsg"); if (!x) return; return pRun(async () => { await P_.send(x); $("pmsg").value = ""; P_.seen(); }); }
+    if (a === "pdevdel") { const k = "dd" + b.dataset.id; if (PV.q !== k) { PV.q = k; return pairRe(); } PV.q = null; return pRun(() => P_.reject(b.dataset.id)); }
+    if (a === "punl") { if (PV.q !== "unl") { PV.q = "unl"; return pairRe(); } PV.q = null; return pRun(async () => { await P_.unlink(); PV.view = null; }, "pUnlinked"); }
+    if (a === "pout") return pRun(async () => { await P_.signOut(); PV.view = null; });
+    if (a === "pdel") { PV.q = "del"; return pairRe(); }
+    if (a === "pdodel") { const p2 = $("pdpw") ? $("pdpw").value : ""; if (!p2) return bad("cred"); return pRun(async () => { await P_.deleteAccount(p2); PV.view = null; }, "pDelDone"); }
+  }
   function lifeHtml() {
     const id = S.mode;
     if (id === "stories") return storiesHtml();
@@ -1066,6 +1217,7 @@
     if (id === "memo") return memoHtml();
     if (id === "role") return roleHtml();
     if (id === "read") return readHtml();
+    if (id === "pair") return pairHtml();
     if (id === "sets") return setsHtml();
     if (id === "coupons") {
       if (LV.pick) {
@@ -1126,6 +1278,7 @@
     if (id === "stories") k = SV.view === "list" ? "sWrite" : SV.view === "write" || SV.view === "preview" ? "sSend" : null;
     if (id === "memo") k = MV.view === "list" && (MV.items || !MM.ct) ? "mmWrite" : null;
     if (id === "role") { k = rsBtn(); rsArm(); }
+    if (id === "pair") { const m = pairMain(); k = m && (PV.busy ? "pWait" : m.k); }
     if (id === "read") k = AV.cur && ART_(AV.cur) ? (AV.pg >= arL(ART_(AV.cur)).p.length - 1 ? "arDone" : "arNext") : null;
     if (id === "sets") k = ST && !stWho && ST.i < ST.q.length ? (ST.i === ST.q.length - 1 ? "gFinish" : "stNext") : null;
     if (id === "coupons") k = LV.pick ? null : "cpGive";
@@ -1139,6 +1292,7 @@
   function lifeDraw() {
     const id = S.mode;
     if (id === "stories") return storiesDraw();
+    if (id === "pair") { const m = pairMain(); if (m) pairAct({ dataset: { act: m.act, v: m.v || "", id: m.id || "" } }); return; }
     if (id === "memo") MV.view = "form";
     if (id === "role") {
       rsQ = false;
@@ -1164,6 +1318,7 @@
     if (S.mode === "stories") return storiesAct(b);
     if (S.mode === "help") return helpAct(b);
     if (S.mode === "role") return rsAct(b);
+    if (S.mode === "pair") return pairAct(b);
     if (S.mode === "read") {
       if (a === "arp" && AV.pg) AV.pg--;
       if (a === "arl") AV.cur = null;
@@ -1309,7 +1464,7 @@
     match: `${HEART(17, 22, 2)}${HEART(31, 28, 2)}<path d="M8 40h32"/>`,
     limits: `<path d="M24 6l14 5v11c0 9-6 15.5-14 19.5C16 37.5 10 31 10 22V11z"/>${HEART(24, 23, 1.3)}`
   };
-  const TINT = { main: "255,92,122", blind: "150,90,220", dice: "242,196,109", wheel: "255,120,90", qa: "90,170,220", massage: "230,150,110", guide: "255,92,160", limits: "160,200,140", match: "255,92,122", coupons: "242,160,90", challenge: "120,190,160", dates: "240,200,110", jar: "170,140,230", memo: "200,150,110", stories: "255,140,170", help: "242,196,109", role: "230,110,170", sets: "255,120,80" };
+  const TINT = { main: "255,92,122", blind: "150,90,220", dice: "242,196,109", wheel: "255,120,90", qa: "90,170,220", massage: "230,150,110", guide: "255,92,160", limits: "160,200,140", match: "255,92,122", coupons: "242,160,90", challenge: "120,190,160", dates: "240,200,110", jar: "170,140,230", memo: "200,150,110", stories: "255,140,170", help: "242,196,109", role: "230,110,170", sets: "255,120,80", pair: "255,92,122" };
   const icon = id => `<span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true">${ICONS[id]}</svg></span>`;
   const gcard = id => { const g = GAMES.find(x => x.id === id); return `<button type="button" class="gcard" data-go="${id}" style="--t:${TINT[id]};--pic:${esc(ART[g.art])}">${icon(id)}<b>${esc(T("g_" + id))}</b><span>${esc(T("gd_" + id))}</span></button>`; };
   const banner = (id, top, title, desc, art) => `<button type="button" class="banner" data-go="${id}" style="--t:${TINT[id]};--pic:${esc(ART[art])}"><small>${top}</small><b>${esc(title)}</b><span>${esc(desc)}</span></button>`;
@@ -1354,9 +1509,9 @@
       + `<div class="grid2">${HOME.games.map(gcard).join("")}</div>`;
     $("tab-guides").innerHTML = `<div class="lbl">${esc(T("gPractical"))}</div><div class="grid2">${HOME.guides.map(gcard).join("")}</div>`
       + `<div class="lbl">📖 ${esc(T("g_read"))}</div><div class="arl">${window.ARTICLES.map(arRow).join("")}</div>${helpRow()}`;
-    $("tab-us").innerHTML = banner("stories", "📖", T("g_stories"), T("gd_stories"), "lips")
+    $("tab-us").innerHTML = banner("stories", "📖", T("g_stories"), T("gd_stories"), "lips") + pairRow()
       + `<div class="grid2">${HOME.us.map(gcard).join("")}</div>${helpRow()}`;
-    if (window.BE) window.BE.unread().then(n => { const t = document.querySelector('.banner[data-go="stories"]'); if (t) t.classList.toggle("dot", n > 0); $("usdot").hidden = !n; });
+    if (window.BE) window.BE.unread().then(n => { const t = document.querySelector('.banner[data-go="stories"]'); if (t) t.classList.toggle("dot", n > 0); svUnread = n; usDot(); });
     paintTabs();
     // Eng yaqin muhim sana (60 kun ichida)
     const nd = DATES.map(x => ({ x, n: nextDate(x.d) })).filter(o => o.n.days <= 60).sort((a, b) => a.n.days - b.n.days)[0];
@@ -1702,6 +1857,7 @@
     // Ochilish ekranini yopish
     const sp = $("splash");
     setTimeout(() => { sp.classList.add("out"); setTimeout(() => sp.remove(), 500); gate(setup); }, 700);
+    pairHook();
   }
 
   // Internetsiz ishlash (faqat https yoki localhost sahifada)

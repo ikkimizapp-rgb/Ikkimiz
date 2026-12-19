@@ -1,0 +1,68 @@
+rules_version = '2';
+// Ikkimiz — Firestore xavfsizlik qoidalari.
+// Firebase Console → Firestore Database → Rules oynasiga to'liq nusxalab qo'yiladi va Publish bosiladi.
+// Tamoyil: har bir juftlik faqat o'z yozuvlarini ko'radi; xatlar serverga faqat shifrlangan holda tushadi.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signed() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function member(pid) {
+      return signed() && exists(/databases/$(db)/documents/pairs/$(pid))
+        && me() in get(/databases/$(db)/documents/pairs/$(pid)).data.members;
+    }
+    function only(keys) { return request.resource.data.keys().hasOnly(keys); }
+    function str(v, n) { return v is string && v.size() <= n; }
+
+    // Foydalanuvchi: faqat qaysi juftlikka tegishli ekani
+    match /users/{uid} {
+      allow read, delete: if signed() && me() == uid;
+      allow create, update: if signed() && me() == uid && only(['pair'])
+        && (request.resource.data.pair == null || (str(request.resource.data.pair, 40) && member(request.resource.data.pair)));
+    }
+
+    // Bir martalik ulanish kodi (15 daqiqa)
+    match /codes/{code} {
+      allow get: if signed();
+      allow create: if signed() && code.matches('^[A-Z2-9]{6}$') && only(['pair', 'by', 'at'])
+        && request.resource.data.by == me() && request.resource.data.at == request.time
+        && member(request.resource.data.pair);
+      allow delete: if signed() && resource.data.by == me();
+    }
+
+    match /pairs/{pid} {
+      allow read, delete: if signed() && me() in resource.data.members;
+      allow create: if signed() && only(['members', 'at'])
+        && request.resource.data.members == [me()] && request.resource.data.at == request.time;
+      // Ikkinchi kishi faqat amaldagi kod bilan qo'shila oladi; juftlikda ko'pi bilan 2 kishi
+      allow update: if signed() && resource.data.members.size() == 1 && !(me() in resource.data.members)
+        && request.resource.data.members == resource.data.members.concat([me()])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'jc'])
+        && str(request.resource.data.jc, 6)
+        && get(/databases/$(db)/documents/codes/$(request.resource.data.jc)).data.pair == pid
+        && get(/databases/$(db)/documents/codes/$(request.resource.data.jc)).data.at + duration.value(15, 'm') > request.time;
+
+      // Qurilmalar: ochiq kalit va (tasdiqlangach) o'ralgan juftlik kaliti
+      match /devices/{did} {
+        allow read, delete: if member(pid);
+        allow create: if member(pid) && did.matches('^[a-z2-9]{16}$') && only(['uid', 'pub', 'at', 'ok'])
+          && request.resource.data.uid == me() && request.resource.data.at == request.time
+          && request.resource.data.ok is bool
+          && request.resource.data.pub.keys().hasOnly(['kty', 'crv', 'x', 'y'])
+          && str(request.resource.data.pub.x, 64) && str(request.resource.data.pub.y, 64);
+        allow update: if member(pid) && resource.data.ok == false
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['w', 'ok'])
+          && request.resource.data.ok == true
+          && request.resource.data.w.keys().hasOnly(['iv', 'ct', 'f'])
+          && str(request.resource.data.w.iv, 24) && str(request.resource.data.w.ct, 100) && str(request.resource.data.w.f, 16);
+      }
+
+      // Sevgi xatlari: faqat shifrlangan matn
+      match /msgs/{mid} {
+        allow read, delete: if member(pid);
+        allow create: if member(pid) && only(['f', 'iv', 'ct', 'at'])
+          && request.resource.data.f == me() && request.resource.data.at == request.time
+          && str(request.resource.data.iv, 24) && str(request.resource.data.ct, 22000);
+      }
+    }
+  }
+}
