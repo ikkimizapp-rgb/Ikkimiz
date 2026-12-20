@@ -1061,6 +1061,31 @@
   }
 
 
+
+  // ---- Umumiy ma'lumotlar ikki telefonda (kuponlar, sanalar) ----
+  // Ulangan bo'lsa: server — asosiy manba, telefon esa nusxani saqlaydi (internetsiz ham ko'rinadi).
+  const SH = {
+    cpn: { get: () => CPN, set: v => { CPN = v; store("coupons", CPN); } },
+    date: { get: () => DATES, set: v => { DATES = v; store("dates", DATES); } }
+  };
+  const shLive = () => window.PAIR && window.PAIR.live;
+  function shPut(k, o) { if (shLive()) window.PAIR.put(k, o).catch(() => toast("pE_net")); }
+  function shDel(k, id) { if (shLive()) window.PAIR.del(k, id).catch(() => toast("pE_net")); }
+  function shSync(s) {
+    if (!shLive()) return;
+    let fresh = false;
+    for (const k in SH) {
+      const srv = s.items[k] || [], loc = SH[k].get(), flag = "shared:" + s.pid + ":" + k;
+      // Birinchi ulanishda: shu telefondagi yozuvlarni umumiy ro'yxatga qo'shamiz
+      if (!load(flag, 0)) { for (const o of loc) if (!srv.some(x => x.id === o.id)) { window.PAIR.put(k, o).catch(() => {}); srv.push(o); } store(flag, 1); }
+      if (k === "cpn") { const known = new Set(loc.map(x => x.id)); if (srv.some(x => !known.has(x.id) && x.from !== S.me) && load(flag, 0)) fresh = true; }
+      SH[k].set(srv.slice());
+    }
+    if (fresh) toast("cpGot");
+    if (!$("home").hidden) renderHome();
+    else if ((S.mode === "coupons" && !LV.pick) || (S.mode === "dates" && !LV.form)) lifeRe(true);
+  }
+
   // ---- Ikki telefon rejimi (server: window.PAIR, js/pair.js) ----
   const PV = { view: null, busy: false, err: "", ok: "", q: null };
   const PS = () => window.PAIR ? window.PAIR.s : { st: "off" };
@@ -1092,6 +1117,7 @@
     if (!window.PAIR) return;
     window.PAIR.on((s, ev) => {
       if (ev === "gone") { PV.view = null; toast("pGone"); }
+      if (ev === "items") return shSync(s);
       if (S.mode === "pair" && PV.view === "msgs" && s.um && $("home").hidden) window.PAIR.seen();
       usDot(); pairRe();
     });
@@ -1172,7 +1198,7 @@
     return W(`<h2>${esc(T("pOnH"))}</h2><p>${esc(T("pOnT").replace("{a}", nm(1)).replace("{b}", nm(2)))}</p>${pMsg()}
       ${s.um ? `<p class="pc pnew">💌 ${esc(T("pNew").replace("{n}", s.um))}</p>` : ""}
       ${pBtn("pv", "pDevs", "more", ' data-v="devs"')}${pBtn("pv", "pAcct", "more", ' data-v="acct"')}
-      <p class="gfree">${esc(T("pSoon"))}</p>
+      <p class="gfree">✅ ${esc(T("pShared"))}<br>${esc(T("pSoon"))}</p>
       ${PV.q === "unl" ? `<p class="gfree">${esc(T("pUnlinkD"))}</p>` : ""}${pBtn("punl", PV.q === "unl" ? "pUnlinkQ" : "pUnlink", "plink warn")}`);
   }
   async function pRun(fn, ok) {
@@ -1336,15 +1362,15 @@
       const txt = a === "giveown" ? $("cpown").value.replace(/\s+/g, " ").trim() : null;
       if (a === "giveown" && !txt) return;
       CPN.push({ id: "k" + Date.now().toString(36), from: LV.from || S.me || "1", tpl: a === "give" ? +b.dataset.i : null, txt, used: false, t: Date.now() });
-      store("coupons", CPN); LV.pick = false; toast("cpGiven");
+      store("coupons", CPN); shPut("cpn", CPN[CPN.length - 1]); LV.pick = false; toast("cpGiven");
     }
-    if (a === "use") { const c = CPN.find(x => x.id === b.dataset.id); if (c) { c.used = true; store("coupons", CPN); chime(); } }
+    if (a === "use") { const c = CPN.find(x => x.id === b.dataset.id); if (c) { c.used = true; store("coupons", CPN); shPut("cpn", c); chime(); } }
     if (a === "sug") $("dtname").value = b.dataset.v;
     if (a === "saved") {
       const n = $("dtname").value.trim(), d = $("dtdate").value; if (!n || !d) return;
-      DATES.push({ id: "d" + Date.now().toString(36), name: n, d }); store("dates", DATES); LV.form = false;
+      DATES.push({ id: "d" + Date.now().toString(36), name: n, d }); store("dates", DATES); shPut("date", DATES[DATES.length - 1]); LV.form = false;
     }
-    if (a === "deld") { DATES = DATES.filter(x => x.id !== b.dataset.id); store("dates", DATES); }
+    if (a === "deld") { DATES = DATES.filter(x => x.id !== b.dataset.id); store("dates", DATES); shDel("date", b.dataset.id); }
     if (a === "jadd") { const t = $("jrtxt").value.replace(/\s+/g, " ").trim(); if (!t) return; JAR.w.push({ id: "w" + Date.now().toString(36), t }); store("jar", JAR); toast("jrAdded"); }
     if (a === "jdone") { JAR.w = JAR.w.filter(x => x !== LV.cur); JAR.d++; LV.cur = null; store("jar", JAR); }
     if (a === "jback") LV.cur = null;

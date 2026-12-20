@@ -163,8 +163,26 @@
       emit();
     } finally { syncing = false; }
   }
-  let msgSub = null;
+  let msgSub = null, itemSub = null;
+  // Umumiy ma'lumotlar (kuponlar, sanalar…): har bir yozuv alohida shifrlanadi
+  const ID = /^[A-Za-z0-9]{1,30}$/;
+  function startItems() {
+    if (itemSub) return;
+    const cache = {};
+    itemSub = pref().collection("items").onSnapshot(async q => {
+      const out = {};
+      for (const d of q.docs) {
+        const x = d.data(), key = d.id + ":" + x.ct.slice(0, 24);
+        if (!(key in cache)) { try { cache[key] = JSON.parse(td.decode(await dec(K, x, P.pid + "/i/" + d.id))); } catch (e) { cache[key] = null; } }
+        const v = cache[key]; if (v && v.id) (out[x.k] = out[x.k] || []).push(v);
+      }
+      P.items = out; P.itemsOk = true; emit();
+      for (const f of fns) try { f(P, "items"); } catch (e) {}
+    }, () => {});
+  }
+  function stopItems() { if (itemSub) { itemSub(); itemSub = null; } P.items = {}; P.itemsOk = false; }
   function startMsgs() {
+    startItems();
     if (msgSub) return;
     msgSub = pref().collection("msgs").orderBy("at", "asc").limitToLast(300).onSnapshot(async q => {
       const out = [];
@@ -177,7 +195,7 @@
     }, () => {});
     subs.push(() => stopMsgs());
   }
-  function stopMsgs() { if (msgSub) { msgSub(); msgSub = null; } P.msgs = []; }
+  function stopMsgs() { stopItems(); if (msgSub) { msgSub(); msgSub = null; } P.msgs = []; }
   async function gone() {
     // Juftlik o'chirildi (turmush o'rtog'i uzdi) — shu telefondagi hammasini tozalaymiz
     const pid = P.pid; if (!pid) return;
@@ -285,6 +303,14 @@
       text = String(text || "").trim().slice(0, 4000); if (!text || !K) return;
       try { const o = await enc(K, te.encode(text), P.pid + "/m"); await pref().collection("msgs").add({ f: P.uid, iv: o.iv, ct: o.ct, at: now() }); } catch (e) { fail(e); }
     },
+    // Umumiy yozuvni saqlash / o'chirish (k — tur: "cpn", "date"…)
+    get live() { return P.st === "on" && P.members.length > 1 && !!K && !!P.itemsOk; },
+    async put(k, obj) {
+      if (!K || !ID.test(String(obj.id)) || !/^[a-z]{2,8}$/.test(k)) return;
+      const id = k + "_" + obj.id, o = await enc(K, te.encode(JSON.stringify(obj)), P.pid + "/i/" + id);
+      await pref().collection("items").doc(id).set({ k, iv: o.iv, ct: o.ct, at: now() });
+    },
+    async del(k, id) { if (P.pid) await pref().collection("items").doc(k + "_" + id).delete(); },
     seen() { if (P.pid) { lset("pread:" + P.pid, Date.now()); emit(); } },
     // Ulanishni uzish: serverdagi barcha xat, qurilma va juftlik yozuvlari butunlay o'chiriladi
     async unlink() {
@@ -292,7 +318,7 @@
       try {
         off(); stopMsgs();
         if (P.code) dropCode();
-        for (const col of ["msgs", "devices"]) {
+        for (const col of ["msgs", "items", "devices"]) {
           for (;;) {
             const q = await pref().collection(col).limit(400).get(); if (q.empty) break;
             const b = db.batch(); q.docs.forEach(d => b.delete(d.ref)); await b.commit();

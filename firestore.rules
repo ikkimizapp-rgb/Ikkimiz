@@ -56,6 +56,16 @@ service cloud.firestore {
           && str(request.resource.data.w.iv, 24) && str(request.resource.data.w.ct, 100) && str(request.resource.data.w.f, 16);
       }
 
+      // Umumiy ma'lumotlar (kuponlar, sanalar…): har bir yozuv shifrlangan
+      match /items/{iid} {
+        allow read, delete: if member(pid);
+        allow create, update: if member(pid) && iid.matches('^[a-z]{2,8}_[A-Za-z0-9]{1,30}$') && only(['k', 'iv', 'ct', 'at'])
+          && request.resource.data.k is string && request.resource.data.k.matches('^[a-z]{2,8}$')
+          && iid.split('_')[0] == request.resource.data.k
+          && request.resource.data.at == request.time
+          && str(request.resource.data.iv, 24) && str(request.resource.data.ct, 8000);
+      }
+
       // Sevgi xatlari: faqat shifrlangan matn
       match /msgs/{mid} {
         allow read, delete: if member(pid);
