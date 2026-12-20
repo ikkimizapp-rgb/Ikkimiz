@@ -1105,6 +1105,8 @@
       SH[k].set(srv);
     }
     if (fresh) toast("cpGot");
+    if (S.mode === "coupons" && $("home").hidden) cpSeen();
+    usDot();
     if (!$("home").hidden) renderHome();
     else if ((S.mode === "coupons" && !LV.pick) || (S.mode === "dates" && !LV.form)) lifeRe(true);
   }
@@ -1132,8 +1134,13 @@
   }
   const pairRow = () => `<button class="helpcard pairc${PS().unread ? " dot" : ""}" data-go="pair"><span class="hi" aria-hidden="true">📱</span><span class="ht"><b>${esc(T("g_pair"))}</b><small id="pairst">${esc(pairStatus())}</small></span><span class="ha" aria-hidden="true">›</span></button>`;
   let svUnread = 0;
+  // Turmush o'rtog'idan kelgan, hali ko'rilmagan kuponlar
+  const cpNew = () => { const seen = load("cpseen", null); if (!seen) { store("cpseen", CPN.map(x => x.id)); return 0; } return CPN.filter(x => x.from !== S.me && !x.used && !seen.includes(x.id)).length; };
+  const cpSeen = () => store("cpseen", CPN.map(x => x.id));
   function usDot() {
-    $("usdot").hidden = !(svUnread || PS().unread);
+    const cn = cpNew();
+    $("usdot").hidden = !(svUnread || PS().unread || cn);
+    const g = document.querySelector('.gcard[data-go="coupons"]'); if (g) g.classList.toggle("dot", !!cn);
     const r = document.querySelector(".pairc"); if (r) { r.classList.toggle("dot", !!PS().unread); $("pairst").textContent = pairStatus(); }
   }
   function pairHook() {
@@ -1832,9 +1839,10 @@
       const b = e.target.closest("[data-go]"); if (!b) return;
       if (b.dataset.go === "limits") { limHome = true; open("limits"); return; }
       if (b.dataset.go === "stories") Object.assign(SV, { view: "list", pub: null });
+      if (b.dataset.go === "coupons") cpSeen();
       enter(b.dataset.go);
     };
-    $("cont").onclick = () => enter(S.last);
+    $("cont").onclick = () => { if (S.last === "coupons") cpSeen(); enter(S.last); };
     $("today").addEventListener("scroll", paintDots, { passive: true });
     $("hgear").onclick = () => open("sheet");
     $("hmus").onclick = () => open("music");
