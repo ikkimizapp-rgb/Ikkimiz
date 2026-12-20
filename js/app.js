@@ -906,6 +906,7 @@
         const key = await pinKey(pin, u8(MM.salt));
         const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: u8(MM.iv) }, key, u8(MM.ct));
         MV.key = key; MV.items = JSON.parse(new TextDecoder().decode(pt)); MV.view = "list";
+        if (window.PAIR && window.PAIR.live) shSync(window.PAIR.s);
       } catch (e) { MV.err = T("mmPinBad"); }
     } else if (MV.stage === "new") { MV.first = pin; MV.stage = "again"; }
     else if (pin === MV.first) {
@@ -921,11 +922,11 @@
     else if (a === "mp") { const t = $("mmtxt"); t.value = b.dataset.v + (b.dataset.v.endsWith("…") ? " " : ": ") + t.value; t.focus(); return; }
     else if (a === "msave") {
       const t = $("mmtxt").value.trim(), d = $("mmdate").value || dayKey(); if (!t) return;
-      MV.items.push({ id: "m" + Date.now().toString(36), d, t }); await memoSave(); MV.view = "list";
+      const it = { id: "m" + Date.now().toString(36), d, t, by: S.me || "1" }; MV.items.push(it); await memoSave(); shPut("memo", it); mmSeen(); MV.view = "list";
     }
     else if (a === "mdel") {
       if (MV.delq !== b.dataset.id) { MV.delq = b.dataset.id; return lifeRe(true); }
-      MV.items = MV.items.filter(x => x.id !== b.dataset.id); MV.delq = null; await memoSave(); return lifeRe(true);
+      MV.items = MV.items.filter(x => x.id !== b.dataset.id); shDel("memo", b.dataset.id); MV.delq = null; await memoSave(); return lifeRe(true);
     }
     else if (a === "mlock") memoLock();
     else if (a === "mpinset") { MV.view = "pin"; MV.stage = "new"; MV.pin = ""; MV.err = ""; }
@@ -1066,7 +1067,13 @@
   // Ulangan bo'lsa: server — asosiy manba, telefon esa nusxani saqlaydi (internetsiz ham ko'rinadi).
   const SH = {
     cpn: { get: () => CPN, set: v => { CPN = v; store("coupons", CPN); } },
-    date: { get: () => DATES, set: v => { DATES = v; store("dates", DATES); } }
+    date: { get: () => DATES, set: v => { DATES = v; store("dates", DATES); } },
+    // Xotiralar: PIN bilan qulflangan bo'lsa, ochilguncha kutadi (null — hozircha o'tkazib yuboriladi)
+    memo: { get: () => MV.items || (MM.ct ? null : (MV.items = MM.items || [])), set: v => { MV.items = v; memoSave(); } },
+    // 30 kunlik vazifa: bitta yozuv
+    chal: { get: () => CH ? [{ id: "c", start: CH.start, done: CH.done }] : [], set: v => { CH = v[0] ? { start: v[0].start, done: v[0].done || [] } : null; store("challenge", CH); } },
+    // Istaklar idishi: istaklar + "n" — bajarilganlar soni
+    jar: { get: () => JAR.w.concat({ id: "n", d: JAR.d }), set: v => { JAR = { w: v.filter(x => x.id !== "n"), d: (v.find(x => x.id === "n") || { d: JAR.d }).d }; store("jar", JAR); } }
   };
   const shLive = () => window.PAIR && window.PAIR.live;
   // Ikki telefon ulangan bo'lsa, kuponni doim shu telefon egasi beradi — "Kim beradi?" so'ralmaydi
@@ -1090,7 +1097,8 @@
     let fresh = false;
     for (const k in SH) {
       let srv = (s.items[k] || []).slice();
-      const loc = SH[k].get(), flag = "shared:" + s.pid + ":" + k;
+      const loc = SH[k].get(); if (!loc) continue;
+      const flag = "shared:" + s.pid + ":" + k;
       // Birinchi ulanishda: shu telefondagi yozuvlarni umumiy ro'yxatga qo'shamiz
       if (!load(flag, 0)) { for (const o of loc) if (!srv.some(x => x.id === o.id)) shMark(k, o.id, "p"); store(flag, 1); }
       // Hali serverga yetmagan o'zgarishlarni saqlab qolamiz va qayta yuboramiz
@@ -1106,9 +1114,10 @@
     }
     if (fresh) toast("cpGot");
     if (S.mode === "coupons" && $("home").hidden) cpSeen();
+    if (S.mode === "memo" && $("home").hidden) mmSeen();
     usDot();
     if (!$("home").hidden) renderHome();
-    else if ((S.mode === "coupons" && !LV.pick) || (S.mode === "dates" && !LV.form)) lifeRe(true);
+    else if ((S.mode === "coupons" && !LV.pick) || (S.mode === "dates" && !LV.form) || (S.mode === "memo" && MV.view === "list") || S.mode === "challenge" || (S.mode === "jar" && !LV.cur && !($("jrtxt") && $("jrtxt").value))) lifeRe(true);
   }
 
   // ---- Ikki telefon rejimi (server: window.PAIR, js/pair.js) ----
@@ -1137,13 +1146,17 @@
   // Turmush o'rtog'idan kelgan, hali ko'rilmagan kuponlar
   const cpNew = () => { const seen = load("cpseen", null); if (!seen) { store("cpseen", CPN.map(x => x.id)); return 0; } return CPN.filter(x => x.from !== S.me && !x.used && !seen.includes(x.id)).length; };
   const cpSeen = () => store("cpseen", CPN.map(x => x.id));
+  // Turmush o'rtog'i yozgan, hali ko'rilmagan xotiralar
+  const mmNew = () => { if (!MV.items && MM.ct) return 0; const it = MV.items || MM.items || [], seen = load("mmseen", null); if (!seen) { store("mmseen", it.map(x => x.id)); return 0; } return it.filter(x => x.by && x.by !== S.me && !seen.includes(x.id)).length; };
+  const mmSeen = () => { if (MV.items || !MM.ct) store("mmseen", (MV.items || MM.items || []).map(x => x.id)); };
   // Salomlashish: ikki telefon ulangan bo'lsa — faqat shu telefon egasining ismi
   function helloPaint() {
     $("hello").innerHTML = (paired() ? T("hello1").replace("{a}", esc(nm(+(S.me || 1)))) : T("hello").replace("{a}", esc(nm(1))).replace("{b}", esc(nm(2)))) + " 💞";
   }
   function usDot() {
-    const cn = cpNew();
-    $("usdot").hidden = !(svUnread || PS().unread || cn);
+    const cn = cpNew(), mn = mmNew();
+    $("usdot").hidden = !(svUnread || PS().unread || cn || mn);
+    const gm = document.querySelector('.gcard[data-go="memo"]'); if (gm) gm.classList.toggle("dot", !!mn);
     const g = document.querySelector('.gcard[data-go="coupons"]'); if (g) g.classList.toggle("dot", !!cn);
     const r = document.querySelector(".pairc"); if (r) { r.classList.toggle("dot", !!PS().unread); $("pairst").textContent = pairStatus(); }
   }
@@ -1363,7 +1376,7 @@
     }
     if (id === "sets" && ST) { stTimerStop(); ST.i++; store("set", ST); if (ST.i >= ST.q.length) chime(); }
     if (id === "coupons") { LV.pick = true; LV.from = S.me || "1"; }
-    if (id === "challenge") { const d = chDayNo(); if (!CH || d > 30) CH = { start: dayKey(), done: [] }; else if (!CH.done.includes(d)) { CH.done.push(d); chime(); } store("challenge", CH); }
+    if (id === "challenge") { const d = chDayNo(); if (!CH || d > 30) CH = { start: dayKey(), done: [] }; else if (!CH.done.includes(d)) { CH.done.push(d); chime(); } store("challenge", CH); shPut("chal", { id: "c", start: CH.start, done: CH.done }); }
     if (id === "dates") LV.form = true;
     if (id === "read" && AV.cur) {
       if (AV.pg < arL(ART_(AV.cur)).p.length - 1) AV.pg++;
@@ -1405,8 +1418,8 @@
       DATES.push({ id: "d" + Date.now().toString(36), name: n, d }); store("dates", DATES); shPut("date", DATES[DATES.length - 1]); LV.form = false;
     }
     if (a === "deld") { DATES = DATES.filter(x => x.id !== b.dataset.id); store("dates", DATES); shDel("date", b.dataset.id); }
-    if (a === "jadd") { const t = $("jrtxt").value.replace(/\s+/g, " ").trim(); if (!t) return; JAR.w.push({ id: "w" + Date.now().toString(36), t }); store("jar", JAR); toast("jrAdded"); }
-    if (a === "jdone") { JAR.w = JAR.w.filter(x => x !== LV.cur); JAR.d++; LV.cur = null; store("jar", JAR); }
+    if (a === "jadd") { const t = $("jrtxt").value.replace(/\s+/g, " ").trim(); if (!t) return; const w = { id: "w" + Date.now().toString(36), t }; JAR.w.push(w); store("jar", JAR); shPut("jar", w); toast("jrAdded"); }
+    if (a === "jdone") { const id = LV.cur.id; JAR.w = JAR.w.filter(x => x.id !== id); JAR.d++; LV.cur = null; store("jar", JAR); shDel("jar", id); shPut("jar", { id: "n", d: JAR.d }); }
     if (a === "jback") LV.cur = null;
     if (a !== "sug") lifeRe(["use", "deld", "from"].includes(a));
   }
@@ -1844,9 +1857,10 @@
       if (b.dataset.go === "limits") { limHome = true; open("limits"); return; }
       if (b.dataset.go === "stories") Object.assign(SV, { view: "list", pub: null });
       if (b.dataset.go === "coupons") cpSeen();
+      if (b.dataset.go === "memo") mmSeen();
       enter(b.dataset.go);
     };
-    $("cont").onclick = () => { if (S.last === "coupons") cpSeen(); enter(S.last); };
+    $("cont").onclick = () => { if (S.last === "coupons") cpSeen(); if (S.last === "memo") mmSeen(); enter(S.last); };
     $("today").addEventListener("scroll", paintDots, { passive: true });
     $("hgear").onclick = () => open("sheet");
     $("hmus").onclick = () => open("music");
