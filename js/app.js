@@ -1137,6 +1137,10 @@
   // Turmush o'rtog'idan kelgan, hali ko'rilmagan kuponlar
   const cpNew = () => { const seen = load("cpseen", null); if (!seen) { store("cpseen", CPN.map(x => x.id)); return 0; } return CPN.filter(x => x.from !== S.me && !x.used && !seen.includes(x.id)).length; };
   const cpSeen = () => store("cpseen", CPN.map(x => x.id));
+  // Salomlashish: ikki telefon ulangan bo'lsa — faqat shu telefon egasining ismi
+  function helloPaint() {
+    $("hello").innerHTML = (paired() ? T("hello1").replace("{a}", esc(nm(+(S.me || 1)))) : T("hello").replace("{a}", esc(nm(1))).replace("{b}", esc(nm(2)))) + " 💞";
+  }
   function usDot() {
     const cn = cpNew();
     $("usdot").hidden = !(svUnread || PS().unread || cn);
@@ -1149,7 +1153,7 @@
       if (ev === "gone") { PV.view = null; toast("pGone"); }
       if (ev === "items") return shSync(s);
       if (S.mode === "pair" && PV.view === "msgs" && s.um && $("home").hidden) window.PAIR.seen();
-      usDot(); pairRe();
+      usDot(); helloPaint(); pairRe();
     });
     if (window.PAIR.used) setTimeout(() => window.PAIR.start(), 900);
   }
@@ -1574,7 +1578,7 @@
     $("nextdate").textContent = nd ? (nd.n.days ? T("dtHome").replace("{n}", nd.n.days) : T("dtHomeToday")).replace("{name}", raw(nd.x.name)) : T("ndAdd");
     $("nextdate").classList.toggle("empty", !nd);
     // Salom, kayfiyat, shamlar
-    $("hello").innerHTML = T("hello").replace("{a}", esc(nm(1))).replace("{b}", esc(nm(2))) + " 💞";
+    helloPaint();
     seg("mood", [["soft", T("moodSoft")], ["hot", T("moodHot")]], "mood", () => { renderHome(); renderCal(); if (cur && !allowed(cur) && !cur.gen) { cur = null; renderCard(false); } });
     const days = [...Array(7)].map((_, i) => { const d = new Date(Date.now() - 6 * 36e5 - (6 - i) * 864e5); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); });
     const candle = on => `<svg class="cd${on ? " on" : ""}" viewBox="0 0 16 30" aria-hidden="true"><path class="fl" d="M8 1c3 3.5 3 6.5 0 9.5-3-3-3-6 0-9.5z"/><rect x="4.5" y="12" width="7" height="17" rx="1.5"/></svg>`;
