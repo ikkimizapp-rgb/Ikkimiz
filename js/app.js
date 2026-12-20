@@ -1069,6 +1069,9 @@
     date: { get: () => DATES, set: v => { DATES = v; store("dates", DATES); } }
   };
   const shLive = () => window.PAIR && window.PAIR.live;
+  // Ikki telefon ulangan bo'lsa, kuponni doim shu telefon egasi beradi — "Kim beradi?" so'ralmaydi
+  const paired = () => { const s = window.PAIR ? window.PAIR.s : null; return !!(s && s.st === "on" && s.members.length > 1); };
+  const cpFromMe = () => paired() ? (S.me || "1") : (LV.from || S.me || "1");
   // Serverga hali yetmagan o'zgarishlar navbati: yo'qolib qolmasligi uchun (k → id → "p" saqlash | "d" o'chirish)
   const shQ = () => load("shq", {});
   function shMark(k, id, v) { const q = shQ(); q[k] = q[k] || {}; if (v) q[k][id] = v; else delete q[k][id]; store("shq", q); }
@@ -1267,8 +1270,8 @@
     if (id === "sets") return setsHtml();
     if (id === "coupons") {
       if (LV.pick) {
-        const from = LV.from || S.me || "1";
-        return `<div class="gd lf"><div class="lbl">${esc(T("cpFrom"))}</div><div class="seg">${["1", "2"].map(v => `<button type="button" data-act="from" data-v="${v}" aria-pressed="${from === v}">${esc(nm(+v))}</button>`).join("")}</div>
+        const from = cpFromMe(), two = paired();
+        return `<div class="gd lf">${two ? `<div class="lbl">${esc(T("cpTo").replace("{b}", nm(from === "1" ? 2 : 1)))}</div>` : `<div class="lbl">${esc(T("cpFrom"))}</div><div class="seg">${["1", "2"].map(v => `<button type="button" data-act="from" data-v="${v}" aria-pressed="${from === v}">${esc(nm(+v))}</button>`).join("")}</div>`}
           <p>${esc(T("cpPick"))}</p><div class="tpl">${window.COUPONS.map((c, i) => `<button type="button" data-act="give" data-i="${i}">${esc(tr(c[0], c[1]))}</button>`).join("")}</div>
           <textarea id="cpown" rows="2" maxlength="120" placeholder="${esc(T("cpOwn"))}"></textarea><button type="button" class="go" data-act="giveown">${esc(T("cpGive"))}</button>
           <button type="button" class="more" data-act="cancel">${esc(T("cpCancel"))}</button></div>`;
@@ -1381,7 +1384,7 @@
     if (a === "give" || a === "giveown") {
       const txt = a === "giveown" ? $("cpown").value.replace(/\s+/g, " ").trim() : null;
       if (a === "giveown" && !txt) return;
-      CPN.push({ id: "k" + Date.now().toString(36), from: LV.from || S.me || "1", tpl: a === "give" ? +b.dataset.i : null, txt, used: false, t: Date.now() });
+      CPN.push({ id: "k" + Date.now().toString(36), from: cpFromMe(), tpl: a === "give" ? +b.dataset.i : null, txt, used: false, t: Date.now() });
       store("coupons", CPN); shPut("cpn", CPN[CPN.length - 1]); LV.pick = false; toast("cpGiven");
     }
     if (a === "use") { const c = CPN.find(x => x.id === b.dataset.id); if (c) { c.used = true; store("coupons", CPN); shPut("cpn", c); chime(); } }
