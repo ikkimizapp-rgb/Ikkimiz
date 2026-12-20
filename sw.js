@@ -1,5 +1,5 @@
 // Ikkimiz — internetsiz ishlash. Yangi versiya chiqqanda VERSION ni o'zgartiring.
-const VERSION = "ikkimiz-v36";
+const VERSION = "ikkimiz-v37";
 const FILES = [
   "./", "index.html", "privacy.html", "manifest.webmanifest",
   "css/app.css", "css/fonts.css",
@@ -11,17 +11,28 @@ const FILES = [
   "fonts/PlayfairDisplay-latin-ext-06cc85.woff2"
 ];
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
-// Saqlangan nusxani darhol beradi va orqa fonda yangilab qo'yadi (keyingi ochilishda yangisi chiqadi)
+// Internet bo'lsa — har doim eng yangi versiya (tarmoqdan), bo'lmasa — saqlangan nusxa.
+// Katta va o'zgarmaydigan fayllar (kutubxonalar, shriftlar, rasmlar) xotiradan darhol beriladi.
+const STATIC = /\/(js\/vendor|fonts|icons)\//;
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET" || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(caches.open(VERSION).then(async c => {
-    const hit = await c.match(e.request, { ignoreSearch: true });
-    const net = fetch(e.request).then(r => { if (r.ok) c.put(e.request, r.clone()); return r; }).catch(() => null);
-    return hit || (await net) || c.match("index.html");
+    const hit = () => c.match(e.request, { ignoreSearch: true });
+    if (STATIC.test(e.request.url)) {
+      const h = await hit(); if (h) return h;
+    }
+    try {
+      const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 5000);
+      const r = await fetch(e.request, { cache: "no-cache", signal: ctl.signal }); clearTimeout(t);
+      if (r.ok) c.put(e.request, r.clone());
+      return r;
+    } catch (err) {
+      return (await hit()) || (e.request.mode === "navigate" ? c.match("index.html") : Response.error());
+    }
   }));
 });
