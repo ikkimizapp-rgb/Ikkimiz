@@ -178,7 +178,11 @@
       }
       P.items = out; P.itemsOk = true; emit();
       for (const f of fns) try { f(P, "items"); } catch (e) {}
-    }, () => {});
+    }, () => {
+      // Ulanish uzilsa yoki ruxsat yo'q bo'lsa — biroz kutib qayta urinamiz
+      itemSub = null; P.itemsOk = false;
+      setTimeout(() => { if (K && P.pid && !itemSub) startItems(); }, 15000);
+    });
   }
   function stopItems() { if (itemSub) { itemSub(); itemSub = null; } P.items = {}; P.itemsOk = false; }
   function startMsgs() {

@@ -1069,17 +1069,37 @@
     date: { get: () => DATES, set: v => { DATES = v; store("dates", DATES); } }
   };
   const shLive = () => window.PAIR && window.PAIR.live;
-  function shPut(k, o) { if (shLive()) window.PAIR.put(k, o).catch(() => toast("pE_net")); }
-  function shDel(k, id) { if (shLive()) window.PAIR.del(k, id).catch(() => toast("pE_net")); }
+  // Serverga hali yetmagan o'zgarishlar navbati: yo'qolib qolmasligi uchun (k → id → "p" saqlash | "d" o'chirish)
+  const shQ = () => load("shq", {});
+  function shMark(k, id, v) { const q = shQ(); q[k] = q[k] || {}; if (v) q[k][id] = v; else delete q[k][id]; store("shq", q); }
+  const shFly = new Set();
+  function shSend(k, id, v, o) {
+    const key = k + ":" + id + ":" + v + ":" + JSON.stringify(o || 0);
+    if (!shLive() || shFly.has(key)) return;
+    shFly.add(key);
+    (v === "d" ? window.PAIR.del(k, id) : window.PAIR.put(k, o)).then(() => { if ((shQ()[k] || {})[id] === v) shMark(k, id, null); })
+      .catch(() => {}).finally(() => shFly.delete(key));
+  }
+  function shPut(k, o) { if (!window.PAIR || !window.PAIR.used) return; shMark(k, o.id, "p"); shSend(k, o.id, "p", o); }
+  function shDel(k, id) { if (!window.PAIR || !window.PAIR.used) return; shMark(k, id, "d"); shSend(k, id, "d"); }
   function shSync(s) {
     if (!shLive()) return;
     let fresh = false;
     for (const k in SH) {
-      const srv = s.items[k] || [], loc = SH[k].get(), flag = "shared:" + s.pid + ":" + k;
+      let srv = (s.items[k] || []).slice();
+      const loc = SH[k].get(), flag = "shared:" + s.pid + ":" + k;
       // Birinchi ulanishda: shu telefondagi yozuvlarni umumiy ro'yxatga qo'shamiz
-      if (!load(flag, 0)) { for (const o of loc) if (!srv.some(x => x.id === o.id)) { window.PAIR.put(k, o).catch(() => {}); srv.push(o); } store(flag, 1); }
-      if (k === "cpn") { const known = new Set(loc.map(x => x.id)); if (srv.some(x => !known.has(x.id) && x.from !== S.me) && load(flag, 0)) fresh = true; }
-      SH[k].set(srv.slice());
+      if (!load(flag, 0)) { for (const o of loc) if (!srv.some(x => x.id === o.id)) shMark(k, o.id, "p"); store(flag, 1); }
+      // Hali serverga yetmagan o'zgarishlarni saqlab qolamiz va qayta yuboramiz
+      const qq = shQ()[k] || {};
+      for (const id in qq) {
+        if (qq[id] === "d") { srv = srv.filter(x => x.id !== id); shSend(k, id, "d"); continue; }
+        const o = loc.find(x => x.id === id);
+        if (!o) { shMark(k, id, null); continue; }
+        srv = srv.filter(x => x.id !== id).concat(o); shSend(k, id, "p", o);
+      }
+      if (k === "cpn") { const known = new Set(loc.map(x => x.id)); if (srv.some(x => !known.has(x.id) && x.from !== S.me)) fresh = true; }
+      SH[k].set(srv);
     }
     if (fresh) toast("cpGot");
     if (!$("home").hidden) renderHome();
