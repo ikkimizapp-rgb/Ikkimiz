@@ -511,3 +511,7 @@ input[type=range]{padding:0;min-height:36px;accent-color:var(--rose);background:
 .pli li{padding:6px 10px;font-size:13px}
 .pnew{color:var(--gold);font-weight:800}
 .gcard.dot::after{content:"";position:absolute;top:12px;right:12px;width:13px;height:13px;border-radius:50%;background:var(--rose);box-shadow:0 0 0 3px rgba(0,0,0,.45)}
+/* Rolli o'yin ikki telefonda: sherik kutilmoqda */
+.pwait{margin-top:10px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.06);font-size:.9rem;text-align:center;opacity:.9}
+.setb.vote[aria-pressed=true]{border-color:var(--rose);background:rgba(255,92,122,.16)}
+.setb.vote:disabled{opacity:.6}

@@ -350,8 +350,16 @@
     const P = S.lang === "ru" ? sc.p2.ru : sc.p2.uz, mc = r => L.cards[r].map((c, i) => ({ ...c, ...P.cards[r][i] }));
     return { ...L, ...P, cards: { a: mc("a"), b: mc("b") } };
   };
-  const rsSave = () => store("rs", RS);
-  const cheatOn = () => !!S.cheatOK && S.mood !== "soft" && rtOK();
+  // Ikki telefonda: har saqlash umumiy holatni serverga ham yuboradi (tanlov oynasi "intro" — faqat shu telefonda)
+  let rpLocal = false;
+  function rsSave() {
+    store("rs", RS);
+    if (rpLocal) { rpLocal = false; return; }
+    if (RS ? !RS.two || RS.view === "intro" : !paired()) return;
+    if (!RS) { const o = load("rsout", null), x = o ? o.st : (rpIt("rs", "s") || {}).st; if (!x || x.view === "exit") return; }
+    rpPush();
+  }
+  const cheatOn = () => !!S.cheatOK && S.mood !== "soft" && rtOK() && (!paired() || !!(rtP() || {}).cok);
   const pA = () => RS && RS.v === "b" ? 2 : 1; // a rolini kim o'ynaydi
   const rp = r => r === "a" ? pA() : 3 - pA();
   // Matn: {v:A|B} variant, {A}/{B} rol egalari, {1}/{2} ismlar
@@ -367,14 +375,19 @@
   const stopBtn = () => `<button type="button" class="more rstop" data-act="rstop">${esc(T(rsQ ? "rsStopQ" : "rsStop"))}</button>`;
 
   function roleHtml() {
-    if (RS && SCN(RS.id).hidden && !cheatOn()) { rsClear(); RS = null; rsSave(); }
+    rtCalc();
+    if (RS && RS.view !== "intro" && (RS.two ? !(window.PAIR && window.PAIR.used) : paired())) { rsClear(); RS = null; store("rs", RS); }
+    if (RS && !RS.two && SCN(RS.id).hidden && !cheatOn()) { rsClear(); RS = null; rsSave(); }
+    if (RS && RS.view === "intro") RS.two = paired() ? 1 : 0;
     if (RC) return consentHtml();
     if (TQ) return tqHtml();
-    if (!RS) return rtGate() || rsList();
+    if (paired() && rpSame()) return `<div class="gd lf rt"><h2>⚠️ ${esc(T("rpSameH"))}</h2><p class="rtx">${esc(T("rpSameT"))}</p></div>`;
+    if (!RS) return rtGate() || rtResHtml() || rsList();
     const sc = SCN(RS.id), L = RSL(), head = `<small>${sc.e} ${sx(L.t)}</small>`;
+    const R2 = RS.two ? rpHtml(sc, L) : null; if (R2) return R2;
     if (RS.view === "intro") {
       const roles = `<div class="roles"><div><b>${esc(nm(rp("a")))}</b> — ${sx(L.ra)}</div><div><b>${esc(nm(rp("b")))}</b> — ${sx(L.rb)}</div></div>`;
-      const how = `<div class="how"><b>${esc(T("rsHowT"))}</b><ol>${["rsHow1", "rsHow2", sc.sus ? "rsHowS" : null, "rsHow3"].filter(Boolean).map(k => `<li>${esc(T(k))}</li>`).join("")}</ol></div>`;
+      const how = `<div class="how"><b>${esc(T("rsHowT"))}</b><ol>${["rsHow1", "rsHow2", sc.sus ? "rsHowS" : null, "rsHow3", RS.two ? "rpHow" : null].filter(Boolean).map(k => `<li>${esc(T(k))}</li>`).join("")}</ol></div>`;
       return `<div class="gd lf rs"><h2>${sc.e} ${sx(L.t)}</h2><p>${sx(L.d)}</p>${RS.p2 && L.rec ? `<div class="how"><b>${esc(T("rsPrev"))}</b><p class="rtx">${sx(L.rec)}</p></div>` : ""}${how}
         ${sc.variants ? `<div class="lbl">${esc(T("rsVariant"))}</div><div class="seg col">${["a", "b"].map(v => `<button type="button" data-act="rvar" data-v="${v}" aria-pressed="${RS.v === v}">${sx(L["v" + v])}</button>`).join("")}</div>` : ""}
         ${roles}
@@ -458,11 +471,11 @@
     return `<div class="gd lf rs exit"><h2>${esc(T("rsExit"))}</h2><p class="rtx">${esc(T("rsExitT"))}</p>
       ${sc.hidden ? `<p class="rtx">${esc(T("rsExitH"))}</p><div class="real">${esc(T("rsReal"))}</div>` : ""}</div>`;
   }
-  function cardHtml(r) {
+  function cardHtml(r, extra) {
     const c = RSL().cards[r][RS.ci[r]];
     return `<div class="gd lf sec"><small>${esc(T("rsCard"))}</small><h2>${esc(nm(rp(r)))}</h2><p class="rtx">${sx(c.c)}</p>
         <div class="lbl">${esc(T("rsGoal"))}</div><div class="tw">${sx(RS.soft && c.gs ? c.gs : c.g)}</div>
-        <div class="lbl">${esc(T("rsLine"))}</div><div class="tw">«${sx(c.l)}»</div><p class="gfree">${esc(T("rsMind"))}</p></div>`;
+        <div class="lbl">${esc(T("rsLine"))}</div><div class="tw">«${sx(c.l)}»</div><p class="gfree">${esc(T("rsMind"))}</p>${extra || ""}</div>`;
   }
   function rsList() {
     const card = ([id, e, uz, ru]) => { const sc = SCN(id); return `<button type="button" class="scb${sc ? "" : " soon"}" data-act="rgo" data-v="${id}"><i>${e}</i><b>${esc(tr(uz, ru))}</b><span>${esc(sc ? T("stTotal").replace("{n}", sMins(sc)) : T("rsSoon"))}</span></button>`; };
@@ -473,6 +486,7 @@
       : `<button type="button" class="setb lock" data-act="tqst"><b>${esc(T("rsHidden"))}</b><span>${esc(T("rtHidRedo"))}</span></button>`;
     else if (S.mood !== "soft") hid = cheatOn()
       ? `<div class="lbl">${esc(T("rsHiddenOn"))}</div><div class="scg">${H.hidden.map(card).join("")}</div>`
+      : paired() && S.cheatOK ? `<div class="setb lock"><b>${esc(T("rsHidden"))}</b><span>${esc(T("rpCWaitL").replace("{b}", partner()))}</span></div>`
       : `<button type="button" class="setb lock" data-act="rlock"><b>${esc(T("rsHidden"))}</b><span>${esc(T("rsHiddenD"))}</span></button>`;
     const old = RT && Date.now() - RT.at > M30 ? `<button type="button" class="setb lock" data-act="tqst"><b>${esc(T("rtOld"))}</b><span>${esc(T("rtOldD"))}</span></button>` : "";
     const N = load("rsnext", null), nx = N && SCN(N.id) && SCN(N.id).p2 ? `<div class="p2row"><button type="button" class="setb p2" data-act="rp2"><b>⏳ ${esc(T("rsP2"))}: ${SCN(N.id).e} ${esc(tr(SCN(N.id).uz.t, SCN(N.id).ru.t))}</b><span>${esc(T("rsP2D"))}</span></button><button type="button" class="p2x" data-act="rp2x" aria-label="${esc(T("del"))}">✕</button></div>` : "";
@@ -480,7 +494,7 @@
   }
   function consentHtml() {
     if (RC.p === 1) return `<div class="gd pass"><div class="pic">📱</div><h2>${esc(T("rsCPass").replace("{n}", nm(2)))}</h2><button type="button" class="go" data-act="rcok">${esc(T("rsReady"))}</button></div>`;
-    const p = RC.p ? 2 : 1;
+    const p = RC.one ? ME() : RC.p ? 2 : 1;
     return `<div class="gd lf"><h2>${esc(T("rsCQ").replace("{n}", nm(p)))}</h2><p class="rtx">${esc(T("rsCT"))}</p>
       <button type="button" class="go" data-act="rcy" data-v="1">${esc(T("rsCYes"))}</button><button type="button" class="more" data-act="rcy" data-v="0">${esc(T("rsCNo"))}</button></div>`;
   }
@@ -507,7 +521,9 @@
     const now = Date.now();
     if (RT.c === "r") return now < RT.until ? "lock" : "redo";
     if (RT.nl && now < RT.nl) return "nlock";
+    if (RT.pw) return "pwait";
     if (RT.n !== dayKey() && RT.day !== dayKey()) return "night";
+    if (RT.nw) return "nwait";
     return null;
   }
   const rtLeftT = t => { const m = Math.max(1, Math.ceil((t - Date.now()) / 6e4)); return T("rtLeft").replace("{h}", Math.floor(m / 60)).replace("{m}", m % 60); };
@@ -520,6 +536,8 @@
       <div class="how"><ol>${["rtI1", "rtI2", "rtI4"].map(k => `<li>${esc(T(k))}</li>`).join("")}</ol></div>
       <button type="button" class="go" data-act="tqst">${esc(T("rtStart"))}</button></div>`;
     if (st === "lock") return `<div class="gd lf rt"><h2>🔒 ${esc(T("rtLockH"))}</h2><p class="rtx">${esc(T("rtLockT"))}</p><div class="tw">${esc(rtLeftT(RT.until))}</div>${rtHelp()}</div>`;
+    if (st === "pwait") return `<div class="gd lf rt"><h2>🧠 ${esc(T("rtH"))}</h2><div class="tw note">${esc(T("rpTW").replace("{b}", partner()))}</div>${rpWait()}</div>`;
+    if (st === "nwait") return `<div class="gd lf rt"><h2>🌙 ${esc(T("rnH"))}</h2><div class="tw note">${esc(T("rpNW").replace("{b}", partner()))}</div>${rpWait()}</div>`;
     if (st === "nlock") return `<div class="gd lf rt"><h2>🌙 ${esc(T("rnLockH"))}</h2><p class="rtx">${esc(T("rnLockT"))}</p>${rtHelp()}</div>`;
     return `<div class="gd lf rt"><h2>🌙 ${esc(T("rnH"))}</h2><p class="rtx">${esc(T("rnIntro"))}</p><button type="button" class="go" data-act="tqnight">${esc(T("rtStart"))}</button></div>`;
   }
@@ -556,14 +574,22 @@
   }
   function tqAct(a, v, b) {
     const Q = TQ;
-    if (a === "tqst") { TQ = { k: "test", v: "pass", p: 1, a: { 1: [], 2: [] } }; return; }
-    if (a === "tqnight") { TQ = { k: "night", v: "pass", p: 1, n: { 1: [], 2: [] } }; return; }
+    // Ikki telefonda: har kim faqat o'zi javob beradi — telefon uzatilmaydi
+    if (a === "tqst") { const p = ME(); TQ = paired() ? { k: "test", v: "q", p, a: { [p]: [] }, one: 1 } : { k: "test", v: "pass", p: 1, a: { 1: [], 2: [] } }; return; }
+    if (a === "tqnight") { const p = ME(); TQ = paired() ? { k: "night", v: "night", p, n: { [p]: [] }, one: 1 } : { k: "night", v: "pass", p: 1, n: { 1: [], 2: [] } }; return; }
+    if (a === "tqseen") { store("rtseen", RT.k); if (RT.c === "g" && S.mood !== "soft" && !S.cheatOK) RC = { p: 0, y: [], one: 1 }; return; }
     if (!Q) return;
     if (a === "tqok") { Q.v = Q.k === "night" ? "night" : Q.ret ? "adv" : "q"; return; }
     if (a === "tqback") { Q.a[Q.p].pop(); return; }
     if (a === "tqa") {
       Q.a[Q.p].push(+v);
       if (Q.a[Q.p].length < 20) return;
+      if (Q.one) {
+        const sc = rtScore(Q.a[Q.p]), now = Date.now(); Q.s = { [Q.p]: sc }; Q.a = null; // javoblar darhol unutiladi
+        if (sc.c !== "g") { S.cheatOK = false; saveS(); }
+        rtPush({ at: now, day: dayKey(), c: sc.c, until: sc.c === "g" ? 0 : now + H24, n: dayKey(), nl: 0 }); rtCalc();
+        Q.v = "adv"; chime(); return;
+      }
       if (Q.p === 1) { Q.p = 2; Q.v = "pass"; return; }
       Q.s = { 1: rtScore(Q.a[1]), 2: rtScore(Q.a[2]) }; Q.a = null; // javoblar darhol unutiladi
       const cs = [Q.s[1].c, Q.s[2].c], c = cs.includes("r") ? "r" : cs.includes("y") ? "y" : "g", now = Date.now();
@@ -574,6 +600,7 @@
     }
     if (a === "tqadv") { Q.p = 1; Q.ret = 1; Q.v = "pass"; return; }
     if (a === "tqnext") {
+      if (Q.one) { TQ = null; return; }
       if (Q.p === 1) { Q.p = 2; Q.v = "pass"; return; }
       TQ = null;
       if (Q.c === "g" && S.mood !== "soft") RC = { p: 0, y: [] };
@@ -581,6 +608,11 @@
     }
     if (a === "tqn") { const A = Q.n[Q.p]; A[+v] = +b.dataset.y; return; }
     if (a === "tqndone") {
+      if (Q.one) {
+        const A = Q.n[Q.p], x = Object.assign({}, rtMe());
+        if (A[0] === 1 || A[1] === 0) x.nl = morning(); else { x.n = dayKey(); toast("rnOk"); }
+        rtPush(x); rtCalc(); TQ = null; return;
+      }
       if (Q.p === 1) { Q.p = 2; Q.v = "pass"; return; }
       const bad = [1, 2].some(p => Q.n[p][0] === 1 || Q.n[p][1] === 0);
       if (bad) { RT.nl = morning(); if (RS) { rsClear(); RS = null; rsSave(); } } else { RT.n = dayKey(); toast("rnOk"); }
@@ -658,7 +690,7 @@
     if (!R.at.length && now >= R.end) { R.done = 1; rsSave(); rsClear(); chime(); return lifeRe(); }
     const el = $("card").querySelector(".rclock b"); if (el) el.textContent = mmss(Math.max(0, Math.ceil((R.end - now) / 1000)));
   }
-  function rsSus(d) { RS.sus = Math.min(100, RS.sus + d); if (RS.sus < 100) return false; rsClear(); stTimerStop(); Object.assign(RS, { view: "end", res: "fail", caught: 1, al: null, pen: rnd(window.PENALTY.length) }); rsSave(); bell(); return true; }
+  function rsSus(d) { RS.sus = Math.min(100, RS.sus + d); if (RS.sus < 100) return false; rsClear(); stTimerStop(); Object.assign(RS, { view: "end", res: "fail", caught: 1, al: null, pen: rsPen() }); rsSave(); bell(); return true; }
   function rsResolve(opt) {
     clearInterval(rsAlT); rsAlT = null;
     const e = evOf(RS.al); let d;
@@ -670,6 +702,7 @@
     lifeRe(); rsArm();
   }
   function rsDraw() {
+    if (RS.two) { const r = rpDraw(); if (r) return r; }
     const L = RSL(), sc = SCN(RS.id);
     if (RS.view === "intro") return rsStart();
     if (RS.view === "secret") { if (++RS.sp > 3) RS.view = "stage"; return; }
@@ -677,7 +710,7 @@
       if (RS.pk) { if (RS.pk.sp) RS.pk = null; else RS.pk.sp = 1; return; }
       if (RS.tq) { if (RS.tq.sp) RS.tq = null; else RS.tq.sp = 1; return; }
       if (sc.sus && !RS.run) return rsRun();
-      if (L.st[RS.i].pick && !RS.route) { if (!RS.pick) RS.pick = { sp: 0, c: {} }; else if (RS.pick.sp % 2 === 0) RS.pick.sp++; return; }
+      if (L.st[RS.i].pick && !RS.route) { if (!RS.pick) RS.pick = { sp: RS.two ? 1 : 0, c: {} }; else if (RS.pick.sp % 2 === 0) RS.pick.sp++; return; }
       if (RS.pick) RS.pick.sp = 5;
       if (L.st[RS.i].ch && RS.chs[RS.i] == null) { RS.chOpen = 1; return; }
       rsClear(); stTimerStop(); RS.an = null; RS.run = null; RS.i++; rsQ = false;
@@ -692,35 +725,43 @@
     }
     if (RS.view === "check") {
       if ((RS.cp || 0) < 3) { RS.cp = (RS.cp || 0) + 1; return; }
-      const pa = (RS.ok.a[0] || 0) + (RS.ok.a[1] || 0), pb = (RS.ok.b[0] || 0) + (RS.ok.b[1] || 0); RS.pts = [pa, pb];
-      if (!sc.sus && pa + pb < 2) return Object.assign(RS, { view: "end", res: "fail", pen: rnd(window.PENALTY.length) });
-      if (sc.hidden) return Object.assign(RS, { view: "end", res: "ok" });
-      if (S.mood === "soft") return Object.assign(RS, { view: "end", res: "soft" });
-      return Object.assign(RS, { view: "vote", vp: 0, vt: {} });
+      return rsCheckEnd();
     }
     if (RS.view === "vote") { RS.vp++; return; }
-    if (RS.view === "end") {
-      // 1-qism yaxshi tugasa — 2-qism saqlanadi; 2-qism tugasa — o'chiriladi
-      if (sc.p2 && !RS.p2 && ["hot", "soft"].includes(RS.res)) store("rsnext", { id: RS.id, ci: RS.ci, v: RS.v, lv: RS.lv });
-      if (RS.p2) store("rsnext", null);
-      RS.view = "exit"; return;
-    }
+    if (RS.view === "end") { rsP2Store(); RS.view = "exit"; return; }
     if (RS.view === "exit") { RS = null; chime(); }
+  }
+  // 1-qism yaxshi tugasa — 2-qism saqlanadi; 2-qism tugasa — o'chiriladi
+  function rsP2Store() {
+    const sc = SCN(RS.id);
+    if (sc.p2 && !RS.p2 && ["hot", "soft"].includes(RS.res)) store("rsnext", { id: RS.id, ci: RS.ci, v: RS.v, lv: RS.lv });
+    if (RS.p2 && RS.res) store("rsnext", null);
+  }
+  // Jazo: ikki telefonda ikkalasida bir xil chiqishi uchun sahna raqamidan olinadi
+  const rsPen = () => RS.two ? [...RS.sid].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7) % window.PENALTY.length : rnd(window.PENALTY.length);
+  function rsCheckEnd() {
+    const sc = SCN(RS.id), pa = (RS.ok.a[0] || 0) + (RS.ok.a[1] || 0), pb = (RS.ok.b[0] || 0) + (RS.ok.b[1] || 0); RS.pts = [pa, pb];
+    if (!sc.sus && pa + pb < 2) return Object.assign(RS, { view: "end", res: "fail", pen: rsPen() });
+    if (sc.hidden) return Object.assign(RS, { view: "end", res: "ok" });
+    if (RS.soft) return Object.assign(RS, { view: "end", res: "soft" });
+    return Object.assign(RS, { view: "vote", vp: 0, vt: {} });
   }
   function rsAct(b) {
     const a = b.dataset.act, v = b.dataset.v;
     if (a !== "rstop") rsQ = false;
     if (a.startsWith("tq")) { tqAct(a, v, b); return lifeRe(a === "tqn"); }
+    if (RS && RS.two && RS.view !== "intro") { const r = rpAct(a, v, b); if (r) return lifeRe(r === "keep"); }
     if (a === "rgo") rsOpen(v);
     if (a === "rp2") { const N = load("rsnext", null); if (N && SCN(N.id)) RS = { id: N.id, view: "intro", v: N.v || "a", lv: N.lv == null ? 1 : N.lv, p2: 1, nci: N.ci }; }
     if (a === "rp2x") store("rsnext", null);
     if (a === "rback") RS = null;
     if (a === "rvar") RS.v = v;
     if (a === "rlv") RS.lv = +v;
-    if (a === "rlock") RC = { p: 0, y: [] };
+    if (a === "rlock") RC = { p: 0, y: [], one: paired() ? 1 : 0 };
     if (a === "rcy") {
       RC.y.push(v === "1");
-      if (RC.p === 0) RC.p = 1;
+      if (RC.one) { const ok = RC.y[0]; RC = null; S.cheatOK = ok; saveS(); const A = rtMe(); if (A) rtPush(A); toast(ok ? ((rtP() || {}).cok ? "rsCOpen" : "rpCWait") : "rsCClosed"); if (ok) chime(); }
+      else if (RC.p === 0) RC.p = 1;
       else { const ok = RC.y.every(Boolean); RC = null; S.cheatOK = ok; saveS(); toast(ok ? "rsCOpen" : "rsCClosed"); if (ok) chime(); }
     }
     if (a === "rcok") RC.p = 2;
@@ -732,12 +773,7 @@
     if (a === "rplace" && RS.pick) {
       const P = RS.pick;
       if (P.sp === 1) { P.c.a = v; P.sp = 2; }
-      else if (P.sp === 3) {
-        P.c.b = v; P.sp = 4; const L = RSL(), ord = L.plr;
-        if (P.c.a === P.c.b) { RS.route = [v]; RS.sus = Math.max(0, RS.sus - 10); }
-        else { const two = ord.filter(x => x === P.c.a || x === P.c.b); RS.route = RS.lv === 2 ? ord.slice() : RS.lv === 1 ? two : two.slice(0, 1); }
-        chime();
-      }
+      else if (P.sp === 3) { P.c.b = v; rsRoute(); }
     }
     if (a === "rch") {
       const o = RSL().st[RS.i].ch.o[+v]; RS.chs[RS.i] = +v; RS.chOpen = 0;
@@ -747,16 +783,7 @@
     if (a === "rok") { const r = v[0], i = +v[1]; RS.ok[r][i] = +b.dataset.y; }
     if (a === "rvote") {
       if (RS.vp === 1) { RS.vt.a = v; RS.vp = 2; }
-      else {
-        RS.vt.b = v; const x = [RS.vt.a, RS.vt.b];
-        const res = x.includes("x") ? "stop" : x[0] === "h" && x[1] === "h" ? "hot" : "soft";
-        RS.wish = res === "soft" ? (x[0] === "h" ? "a" : x[1] === "h" ? "b" : null) : null;
-        if (RS.mid) {
-          RS.mid = 0; RS.love = res; RS.view = "stage"; RS.run = null;
-          if (res === "stop") { RS.i = 4; RS.an = { t: "lstop", d: 0 }; }
-        } else { RS.res = res; RS.view = "end"; }
-        chime();
-      }
+      else { RS.vt.b = v; rsVoteEnd(); }
     }
     if (a === "rstop") {
       if (!rsQ) { rsQ = true; return lifeRe(true); }
@@ -765,6 +792,232 @@
     rsSave(); lifeRe(["rok", "rch"].includes(a));
   }
 
+  function rsRoute() {
+    const P = RS.pick, L = RSL(), ord = L.plr; P.sp = 4;
+    if (P.c.a === P.c.b) { RS.route = [P.c.a]; RS.sus = Math.max(0, RS.sus - 10); }
+    else { const two = ord.filter(x => x === P.c.a || x === P.c.b); RS.route = RS.lv === 2 ? ord.slice() : RS.lv === 1 ? two : two.slice(0, 1); }
+    chime();
+  }
+  function rsVoteEnd() {
+    const x = [RS.vt.a, RS.vt.b];
+    const res = x.includes("x") ? "stop" : x[0] === "h" && x[1] === "h" ? "hot" : "soft";
+    RS.wish = res === "soft" ? (x[0] === "h" ? "a" : x[1] === "h" ? "b" : null) : null;
+    if (RS.mid) {
+      RS.mid = 0; RS.love = res; RS.view = "stage"; RS.run = null;
+      if (res === "stop") { RS.i = 4; RS.an = { t: "lstop", d: 0 }; }
+    } else { RS.res = res; RS.view = "end"; }
+    chime();
+  }
+
+  // ===== Rolli o'yin ikki telefonda =====
+  // Serverda (shifrlangan): rs_s — umumiy sahna holati; rsi_1/rsi_2 — har kimning yashirin tanlovi (tayyorman, joy, ovoz, javob);
+  // rt_1/rt_2 — test rangi va kechki tekshiruv (javoblarning o'zi hech qayerga yuborilmaydi); who_<uid> — telefon egasi kim.
+  const ME = () => +(S.me || 1);
+  const myR = () => rp("a") === ME() ? "a" : "b";
+  const rpUid = () => (window.PAIR && window.PAIR.s.uid) || "";
+  const rpPid = () => (window.PAIR && window.PAIR.s.pid) || "";
+  const rpIt = (k, id) => { const s = window.PAIR && window.PAIR.s; return (s && s.items && (s.items[k] || []).find(x => x.id === String(id))) || null; };
+  const rpV = () => load("rsv:" + rpPid(), { rv: 0, w: "" });
+  const rpNewer = (x, y) => x.rv > y.rv || (x.rv === y.rv && x.w > y.w);
+  let RIN = load("rsin", null), RPOK = { sid: null, v: [null, null] }, rpPeek = false;
+  const rpFly = new Set();
+  function rpPut(k, o) {
+    if (!shLive()) return;
+    const key = k + JSON.stringify(o); if (rpFly.has(key)) return;
+    rpFly.add(key); window.PAIR.put(k, o).catch(() => {}).finally(() => rpFly.delete(key));
+  }
+  function rpPush() {
+    const v = rpV(), o = { id: "s", st: RS, rv: v.rv + 1, w: rpUid(), ts: Date.now() };
+    store("rsv:" + rpPid(), { rv: o.rv, w: o.w }); store("rsout", o); rpPut("rs", o);
+  }
+  const rpId = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), x => "abcdefghijkmnpqrstuvwxyz23456789"[x % 32]).join("");
+  const rpMine = t => RIN && RS && RIN.sid === RS.sid && RIN.t === t ? RIN : null;
+  const rpTheirs = t => { const x = rpIt("rsi", 3 - ME()); return x && RS && x.sid === RS.sid && x.t === t ? x : null; };
+  const rpOf = (p, t) => p === ME() ? rpMine(t) : rpTheirs(t);
+  function rpIn(t, v) {
+    RIN = { id: String(ME()), sid: RS.sid, t, v, u: rpUid() }; store("rsin", RIN); rpPut("rsi", RIN);
+    rpStep();
+  }
+  // Hozir ikkalangizning yashirin javobi kutilayotgan qadam
+  function rpTok() {
+    if (!RS || !RS.two) return null;
+    if (RS.view === "secret") return "s";
+    if (RS.view === "stage" && RS.pick && RS.pick.sp < 4 && !RS.al) return "p" + RS.i;
+    if (RS.view === "vote") return "v" + (RS.mid ? "m" : "e") + RS.i;
+    if (RS.view === "check") return "c";
+    return null;
+  }
+  // Ikkalangiz ham javob bergan bo'lsa — keyingi holat (ikkala telefonda bir xil hisoblanadi)
+  function rpStep() {
+    const t = rpTok(); if (!t) return false;
+    const A = rpOf(pA(), t), B = rpOf(3 - pA(), t);
+    if (!A || !B) return false;
+    if (t === "s") { RS.view = "stage"; chime(); }
+    else if (t[0] === "p") { if (!RSL().pl[A.v] || !RSL().pl[B.v]) return false; RS.pick.c = { a: A.v, b: B.v }; rsRoute(); }
+    else if (t[0] === "v") { RS.vt = { a: A.v, b: B.v }; rsVoteEnd(); }
+    else { RS.ok = { a: A.v, b: B.v }; RS.cp = 3; rsCheckEnd(); chime(); }
+    rsSave(); return true;
+  }
+  const rpTqMine = () => !!(RS && RS.tq && RSL().tw[RS.tq.k].to === myR());
+  const rpSame = () => ((PS().items || {}).who || []).some(x => x.id !== rpUid() && x.me === ME());
+  const rpWait = () => `<div class="pwait">⏳ ${esc(T("rpWaitP").replace("{b}", partner()))}</div>`;
+  function rpHtml(sc, L) {
+    const V = RS.view, me = myR();
+    if (V === "inv") {
+      const mine = RS.by === ME();
+      const roles = `<div class="roles"><div><b>${esc(nm(rp("a")))}</b> — ${sx(L.ra)}</div><div><b>${esc(nm(rp("b")))}</b> — ${sx(L.rb)}</div></div>`;
+      const opt = [sc.variants ? sx(L["v" + RS.v]) : "", sc.sus ? esc(T("rsLevel")) + ": " + esc(T("rsLv" + RS.lv)) : ""].filter(Boolean).join(" · ");
+      return `<div class="gd lf rs"><h2>${sc.e} ${sx(L.t)}</h2><div class="tw note">${esc(T(mine ? "rpSent" : "rpInv").replace("{a}", partner()).replace("{b}", partner()))}</div>
+${roles}${opt ? `<p class="gfree">${opt}</p>` : ""}${RS.p2 ? `<p class="gfree">⏳ ${esc(T("rsP2"))}</p>` : ""}
+        <button type="button" class="more" data-act="rinvx">${esc(T(mine ? "rpCancel" : "rpDecline"))}</button></div>`;
+    }
+    if (V === "secret") return cardHtml(me, rpMine("s") ? rpWait() : "");
+    if (V === "stage" && !RS.al) {
+      if (rpPeek) return cardHtml(me);
+      if (rpTqMine()) { const t = L.tw[RS.tq.k]; return `<div class="gd"><small>${esc(T("rsTwSecret"))}</small><h2>${esc(nm(rp(t.to)))}</h2><p class="stx">${sx(t.x)}</p></div>`; }
+      if (RS.pick && RS.pick.sp < 4) {
+        const x = rpMine("p" + RS.i);
+        if (x) return `<div class="gd lf"><h2>${esc(T("rsPickT"))}</h2><p class="rtx">${esc(T("rpPicked"))} <b>${sx(L.pl[x.v].n)}</b></p>${rpWait()}</div>`;
+        return `<div class="gd lf"><small>${esc(nm(ME()))}</small><h2>${esc(T("rsPickT"))}</h2><p class="rtx">${esc(T("rsPickH"))}</p>${L.plr.map(id => `<button type="button" class="setb" data-act="rplace" data-v="${id}"><b>${sx(L.pl[id].n)}</b><span>${sx(L.pl[id].d)}</span></button>`).join("")}</div>`;
+      }
+      return null;
+    }
+    if (V === "check") {
+      if (RPOK.sid !== RS.sid) RPOK = { sid: RS.sid, v: [null, null], p: 0 };
+      const c = L.cards[me][RS.ci[me]], done = rpMine("c"), A = done ? done.v : RPOK.v, n = nm(ME()), q = done ? -1 : RPOK.p;
+      // Bir sahifada bitta savol (ekranga sig'ishi uchun); yuborilgach — ikkala javob qisqacha
+      if (done) return `<div class="gd lf rs ck"><div class="sthd"><small>${esc(T("rsCheck"))}</small><span class="sph">${esc(n)}</span></div>${[0, 1].map(i => `<div class="tw">${esc(T(i ? "rsQLine" : "rsQGoal").replace("{a}", n))} <b>${esc(T(A[i] ? "rsYes" : "rsNo"))}</b></div>`).join("")}${rpWait()}</div>`;
+      return `<div class="gd lf rs ck"><div class="sthd"><small>${esc(T("rsCheck"))}</small><span class="sph">${q + 1}/2</span></div>${q ? `<button type="button" class="rtbk" data-act="rokb">‹ ${esc(T("rtBk"))}</button>` : `<p class="rtx">${esc(T(sc.sus ? "rpCheckS" : "rpCheckT"))}</p>`}
+        ${[q].map(i => `<div class="cq"><span>${esc(T(i ? "rsQLine" : "rsQGoal").replace("{a}", n))}</span><div class="tw">${sx(i ? "«" + c.l + "»" : RS.soft && c.gs ? c.gs : c.g)}</div><div class="yn">${[1, 0].map(y => `<button type="button" data-act="rok" data-v="${me}${i}" data-y="${y}" aria-pressed="${A[i] === y}"${done ? " disabled" : ""}>${esc(T(y ? "rsYes" : "rsNo"))}</button>`).join("")}</div></div>`).join("")}${done ? rpWait() : ""}</div>`;
+    }
+    if (V === "vote") {
+      const m = RS.mid ? "2" : "", x = rpMine(rpTok());
+      return `<div class="gd lf"><h2>${esc(T("rsVoteH"))}</h2><p class="rtx">${esc(T("rsVoteT" + m))}</p>${["h", "s", "x"].map(v => `<button type="button" class="setb vote" data-act="rvote" data-v="${v}" aria-pressed="${!!x && x.v === v}"${x ? " disabled" : ""}><b>${esc(T("rsV" + m + "_" + v))}</b></button>`).join("")}${x ? rpWait() : ""}</div>`;
+    }
+    return null;
+  }
+  function rpBtn() {
+    const V = RS.view;
+    if (V === "intro") return "rpInvite";
+    if (V === "inv") return RS.by === ME() ? null : "rpAccept";
+    if (V === "secret") return rpMine("s") ? null : "rpReady";
+    if (V === "stage" && !RS.al) {
+      if (rpPeek) return "rsHid";
+      if (RS.tq) return rpTqMine() ? "rsHid" : null;
+      if (RS.pick && RS.pick.sp < 4) return null;
+    }
+    if (V === "check") return rpMine("c") || RPOK.sid !== RS.sid || RPOK.v.some(x => x == null) ? null : "rpSend";
+    if (V === "vote") return null;
+    return undefined;
+  }
+  // "local" — faqat shu telefonda (serverga yuborilmaydi)
+  function rpDraw() {
+    const V = RS.view;
+    if (V === "intro") { Object.assign(RS, { view: "inv", by: ME(), sid: rpId() }); return "push"; }
+    if (V === "inv") { if (RS.by !== ME()) { rsStart(); return "push"; } return "local"; }
+    if (V === "secret") { if (!rpMine("s")) rpIn("s", 1); return "local"; }
+    if (V === "stage") {
+      if (rpPeek) { rpPeek = false; return "local"; }
+      if (RS.tq) { if (!rpTqMine()) return "local"; RS.tq = null; return "push"; }
+      if (RS.pick && RS.pick.sp < 4) return "local";
+      return false;
+    }
+    if (V === "check") { if (!rpMine("c") && RPOK.sid === RS.sid && RPOK.v.every(x => x != null)) rpIn("c", RPOK.v.slice()); return "local"; }
+    if (V === "vote") return "local";
+    if (V === "exit") { RS = null; chime(); return "local"; }
+    return false;
+  }
+  function rpAct(a, v, b) {
+    if (a === "rinvx") { RS = null; rsSave(); return true; }
+    if (a === "rplace") { if (!rpMine("p" + RS.i)) rpIn("p" + RS.i, v); return true; }
+    if (a === "rvote") { const t = rpTok(); if (t && !rpMine(t)) rpIn(t, v); return true; }
+    if (a === "rok") { if (RPOK.sid !== RS.sid) RPOK = { sid: RS.sid, v: [null, null], p: 0 }; RPOK.v[+v[1]] = +b.dataset.y; if (+v[1] === 0) RPOK.p = 1; return "keep"; }
+    if (a === "rokb") { RPOK.p = 0; return true; }
+    if (a === "rpeek") { rpPeek = true; return true; }
+    if (a === "rtmr") {
+      const now = Date.now(), on = RS.tmr && RS.tmr.i === RS.i && RS.tmr.end > now;
+      RS.tmr = on ? null : { i: RS.i, end: now + RSL().st[RS.i].m * 6e4 };
+      stTimerStop(); audioOn(); rsSave(); return true;
+    }
+    return false;
+  }
+  // Umumiy taymer: ikkala telefonda bir xil vaqt
+  function rpTimer() {
+    if (!RS || !RS.two || RS.view !== "stage") return;
+    const m = RS.tmr, now = Date.now(), btn = $("card").querySelector("[data-act=rtmr]");
+    if (m && m.i === RS.i && m.end > now) { if (!stT && btn) stTimer(btn, (m.end - now) / 6e4); }
+    else if (stT && S.mode === "role") stTimerStop();
+  }
+  function rpApply(it) {
+    const was = RS;
+    store("rsv:" + rpPid(), { rv: it.rv, w: it.w }); store("rsout", null);
+    let nx = it.st && SCN(it.st.id) ? it.st : null;
+    if (nx && Date.now() - (it.ts || 0) > 12 * 36e5) nx = null;
+    if (nx && nx.view === "exit" && (!was || was.sid !== nx.sid)) nx = null;
+    if (!nx && was && was.view === "intro") return;
+    RS = nx; store("rs", RS);
+    const vw = x => x ? [x.view, x.i, x.pick ? x.pick.sp : "", x.tq ? 1 : 0].join(":") : "";
+    if (vw(was) !== vw(RS)) rpPeek = false;
+    if (!RS || RS.view !== "stage" || !was || was.i !== RS.i) { if (S.mode === "role") stTimerStop(); }
+    rsClear();
+    if (RS && RS.al && !(was && was.al)) bell();
+    else if (RS && was && vw(was) !== vw(RS)) chime();
+    if (RS && RS.view === "inv" && RS.by !== ME() && !(was && was.view === "inv")) { toast("rpInvT"); bell(); }
+    if (!RS && was && was.view === "inv" && was.by === ME()) toast("rpDecl");
+    if (RS && RS.view === "exit" && was && was.view !== "exit") { rsP2Store(); wake(false); }
+    if (RS && RS.view === "stage" && RS.run && !RS.run.done) wake(true);
+  }
+  // Menga javob kutilyaptimi (o'yinlar bo'limida qizil belgi)
+  const rpNeed = () => !!(paired() && RS && RS.two && ((RS.view === "inv" && RS.by !== ME()) || (rpTok() && !rpMine(rpTok()))));
+  function rpDot() {
+    const n = rpNeed(), g = document.querySelector('.gcard[data-go="role"]');
+    if (g) g.classList.toggle("dot", n);
+    if ($("gmdot")) $("gmdot").hidden = !n;
+  }
+  let rpSig = "";
+  function rpSync(s) {
+    if (!paired() || !shLive()) return;
+    const uid = rpUid(), w = (s.items.who || []).find(x => x.id === uid);
+    if (uid && (!w || w.me !== ME())) rpPut("who", { id: uid, me: ME() });
+    // Test yozuvim serverda yo'q yoki eskirgan bo'lsa — qayta yuboramiz
+    const A = rtMe(); if (A) { const x = rpIt("rt", ME()), key = o => o ? [o.c, o.at, o.n, o.nl, !!o.cok, o.u].join() : ""; if (key(x) !== key(Object.assign({}, A, { cok: !!S.cheatOK, u: uid }))) rtPush(A); }
+    if (RIN && RS && RIN.sid === RS.sid) { const x = rpIt("rsi", ME()); if (!x || x.sid !== RIN.sid || x.t !== RIN.t || x.u !== uid) rpPut("rsi", RIN); }
+    const it = rpIt("rs", "s"), out = load("rsout", null);
+    if (out) {
+      if (it && it.rv === out.rv && it.w === out.w) store("rsout", null);
+      else if (!it || rpNewer(out, it)) rpPut("rs", out);
+      else store("rsout", null);
+    }
+    if (it && rpNewer(it, rpV())) rpApply(it);
+    rtCalc(); rpStep(); rpDot();
+    const sig = JSON.stringify([RS, RT, rpIt("rsi", 3 - ME()), rpSame()]);
+    if (sig !== rpSig) { rpSig = sig; if (S.mode === "role" && $("home").hidden && !TQ) lifeRe(true); }
+  }
+  // Faqat kompyuterda emulyator bilan sinash uchun (localhost + maxsus belgi)
+  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && load("emu", 0) === 1) window.__ik = { rs: () => RS, fast: () => { const R = RS && RS.run; if (!R) return; R.at = R.at.map((t, i) => Date.now() + 400 + i * 3000); R.end = Date.now() + 1500 + R.at.length * 3000; rsSave(); } };
+  // Test: har kim o'z natijasi (rang, sana) — umumiy natija ikkalasidan hisoblanadi
+  const rtMe = () => load("rtme", null);
+  const rtP = () => rpIt("rt", 3 - ME());
+  const rtStale = x => !x || (x.c === "r" && Date.now() >= x.until);
+  function rtPush(x) {
+    x = Object.assign({}, x, { id: String(ME()), u: rpUid(), cok: !!S.cheatOK }); store("rtme", x);
+    rpPut("rt", x);
+  }
+  function rtCalc() {
+    if (!paired()) { RT = load("rtest", null); return; }
+    const A = rtMe(), B = rtP();
+    if (rtStale(A)) { RT = A ? Object.assign({}, A) : null; return; }
+    if (rtStale(B)) { RT = Object.assign({}, A, { pw: 1 }); return; }
+    const cs = [A.c, B.c], c = cs.includes("r") ? "r" : cs.includes("y") ? "y" : "g", d = dayKey(), ok = x => x.n === d || x.day === d;
+    RT = { at: Math.min(A.at, B.at), c, until: Math.max(A.c !== "g" ? A.until : 0, B.c !== "g" ? B.until : 0), n: ok(A) && ok(B) ? d : null, nl: Math.max(A.nl || 0, B.nl || 0), nw: ok(A) && !ok(B), k: A.at + "." + B.at };
+    if (c !== "g" && S.cheatOK) { S.cheatOK = false; saveS(); }
+  }
+  function rtResHtml() {
+    if (!paired() || !RT || !RT.k || rtState() || load("rtseen", "") === RT.k) return "";
+    const c = RT.c;
+    return `<div class="gd lf rt res ${c}"><div class="rtic">${{ g: "🟢", y: "🟡", r: "🔴" }[c]}</div><h2>${esc(T("rtR_" + c))}</h2><p class="rtx">${esc(T("rtRT_" + c))}</p>
+      <p class="gfree">${esc(T("rtAnon"))}</p><button type="button" class="go" data-act="tqseen">${esc(T("rsReady"))}</button></div>`;
+  }
   // ---- D3: Mavzuli kechalar ----
   let ST = load("set", null); // { id, q: [qadam], i, bw: ko'zi bog'liq (0/1/2), d: massaj qiluvchi }
   if (ST && (!Array.isArray(ST.q) || ST.q.some(x => typeof x !== "object"))) ST = null; // eski format
@@ -832,7 +1085,7 @@
   function stTimerStop() { if (stT) { clearInterval(stT); stT = null; wake(false); } }
   function stTimer(btn, min) {
     if (stT) { stTimerStop(); btn.textContent = T("stTimer"); return; }
-    audioOn(); stLeft = (min || stStep().m) * 60; wake(true);
+    audioOn(); stLeft = Math.round((min || stStep().m) * 60); wake(true);
     const tick = () => {
       const b = $("card").querySelector("[data-act=stmr],[data-act=rtmr]"); if (!b) return stTimerStop();
       if (stLeft <= 0) { stTimerStop(); b.textContent = T("stUp"); b.classList.add("up"); bell(); return; }
@@ -1154,6 +1407,7 @@
     $("hello").innerHTML = (paired() ? T("hello1").replace("{a}", esc(nm(+(S.me || 1)))) : T("hello").replace("{a}", esc(nm(1))).replace("{b}", esc(nm(2)))) + " 💞";
   }
   function usDot() {
+    rpDot();
     const cn = cpNew(), mn = mmNew();
     $("usdot").hidden = !(svUnread || PS().unread || cn || mn);
     const gm = document.querySelector('.gcard[data-go="memo"]'); if (gm) gm.classList.toggle("dot", !!mn);
@@ -1164,7 +1418,7 @@
     if (!window.PAIR) return;
     window.PAIR.on((s, ev) => {
       if (ev === "gone") { PV.view = null; toast("pGone"); }
-      if (ev === "items") return shSync(s);
+      if (ev === "items") { shSync(s); rpSync(s); return; }
       if (S.mode === "pair" && PV.view === "msgs" && s.um && $("home").hidden) window.PAIR.seen();
       usDot(); helloPaint(); pairRe();
     });
@@ -1326,7 +1580,9 @@
   }
   function rsBtn() {
     if (RC || TQ) return null;
-    if (!RS) return rtState() ? null : "rsRandom";
+    rtCalc();
+    if (!RS) return rtState() || rtResHtml() || (paired() && rpSame()) ? null : "rsRandom";
+    if (RS.two) { const k = rpBtn(); if (k !== undefined) return k; }
     const V = RS.view;
     if (V === "intro") return "rsStart";
     if (V === "secret") return RS.sp % 2 ? "rsHid" : "rsShow";
@@ -1350,7 +1606,7 @@
     let k = null;
     if (id === "stories") k = SV.view === "list" ? "sWrite" : SV.view === "write" || SV.view === "preview" ? "sSend" : null;
     if (id === "memo") k = MV.view === "list" && (MV.items || !MM.ct) ? "mmWrite" : null;
-    if (id === "role") { k = rsBtn(); rsArm(); }
+    if (id === "role") { k = rsBtn(); rsArm(); rpTimer(); }
     if (id === "pair") { const m = pairMain(); k = m && (PV.busy ? "pWait" : m.k); }
     if (id === "read") k = AV.cur && ART_(AV.cur) ? (AV.pg >= arL(ART_(AV.cur)).p.length - 1 ? "arDone" : "arNext") : null;
     if (id === "sets") k = ST && !stWho && ST.i < ST.q.length ? (ST.i === ST.q.length - 1 ? "gFinish" : "stNext") : null;
@@ -1370,9 +1626,11 @@
     if (id === "role") {
       rsQ = false;
       if (!RS && (TQ || RC || rtState())) return;
+      if (!RS && (rtResHtml() || (paired() && rpSame()))) return;
+      let r;
       if (!RS) { const ok = window.SCENES.filter(x => !x.hidden); rsOpen(ok[rnd(ok.length)].id); chime(); }
-      else rsDraw();
-      rsSave(); if (!RS || RS.view !== "stage" || !RS.al) renderCard(true); lifeBtns(); return;
+      else r = rsDraw();
+      if (r === "local") store("rs", RS); else rsSave(); if (!RS || RS.view !== "stage" || !RS.al) renderCard(true); lifeBtns(); return;
     }
     if (id === "sets" && ST) { stTimerStop(); ST.i++; store("set", ST); if (ST.i >= ST.q.length) chime(); }
     if (id === "coupons") { LV.pick = true; LV.from = S.me || "1"; }
@@ -1888,7 +2146,7 @@
     $("limlist").onclick = e => {
       const b = e.target.closest("button"); if (!b) return;
       const k = b.dataset.v;
-      if (k === "cheat") { if (!S.cheatOK) return toast("limCheatHow"); S.cheatOK = false; saveS(); renderLimits(); return toast("rsCClosed"); }
+      if (k === "cheat") { if (!S.cheatOK) return toast("limCheatHow"); S.cheatOK = false; saveS(); if (paired() && rtMe()) rtPush(rtMe()); renderLimits(); return toast("rsCClosed"); }
       S.off = S.off.includes(k) ? S.off.filter(x => x !== k) : S.off.concat(k); saveS();
       renderLimits(); renderCal();
     };

@@ -223,6 +223,14 @@
     hDirect: "💬 To'g'ridan-to'g'ri suhbat", hDirectT: "Tezroq va aniqroq javob olasiz, lekin mutaxassis profilingizni ko'radi.",
     hPaid: "Shaxsiy maslahatlar mutaxassis bilan alohida kelishiladi.", hSoon: "Tez orada ulanadi", hCard: "Savolingiz bormi?", hCardT: "Psixolog va seksolog bilan bepul maslahat",
     volume: "Ovoz balandligi", dA: "Harakat", dP: "Joy", dT: "Vaqt",
+    rpHow: "Ikki telefonda: har biringiz o'z kartangizni o'z telefoningizda ko'rasiz. Bosqichlar ikkala telefonda birga almashadi.", rpInvite: "💌 Taklif yuborish", rpAccept: "Qabul qilaman", rpDecline: "Rad etaman", rpCancel: "Taklifni bekor qilish",
+    rpSent: "Taklif {b}ga yuborildi. U o'z telefonida qabul qilishini kuting…", rpInv: "{a} sizni shu sahnaga taklif qilyapti 💌", rpInvT: "💌 Rolli o'yinga taklif keldi", rpDecl: "Taklif rad etildi",
+    rpReady: "Tayyorman", rpWaitP: "{b} kutilmoqda…", rpPicked: "Siz tanladingiz:", rpSend: "Javobni yuborish",
+    rpCheckT: "Kartangizni sherigingizga ovoz chiqarib o'qing va o'zingiz haqingizda rost javob bering. Ikkalangiz jami kamida 2 ta «Ha» yig'sangiz — sahna o'xshadi!",
+    rpCheckS: "Qo'lga tushmadingiz — tabriklaymiz! Kartangizni sherigingizga ovoz chiqarib o'qing va o'zingiz haqingizda rost javob bering.",
+    rpTW: "Natijangiz saqlandi ✅ Endi {b} ham o'z telefonida testdan o'tsin — umumiy natija ikkalangizga chiqadi.", rpNW: "Siz tayyorsiz ✅ Endi {b} ham o'z telefonida bugungi tekshiruvdan o'tsin.",
+    rpCWait: "Roziligingiz saqlandi. Sherigingiz ham rozi bo'lsa, yashirin sahnalar ochiladi.", rpCWaitL: "{b}ning roziligi kutilmoqda",
+    rpSameH: "Ikkala telefonda bir xil tanlangan", rpSameT: "Ikkala telefonda ham «Bu telefon egasi» bir xil. Sozlamalarda biringiz «Men — erman», ikkinchingiz «Men — xotinman»ni tanlang.",
     musicNote: "Telefoningizdagi o'z musiqangizni ham yoqishingiz mumkin — Ikkimiz uni to'xtatmaydi."
   };
 
@@ -449,6 +457,14 @@
     hDirect: "💬 Прямой чат", hDirectT: "Ответ быстрее и точнее, но специалист увидит ваш профиль.",
     hPaid: "Личные консультации обсуждаются со специалистом отдельно.", hSoon: "Скоро подключим", hCard: "Есть вопрос?", hCardT: "Бесплатная консультация психолога и сексолога",
     volume: "Громкость", dA: "Действие", dP: "Место", dT: "Время",
+    rpHow: "На двух телефонах: каждый видит свою карту на своём телефоне. Этапы меняются на обоих телефонах одновременно.", rpInvite: "💌 Отправить приглашение", rpAccept: "Принимаю", rpDecline: "Отказаться", rpCancel: "Отменить приглашение",
+    rpSent: "Приглашение отправлено: {b}. Дождитесь, пока партнёр примет его на своём телефоне…", rpInv: "{a} приглашает вас в эту сцену 💌", rpInvT: "💌 Приглашение в ролевую игру", rpDecl: "Приглашение отклонено",
+    rpReady: "Я готов(а)", rpWaitP: "Ждём: {b}…", rpPicked: "Ваш выбор:", rpSend: "Отправить ответ",
+    rpCheckT: "Прочитайте свою карту партнёру вслух и честно ответьте о себе. Наберёте вдвоём хотя бы 2 «Да» — сцена удалась!",
+    rpCheckS: "Вас не поймали — поздравляем! Прочитайте свою карту партнёру вслух и честно ответьте о себе.",
+    rpTW: "Ваш результат сохранён ✅ Теперь пусть {b} пройдёт тест на своём телефоне — общий результат увидите оба.", rpNW: "Вы готовы ✅ Теперь пусть {b} пройдёт проверку на сегодня на своём телефоне.",
+    rpCWait: "Ваше согласие сохранено. Если партнёр тоже согласится, тайные сцены откроются.", rpCWaitL: "Ждём согласия: {b}",
+    rpSameH: "На обоих телефонах выбрано одно и то же", rpSameT: "На обоих телефонах одинаковый «Владелец телефона». В настройках один из вас выберите «Я — муж», другой — «Я — жена».",
     musicNote: "Можно включить и свою музыку на телефоне — Ikkimiz её не остановит."
   };
 
