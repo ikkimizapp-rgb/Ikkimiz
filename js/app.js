@@ -315,15 +315,21 @@
   let CPN = load("coupons", []), CH = load("challenge", null), DATES = load("dates", []), JAR = load("jar", { w: [], d: 0 });
   const LV = { pick: false, from: null, form: false, cur: null };
   // Maqolalar: AV.cur — ochiq maqola, AV.pg — sahifa; READ — o'qilganlar
-  const AV = { cur: null, pg: 0 }, READ = new Set(load("read", []));
+  const AV = { cur: null, pg: 0, cat: null }, READ = new Set(load("read", []));
   const ART_ = id => window.ARTICLES.find(x => x.id === id);
   const arL = a => S.lang === "ru" ? a.ru : a.uz;
   const arRow = a => `<button type="button" class="arow" data-art="${a.id}"><i>${a.e}</i><span><b>${esc(tr(a.uz.t, a.ru.t))}</b><small>${esc(tr(a.uz.d, a.ru.d))}</small></span><em>${READ.has(a.id) ? "✓" : esc(T("arMin").replace("{n}", a.min))}</em></button>`;
   function readHtml() {
-    if (!AV.cur || !ART_(AV.cur)) return `<div class="gd lf"><h2>📖 ${esc(T("g_read"))}</h2><div class="arl">${window.ARTICLES.map(arRow).join("")}</div></div>`;
-    const a = ART_(AV.cur), L = arL(a), P = L.p[AV.pg], n = L.p.length;
+    if (!AV.cur || !ART_(AV.cur)) {
+      // Bo'limlar: munosabat, yaqinlik, sog'liq — o'qilmagani bor bo'lim birinchi ochiladi
+      const C = ["rel", "int", "hlth"], A = window.ARTICLES;
+      if (!C.includes(AV.cat)) AV.cat = (C.find(c => A.some(a => a.c === c && !READ.has(a.id)))) || "rel";
+      return `<div class="gd lf ars"><div class="seg">${C.map(c => `<button type="button" data-act="arc" data-v="${c}" aria-pressed="${AV.cat === c}">${esc(T("arC_" + c))}</button>`).join("")}</div>
+        <div class="arl">${A.filter(a => a.c === AV.cat).map(arRow).join("")}</div></div>`;
+    }
+    const a = ART_(AV.cur), L = arL(a), P = L.p[AV.pg], n = L.p.length, src = P.h.startsWith("📚");
     return `<div class="gd lf rt ar"><div class="rthd"><small>${a.e} ${esc(tr(a.uz.t, a.ru.t))}</small><b class="arpg">${AV.pg + 1}/${n}</b></div><div class="rtbar"><i style="width:${((AV.pg + 1) / n) * 100}%"></i></div>
-      <h2>${esc(tr(P.h, P.h))}</h2><p class="rtx">${esc(S.lang === "uz-cyrl" ? window.toCyr(P.x) : P.x)}</p>
+      <h2>${esc(tr(P.h, P.h))}</h2><p class="rtx${src ? " src" : ""}">${esc(S.lang === "uz-cyrl" ? window.toCyr(P.x) : P.x)}</p>
       <div class="arnav">${AV.pg ? `<button type="button" class="rtbk" data-act="arp">‹ ${esc(T("rtBk"))}</button>` : "<span></span>"}<button type="button" class="rtbk" data-act="arl">${esc(T("arList"))}</button></div></div>`;
   }
   const tr = (uz, ru) => S.lang === "ru" ? ru : S.lang === "uz-cyrl" ? window.toCyr(uz) : uz;
@@ -1653,6 +1659,7 @@ ${roles}${opt ? `<p class="gfree">${opt}</p>` : ""}${RS.p2 ? `<p class="gfree">�
     if (S.mode === "read") {
       if (a === "arp" && AV.pg) AV.pg--;
       if (a === "arl") AV.cur = null;
+      if (a === "arc") AV.cat = b.dataset.v;
       return lifeRe();
     }
     if (a === "stmr") return stTimer(b);
@@ -1839,7 +1846,7 @@ ${roles}${opt ? `<p class="gfree">${opt}</p>` : ""}${RS.p2 ? `<p class="gfree">�
     $("tab-games").innerHTML = banner("sets", window.SETS.map(x => x.e).filter((e, i, a) => a.indexOf(e) === i).join(" "), T("gNights"), T("gd_sets"), "act")
       + `<div class="grid2">${HOME.games.map(gcard).join("")}</div>`;
     $("tab-guides").innerHTML = `<div class="lbl">${esc(T("gPractical"))}</div><div class="grid2">${HOME.guides.map(gcard).join("")}</div>`
-      + `<div class="lbl">📖 ${esc(T("g_read"))}</div><div class="arl">${window.ARTICLES.map(arRow).join("")}</div>${helpRow()}`;
+      + `<div class="lbl">📖 ${esc(T("g_read"))}</div><div class="arl">${window.ARTICLES.filter(a => !READ.has(a.id)).concat(window.ARTICLES.filter(a => READ.has(a.id))).slice(0, 3).map(arRow).join("")}<button type="button" class="arow all" data-go="read"><i>📚</i><span><b>${esc(T("arAll"))}</b><small>${esc(T("arAllD").replace("{n}", window.ARTICLES.length))}</small></span><em>›</em></button></div><p class="arnote">${esc(T("arNote"))}</p>${helpRow()}`;
     $("tab-us").innerHTML = banner("stories", "📖", T("g_stories"), T("gd_stories"), "lips") + pairRow()
       + `<div class="grid2">${HOME.us.map(gcard).join("")}</div>${helpRow()}`;
     if (window.BE) window.BE.unread().then(n => { const t = document.querySelector('.banner[data-go="stories"]'); if (t) t.classList.toggle("dot", n > 0); svUnread = n; usDot(); });
@@ -2135,6 +2142,7 @@ ${roles}${opt ? `<p class="gfree">${opt}</p>` : ""}${RS.p2 ? `<p class="gfree">�
     $("card").addEventListener("click", e => {
       const a = e.target.closest("[data-ans]"); if (a && MS.st === "q") return matchAnswer(a.dataset.ans);
       const cg = e.target.closest("[data-go]"); if (cg) return enter(cg.dataset.go);
+      const ca = e.target.closest("[data-art]"); if (ca && S.mode === "read") { AV.cur = ca.dataset.art; AV.pg = 0; return lifeRe(); }
       const la = e.target.closest("[data-act]"); if (la && game().type === "life") return lifeAct(la);
       if (e.target.closest("#mapply")) {
         const r = matchResult(); S.off = [...new Set(S.off.concat(r.noTags))]; saveS();
