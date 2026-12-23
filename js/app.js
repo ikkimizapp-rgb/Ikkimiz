@@ -3,7 +3,7 @@
   "use strict";
   const $ = id => document.getElementById(id);
   const D = window.CARDS, ART = window.ART, I18N = window.I18N;
-  const BG = { qa: "lips", dice: "cmd", wheel: "pose", rom: "act", mas: "cmd", blind: "pose", ice: "cmd", boss: "lips", talk: "act", strip: "act", wall: "cmd", oral: "lips", pose: "pose" };
+  const BG = { bath: "cmd", qa: "lips", dice: "cmd", wheel: "pose", rom: "act", mas: "cmd", blind: "pose", ice: "cmd", boss: "lips", talk: "act", strip: "act", wall: "cmd", oral: "lips", pose: "pose" };
   const LS = "ikkimiz:";
   const load = (k, d) => { try { const v = localStorage.getItem(LS + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
   const store = (k, v) => { try { localStorage.setItem(LS + k, JSON.stringify(v)); } catch (e) {} };
@@ -67,7 +67,9 @@
     { id: "qa", art: "lips", type: "cards", start: "startQa", btn: "draw" },
     { id: "dice", art: "cmd", type: "dice", start: "startDice", btn: "drawDice" },
     { id: "wheel", art: "pose", type: "wheel", start: "startWheel", btn: "drawWheel" },
+    { id: "bath", art: "cmd", type: "cards", start: "startBath", btn: "draw" },
     { id: "massage", art: "cmd", type: "guide" },
+    { id: "bathm", art: "cmd", type: "guide" },
     { id: "guide", art: "act", type: "guide" },
     { id: "match", art: "lips", type: "match" },
     { id: "coupons", art: "act", type: "life" },
@@ -98,6 +100,7 @@
     oil: c => c.s === "mas" || /yog['â€˜â€™]/i.test(c.uz),
     lift: c => /ko.tarib|ko.taradi/i.test(c.uz),
     words: c => c.s === "talk" || /pichirla|shivirla/i.test(c.uz),
+    water: c => c.s === "bath" || /(^|\s)dush|vanna|cho.mil|sauna|hammom/i.test(c.uz),
     cheat: () => false // rolli o'yindagi yashirin sahnalar (ikkalasining roziligi bilan ochiladi)
   };
   const TAGOF = new Map();
@@ -110,7 +113,7 @@
   const softCard = c => c.u || (c.s === "qa" ? c.l < 3 : c.l === 3 && !/og.iz|oral|\btil\b|til uchi|echin|taslim|bo.ysun|izmingga|nozik joy|ichki son|qattiq|dadil|cho.qqi|ixtiyor|bog.lang|ustingizga|pozani/i.test(c.uz) && !["oral", "pose", "wall", "strip", "boss"].includes(c.s));
   const allowed = c => !BAN.has(c.id) && !(TAGOF.get(c.id) || []).some(t => S.off.includes(t)) && (S.mood !== "soft" || softCard(c));
 
-  const inMode = c => S.mode === "main" ? c.s !== "blind" && c.s !== "qa"
+  const inMode = c => S.mode === "main" ? c.s !== "blind" && c.s !== "qa" && c.s !== "bath"
     : c.s === S.mode && (!c.g || c.g === (S.bl === "1" ? "w" : "m"));
 
   // ---- Qizg'inlik (yumshoqdan qizg'inga tartibi uchun) ----
@@ -226,7 +229,7 @@
     if (GS.i >= n - 1) {
       clearInterval(gT); gT = null; GS.done = true; wake(false); chime(); saveGS();
       renderCard(true); renderGuideBtns();
-      if (S.mode === "massage" && S.who === "turn") { turn ^= 1; }
+      if ((S.mode === "massage" || S.mode === "bathm") && S.who === "turn") { turn ^= 1; }
       return;
     }
     GS.mode = S.mode; GS.i++; GS.left = G.steps[GS.i].m * 60; GS.paused = false; saveGS();
@@ -1741,7 +1744,7 @@ ${roles}${opt ? `<p class="gfree">${opt}</p>` : ""}${RS.p2 ? `<p class="gfree">â
   }
   function renderTurn() {
     const [a, b] = S.mode === "guide" || ["match", "life"].includes(game().type) ? [1, 2] : people();
-    const k = S.mode === "blind" ? "blindTurn" : S.mode === "massage" ? "massTurn" : S.mode === "guide" || ["match", "life"].includes(game().type) ? "guideTurn" : S.who === "turn" ? "turn" : "fixed";
+    const k = S.mode === "blind" ? "blindTurn" : S.mode === "massage" || S.mode === "bathm" ? "massTurn" : S.mode === "guide" || ["match", "life"].includes(game().type) ? "guideTurn" : S.who === "turn" ? "turn" : "fixed";
     $("turn").innerHTML = T(k).replace("{a}", esc(nm(a))).replace("{b}", esc(nm(b)));
     const sw = (S.safe || "").trim(), showSafe = sw && (["blind", "guide", "role", "sets"].includes(S.mode) || (cur && cur.s === "boss"));
     $("safew").hidden = !showSafe;
@@ -1779,10 +1782,12 @@ ${roles}${opt ? `<p class="gfree">${opt}</p>` : ""}${RS.p2 ? `<p class="gfree">â
   // O'yinlar menyusi
   // ---- Bosh ekran ----
   // Bosh ekran bo'limlari: Bugun Â· O'yinlar Â· Biz
-  const HOME = { games: ["main", "blind", "role", "dice", "wheel", "qa"], guides: ["massage", "guide"], us: ["memo", "dates", "coupons", "challenge", "jar", "match"] };
-  const SETART = { romantic: "act", slow: "cmd", hot: "pose", blind: "pose", blind2: "pose", massage: "cmd", rolenight: "lips", quick: "act" };
+  const HOME = { games: ["main", "blind", "role", "bath", "dice", "wheel", "qa"], guides: ["massage", "guide", "bathm"], us: ["memo", "dates", "coupons", "challenge", "jar", "match"] };
+  const SETART = { romantic: "act", slow: "cmd", hot: "pose", blind: "pose", blind2: "pose", massage: "cmd", rolenight: "lips", quick: "act", bath: "cmd" };
   const HEART = (x, y, k) => `<path transform="translate(${x} ${y}) scale(${k})" d="M0 -3c-1.6-2.6-5.5-1.6-5.2 1.4C-5 .6 0 4 0 4s5-3.4 5.2-5.6C5.5-4.6 1.6-5.6 0-3z" fill="currentColor" stroke="none"/>`;
   const ICONS = {
+    bath: `<path d="M8 25h32v4c0 6-5 10-11 10H19c-6 0-11-4-11-10z"/><path d="M13 25V12a4 4 0 0 1 8 0"/><path d="M15 39l-2 4M33 39l2 4"/><path d="M29 10c1.5 2.2 2.5 3.6 2.5 5a2.5 2.5 0 0 1-5 0c0-1.4 1-2.8 2.5-5zM37 14c1 1.5 1.7 2.5 1.7 3.4a1.7 1.7 0 0 1-3.4 0c0-.9.7-1.9 1.7-3.4z"/>`,
+    bathm: `<path d="M14 30c-3-3-4-7-2-9 2-1.5 4 0 5 2l1 1V12a2 2 0 0 1 4 0v9-11a2 2 0 0 1 4 0v11-9a2 2 0 0 1 4 0v10-6a2 2 0 0 1 4 0v12c0 7-5 12-12 12-3.5 0-6-1.5-8-3.5z"/><path d="M40 6c1.5 2.2 2.5 3.6 2.5 5a2.5 2.5 0 0 1-5 0c0-1.4 1-2.8 2.5-5z"/>`,
     main: `<rect x="8" y="11" width="19" height="27" rx="4" transform="rotate(-12 17 24)"/><rect x="21" y="10" width="19" height="27" rx="4" transform="rotate(10 30 24)"/>${HEART(30, 24, 1.1)}`,
     blind: `<path d="M7 20c5-3 11-3 17 0 6-3 12-3 17 0v5c-1 6-7 9-12 7-3-1-3.5-3-5-3s-2 2-5 3c-5 2-11-1-12-7z"/><path d="M7 22l-4-3M41 22l4-3"/><path d="M12 25c2 1.5 4 1.5 6 0M30 25c2 1.5 4 1.5 6 0"/>`,
     dice: `<rect x="6" y="18" width="18" height="18" rx="4"/><rect x="24" y="8" width="17" height="17" rx="4" transform="rotate(14 32 16)"/><g fill="currentColor" stroke="none"><circle cx="11" cy="23" r="1.6"/><circle cx="15" cy="27" r="1.6"/><circle cx="19" cy="31" r="1.6"/><circle cx="30" cy="14" r="1.6"/><circle cx="35" cy="19" r="1.6"/></g>`,
@@ -1802,7 +1807,7 @@ ${roles}${opt ? `<p class="gfree">${opt}</p>` : ""}${RS.p2 ? `<p class="gfree">â
     match: `${HEART(17, 22, 2)}${HEART(31, 28, 2)}<path d="M8 40h32"/>`,
     limits: `<path d="M24 6l14 5v11c0 9-6 15.5-14 19.5C16 37.5 10 31 10 22V11z"/>${HEART(24, 23, 1.3)}`
   };
-  const TINT = { main: "255,92,122", blind: "150,90,220", dice: "242,196,109", wheel: "255,120,90", qa: "90,170,220", massage: "230,150,110", guide: "255,92,160", limits: "160,200,140", match: "255,92,122", coupons: "242,160,90", challenge: "120,190,160", dates: "240,200,110", jar: "170,140,230", memo: "200,150,110", stories: "255,140,170", help: "242,196,109", role: "230,110,170", sets: "255,120,80", pair: "255,92,122" };
+  const TINT = { bath: "90,180,220", bathm: "120,170,230", main: "255,92,122", blind: "150,90,220", dice: "242,196,109", wheel: "255,120,90", qa: "90,170,220", massage: "230,150,110", guide: "255,92,160", limits: "160,200,140", match: "255,92,122", coupons: "242,160,90", challenge: "120,190,160", dates: "240,200,110", jar: "170,140,230", memo: "200,150,110", stories: "255,140,170", help: "242,196,109", role: "230,110,170", sets: "255,120,80", pair: "255,92,122" };
   const icon = id => `<span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true">${ICONS[id]}</svg></span>`;
   const gcard = id => { const g = GAMES.find(x => x.id === id); return `<button type="button" class="gcard" data-go="${id}" style="--t:${TINT[id]};--pic:${esc(ART[g.art])}">${icon(id)}<b>${esc(T("g_" + id))}</b><span>${esc(T("gd_" + id))}</span></button>`; };
   const banner = (id, top, title, desc, art) => `<button type="button" class="banner" data-go="${id}" style="--t:${TINT[id]};--pic:${esc(ART[art])}"><small>${top}</small><b>${esc(title)}</b><span>${esc(desc)}</span></button>`;
