@@ -17,7 +17,7 @@
     return "uz";
   }
   // ---- Holat (sozlamalar telefonda saqlanadi) ----
-  const S = Object.assign({ mood: "hot", mus: "off", vol: 50, lang: detectLang(), mode: "main", who: "turn", bl: "2", ord: "0", tmr: "0", snd: "1", t: 60, n1: "", n2: "", off: [] }, load("settings", {}));
+  const S = Object.assign({ mood: "hot", mus: "off", vol: 50, lang: detectLang(), mode: "main", who: "turn", bl: "2", ord: "0", tmr: "0", snd: "1", hide: "1", t: 60, n1: "", n2: "", off: [] }, load("settings", {}));
   if (!Array.isArray(S.off)) S.off = [];
   let turn = 0, cur = null, curPeople = null;
   const T = k => (I18N[S.lang] || I18N.uz)[k];
@@ -1514,7 +1514,7 @@ ${roles}${opt ? `<p class="gfree">${opt}</p>` : ""}${RS.p2 ? `<p class="gfree">�
     if (!window.PAIR) return;
     window.PAIR.on((s, ev) => {
       if (ev === "gone") { PV.view = null; toast("pGone"); }
-      if (ev === "items") { shSync(s); rpSync(s); return; }
+      if (ev === "items") { shSync(s); rpSync(s); rateSync(); return; }
       if (S.mode === "pair" && PV.view === "msgs" && s.um && $("home").hidden) window.PAIR.seen();
       usDot(); helloPaint(); pairRe();
     });
@@ -1874,7 +1874,7 @@ ${roles}${opt ? `<p class="gfree">${opt}</p>` : ""}${RS.p2 ? `<p class="gfree">�
     seg("bl", [["1", nm(1)], ["2", nm(2)]], "bl", () => { renderTurn(); renderCal(); if (cur && cur.s === "blind") { curPeople = people(); renderCard(false); } });
     seg("ord", [["0", T("random")], ["1", T("softToHot")]], "ord");
     swt("tmr", () => { $("timer").hidden = S.tmr !== "1"; if (S.tmr !== "1") stopT(); });
-    swt("snd");
+    swt("snd"); swt("hide", privOff);
     $("whobox").hidden = S.mode === "blind" || S.mode === "guide";
     $("timer").hidden = S.tmr !== "1" || game().type === "guide";
     $("blindbox").hidden = S.mode !== "blind";
@@ -1926,6 +1926,98 @@ ${roles}${opt ? `<p class="gfree">${opt}</p>` : ""}${RS.p2 ? `<p class="gfree">�
   }
   const tile = id => `<button type="button" class="tile" data-go="${id}" style="--t:${TINT[id]}">${icon(id)}<b>${esc(T(id === "limits" ? "limitsBtn" : "g_" + id))}</b><span>${esc(T("gd_" + id))}</span></button>`;
   function daySeed() { let h = 7; for (const ch of dayKey()) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; }
+  // ===== Fonga o'tganda ekranni yashirish (ochiq ilovalar ro'yxatida matn ko'rinmasin) =====
+  function privOff() { if (S.hide !== "1") document.documentElement.classList.remove("priv"); }
+  function privInit() {
+    const on = () => { if (S.hide === "1") document.documentElement.classList.add("priv"); };
+    const off = () => setTimeout(() => document.documentElement.classList.remove("priv"), 80);
+    // blur — faqat o'rnatilgan ilovada (brauzer oynasida boshqa joy bosilganda yopilib qolmasin)
+    const app = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
+    if (app) window.addEventListener("blur", on);
+    window.addEventListener("pagehide", on);
+    document.addEventListener("visibilitychange", () => (document.hidden ? on() : off()));
+    window.addEventListener("focus", off); window.addEventListener("pageshow", off);
+  }
+  // ===== Tun bahosi: o'yin kechasidan keyin 1–5 yurak va «nima yoqdi» belgilari =====
+  // RATES[kun] = { j: {v,t} } — bitta telefonda birga; { 1: {v,t}, 2: {v,t} } — ikki telefonda har kim o'zi
+  let RATES = load("rates", {}), RV = { v: 0, t: [] };
+  const RTAGS = ["mas", "role", "card", "talk", "bath", "hot", "laugh", "hug"];
+  const rtE = { mas: "💆", role: "🎭", card: "🃏", talk: "💬", bath: "🫧", hot: "🔥", laugh: "😂", hug: "🤗" };
+  const rtDay = d => d.replace(/-/g, "");
+  const rtDays = () => { const t = dayKey(), y = new Date(Date.now() - 6 * 36e5 - 864e5); return [t, y.getFullYear() + "-" + String(y.getMonth() + 1).padStart(2, "0") + "-" + String(y.getDate()).padStart(2, "0")]; };
+  const rtMine = r => r && (r.j || r[ME()]);
+  // Ikki telefondan kelgan baholarni birlashtirish (serverda shifrlangan)
+  function rateSync() {
+    if (!shLive()) return;
+    let ch = false;
+    for (const x of (PS().items || {}).rate || []) {
+      if (!/^\d{4}-\d\d-\d\d$/.test(x.d) || ![1, 2].includes(x.w) || !(x.v >= 1 && x.v <= 5)) continue;
+      const r = RATES[x.d] || (RATES[x.d] = {});
+      if (!r[x.w] || r[x.w].v !== x.v) { r[x.w] = { v: x.v, t: (x.t || []).filter(k => RTAGS.includes(k)) }; ch = true; }
+    }
+    if (ch) { store("rates", RATES); if (!$("home").hidden) rateRender(); }
+  }
+  // Bahoni ochish mumkinmi: bitta telefonda darhol; ikki telefonda ikkalasi ham berganda
+  const rtOpen = r => !!(r && (r.j || (r[1] && r[2])));
+  const rtVal = r => r.j ? r.j.v : (r[1].v + r[2].v) / 2;
+  function rateStats() {
+    const ds = Object.keys(RATES).filter(d => rtOpen(RATES[d]));
+    if (!ds.length) return null;
+    const avg = ds.reduce((n, d) => n + rtVal(RATES[d]), 0) / ds.length, cnt = {};
+    for (const d of ds) { const r = RATES[d]; for (const o of [r.j, r[1], r[2]]) if (o) for (const k of o.t || []) cnt[k] = (cnt[k] || 0) + 1; }
+    const top = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0];
+    return { n: ds.length, avg, top, best: ds.filter(d => rtVal(RATES[d]) >= 4.5).length };
+  }
+  const hearts = (v, act) => `<div class="rhearts" role="group" aria-label="${esc(T("rtHearts"))}">${[1, 2, 3, 4, 5].map(i => act
+    ? `<button type="button" data-rv="${i}" aria-pressed="${i <= v}" aria-label="${i}">${i <= v ? "❤️" : "🤍"}</button>`
+    : `<i>${i <= Math.round(v) ? "❤️" : "🤍"}</i>`).join("")}</div>`;
+  function rateRender() {
+    const el = $("rate"); if (!el) return;
+    const two = shLive(), skip = load("rskip", "");
+    // Baholanmagan eng yaqin kecha (bugun yoki kecha)
+    const d = rtDays().find(x => NIGHTS.has(x) && !rtMine(RATES[x]) && skip !== x);
+    if (d) {
+      const q = T(d === dayKey() ? "rtQToday" : "rtQYest");
+      el.hidden = false; el.dataset.d = d;
+      el.innerHTML = `<div class="rq"><b>🌙 ${esc(q)}</b><small>${esc(T(two ? "rtSelf" : "rtBoth"))}</small></div>${hearts(RV.v, 1)}
+        ${RV.v ? `<p class="rlbl">${esc(T("rtLiked"))}</p><div class="rtags">${RTAGS.map(k => `<button type="button" data-rt="${k}" aria-pressed="${RV.t.includes(k)}">${rtE[k]} ${esc(T("rtg_" + k))}</button>`).join("")}</div>
+        <div class="rbt"><button type="button" class="go" data-ra="save">${esc(T("rtSave"))}</button></div>` : `<button type="button" class="rlater" data-ra="later">${esc(T("rtLater"))}</button>`}`;
+      return;
+    }
+    // Ikki telefonda: sherik bahosini kutish
+    const w = rtDays().find(x => { const r = RATES[x]; return r && r[ME()] && !rtOpen(r); });
+    if (w) { el.hidden = false; el.dataset.d = ""; el.innerHTML = `<div class="rq"><b>🌙 ${esc(T("rtWaitH"))}</b><small>${esc(T("rtWait").replace("{b}", partner()))}</small></div>`; return; }
+    // Yangi ochilgan natija (bugun yoki kecha)
+    const o = rtDays().find(x => rtOpen(RATES[x]) && load("rseen", "") !== x);
+    if (o) {
+      const r = RATES[o], both = !r.j;
+      el.hidden = false; el.dataset.d = o;
+      el.innerHTML = `<div class="rq"><b>🌙 ${esc(T("rtRes"))}</b>${hearts(rtVal(r))}</div>
+        ${both ? `<p class="rboth">${esc(nm(1))}: ${"❤️".repeat(r[1].v)} · ${esc(nm(2))}: ${"❤️".repeat(r[2].v)}</p>` : ""}
+        <p class="rmsg">${esc(T(rtVal(r) >= 4.5 ? "rtR5" : rtVal(r) >= 3 ? "rtR3" : "rtR1"))}</p><button type="button" class="rlater" data-ra="seen">${esc(T("rtOk"))}</button>`;
+      return;
+    }
+    el.hidden = true; el.innerHTML = "";
+  }
+  function rateInit() {
+    $("rate").addEventListener("click", e => {
+      const b = e.target.closest("button"); if (!b) return;
+      const d = $("rate").dataset.d;
+      if (b.dataset.rv) { RV.v = +b.dataset.rv; }
+      else if (b.dataset.rt) { const k = b.dataset.rt; RV.t = RV.t.includes(k) ? RV.t.filter(x => x !== k) : RV.t.concat(k); }
+      else if (b.dataset.ra === "later") { store("rskip", d); }
+      else if (b.dataset.ra === "seen") { store("rseen", d); }
+      else if (b.dataset.ra === "save" && d && RV.v) {
+        const o = { v: RV.v, t: RV.t.slice() }, r = RATES[d] || (RATES[d] = {});
+        if (shLive()) { r[ME()] = o; rpPut("rate", { id: rtDay(d) + "w" + ME(), d, w: ME(), v: o.v, t: o.t }); }
+        else r.j = o;
+        // Eski baholar: faqat oxirgi 120 kun saqlanadi
+        const ks = Object.keys(RATES).sort(); while (ks.length > 120) delete RATES[ks.shift()];
+        store("rates", RATES); RV = { v: 0, t: [] }; toast("rtThanks"); paintNights();
+      }
+      rateRender();
+    });
+  }
   function renderHome() {
     $("gamename").textContent = T("g_" + S.mode);
     // Davom etish
@@ -1974,10 +2066,14 @@ ${roles}${opt ? `<p class="gfree">${opt}</p>` : ""}${RS.p2 ? `<p class="gfree">�
     helloPaint();
     $("vnext").onclick = () => { S.vofs = (S.vofs || 0) + 1; saveS(); renderHome(); $("today").scrollLeft = 0; };
     seg("mood", [["soft", T("moodSoft")], ["mid", T("moodMid")], ["hot", T("moodHot")]], "vibe", () => { S.mood = S.vibe === "soft" ? "soft" : "hot"; S.vofs = 0; saveS(); $("today").scrollLeft = 0; renderHome(); renderCal(); if (cur && !allowed(cur) && !cur.gen) { cur = null; renderCard(false); } });
+    paintNights(); rateRender();
+    $("hprivacy").href = "privacy.html#" + S.lang;
+  }
+  function paintNights() {
     const days = [...Array(7)].map((_, i) => { const d = new Date(Date.now() - 6 * 36e5 - (6 - i) * 864e5); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); });
     const candle = on => `<svg class="cd${on ? " on" : ""}" viewBox="0 0 16 30" aria-hidden="true"><path class="fl" d="M8 1c3 3.5 3 6.5 0 9.5-3-3-3-6 0-9.5z"/><rect x="4.5" y="12" width="7" height="17" rx="1.5"/></svg>`;
-    $("nights").innerHTML = `<div class="cds">${days.map(d => candle(NIGHTS.has(d))).join("")}</div><div class="nt"><span>${esc(T("nightsShort").replace("{n}", NIGHTS.size))}</span></div>`;
-    $("hprivacy").href = "privacy.html#" + S.lang;
+    const st = rateStats();
+    $("nights").innerHTML = `<div class="cds">${days.map(d => candle(NIGHTS.has(d))).join("")}</div><div class="nt"><span>${esc(T("nightsShort").replace("{n}", NIGHTS.size))}</span>${st ? `<small>❤️ ${st.avg.toFixed(1).replace(".0", "")}${st.top ? " · " + rtE[st.top] + " " + esc(T("rtg_" + st.top)) : ""}</small>` : ""}</div>`;
   }
   function paintDots() {
     const el = $("today"), i = Math.round(el.scrollLeft / Math.max(1, el.clientWidth));
@@ -2400,7 +2496,7 @@ ${roles}${opt ? `<p class="gfree">${opt}</p>` : ""}${RS.p2 ? `<p class="gfree">�
     // Ochilish ekranini yopish
     const sp = $("splash");
     setTimeout(() => { sp.classList.add("out"); setTimeout(() => sp.remove(), 500); lockGate(() => gate(() => onboard(setup))); }, 700);
-    pairHook();
+    pairHook(); rateInit(); privInit();
   }
 
   // Internetsiz ishlash (faqat https yoki localhost sahifada)

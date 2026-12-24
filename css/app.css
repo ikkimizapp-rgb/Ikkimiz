@@ -711,3 +711,29 @@ input,textarea{font-size:17px}
 .cardx .gd.rt h2.rtq{font-size:clamp(25px,6.8vw,29px);line-height:1.3;margin:6px 0 10px}.rtbar i{background:var(--gold)}.gd.rt .lbl{font-size:14.5px}.gd.rt .rthd small{font-size:13.5px}
 /* iPhone: tugmani tez-tez bosganda ekran kattalashmasin (masalan, PIN 00, 55) */
 html,body,button,a,input,textarea,label,.pad,.cardx,.stage{touch-action:manipulation}
+/* ===== Tun bahosi ===== */
+.rate{display:grid;gap:10px;margin:2px 0 12px;padding:16px;border-radius:22px;background:linear-gradient(135deg,#3a2850,#22172e);border:1px solid rgba(232,194,122,.35);animation:onbin .35s ease}
+.rate[hidden]{display:none}
+.rate .rq{display:grid;gap:3px}
+.rate .rq b{font:700 23px/1.2 "Cormorant Garamond",serif}
+.rate .rq small{font-size:14px;color:var(--mut)}
+.rhearts{display:flex;justify-content:space-between;gap:4px}
+.rhearts button{flex:1;min-height:52px;padding:0;border:0;border-radius:14px;background:rgba(0,0,0,.25);font-size:28px;line-height:1;touch-action:manipulation;transition:transform .15s}
+.rhearts button:active{transform:scale(.88)}
+.rhearts i{font-style:normal;font-size:22px}
+.rq .rhearts{justify-content:flex-start;margin-top:4px}
+.rlbl{margin:4px 0 0;font-size:14px;font-weight:800;color:var(--gold)}
+.rtags{display:flex;flex-wrap:wrap;gap:7px}
+.rtags button{min-height:40px;padding:0 13px;border-radius:20px;background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--ink);font-size:15px;font-weight:700}
+.rtags button[aria-pressed=true]{background:var(--gold);color:var(--on);border-color:var(--gold)}
+.rate .rbt .go{width:100%;min-height:52px;font-size:17px}
+.rlater{justify-self:center;min-height:38px;padding:0 16px;background:none;border:0;color:var(--mut);font-size:14.5px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.rboth{margin:0;font-size:15px;font-weight:700}
+.rmsg{margin:0;font-size:15.5px;line-height:1.45;color:#e9e0f2}
+.nt small{font-size:13px;color:var(--gold);font-weight:700}
+/* ===== Fonda yashirish ===== */
+.privc{position:fixed;inset:0;z-index:9999;display:none;place-content:center;justify-items:center;gap:14px;background:#140c1c}
+.privc img{width:88px;height:88px;border-radius:22px}
+.privc b{font:700 30px "Cormorant Garamond",serif;color:var(--gold)}
+html.priv .privc{display:grid}
+html.priv body>*:not(.privc){filter:blur(24px)}
