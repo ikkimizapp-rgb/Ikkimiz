@@ -1,0 +1,408 @@
+// Ikkimiz — boshqaruv paneli.
+// Kirish: Firebase e-mail/parol. Ruxsat: Firestore'dagi admins/{uid} = { role: "admin" | "spec" }.
+// Himoya brauzerda emas, Firestore qoidalarida: ro'yxatda bo'lmagan odam hech narsani o'qiy olmaydi.
+// Panel shaxsiy yozishmalarni ko'rsatmaydi: ular shifrlangan (kalit faqat juftlik telefonlarida).
+(function () {
+  "use strict";
+  const fb = window.firebase;
+  fb.initializeApp(window.FBCONF);
+  const auth = fb.auth(), db = fb.firestore();
+  const EMU = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && localStorage.getItem("ikkimiz:emu") === "1";
+  if (EMU) { auth.useEmulator("http://127.0.0.1:9099", { disableWarnings: true }); db.useEmulator("127.0.0.1", 8085); }
+  auth.setPersistence(fb.auth.Auth.Persistence.SESSION).catch(() => {});
+  const ts = () => fb.firestore.FieldValue.serverTimestamp(), inc = n => fb.firestore.FieldValue.increment(n);
+  const CONSOLE = "https://console.firebase.google.com/project/" + window.FBCONF.projectId;
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const ms = v => (v && v.toMillis ? v.toMillis() : +v || 0);
+  const pad = n => String(n).padStart(2, "0");
+  const dt = v => { const t = ms(v); if (!t) return "—"; const d = new Date(t); return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}, ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+  const ago = v => {
+    const t = ms(v); if (!t) return "—";
+    const m = Math.round((Date.now() - t) / 6e4);
+    if (m < 1) return "hozir"; if (m < 60) return m + " daqiqa oldin";
+    const h = Math.round(m / 60); if (h < 24) return h + " soat oldin";
+    const d = Math.round(h / 24); return d === 1 ? "kecha" : d + " kun oldin";
+  };
+  const day = (o) => new Date(Date.now() - (o || 0) * 864e5).toISOString().slice(0, 10);
+  const lastT = s => { if (!s) return "—"; if (s === day()) return "Bugun"; if (s === day(1)) return "Kecha"; const [y, m, d] = s.split("-"); return `${d}.${m}.${y}`; };
+  let toastT;
+  function toast(t) { let el = $("toast"); if (!el) { el = document.createElement("div"); el.id = "toast"; el.className = "toast"; document.body.appendChild(el); } el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, 2600); }
+  const errT = e => {
+    const c = (e && e.code) || "";
+    if (/too-many-requests/.test(c)) return "Ko'p marta xato kiritildi. Bir oz kuting va qayta urinib ko'ring.";
+    if (/wrong-password|invalid-credential|user-not-found|invalid-login/.test(c)) return "E-mail yoki parol noto'g'ri.";
+    if (/invalid-email/.test(c)) return "E-mail noto'g'ri yozilgan.";
+    if (/network/.test(c)) return "Internet yo'q yoki server javob bermadi.";
+    if (/permission/.test(c)) return "Ruxsat yo'q (Firestore qoidalari bu amalni taqiqladi).";
+    return "Xato: " + (c || (e && e.message) || "noma'lum");
+  };
+  // Ikki marta bosib tasdiqlash (xavfli amallar uchun)
+  const ARM = {};
+  function armed(key, btn, text) {
+    if (ARM[key] && Date.now() - ARM[key] < 4000) { delete ARM[key]; return true; }
+    ARM[key] = Date.now(); const old = btn.textContent; btn.textContent = text || "Aniqmi? Yana bosing";
+    setTimeout(() => { if (btn.isConnected) btn.textContent = old; delete ARM[key]; }, 4000);
+    return false;
+  }
+
+  // ---------- Holat ----------
+  const V = { user: null, role: "", view: "dash", sel: null, q: "", uf: "all", sf: "pend", busy: false, msg: "", err: "" };
+  const C = { counts: null, users: null, threads: null, stories: null, reports: null };
+  const app = $("app");
+
+  auth.onAuthStateChanged(async u => {
+    V.user = u; V.role = "";
+    if (u) {
+      try { const a = await db.doc("admins/" + u.uid).get(); V.role = a.exists ? (a.data().role || "") : ""; } catch (e) { V.role = ""; }
+      if (V.role === "spec") V.view = "q";
+    }
+    render();
+  });
+
+  function render() {
+    if (!V.user) return loginView();
+    if (!["admin", "spec"].includes(V.role)) return noAccess();
+    shell();
+  }
+
+  // ---------- Kirish ----------
+  function loginView(info) {
+    app.innerHTML = `<div class="login"><form class="cd" id="lf" autocomplete="on">
+      <div class="lg"><i>♥</i><div><b>Ikkimiz</b><small>BOSHQARUV</small></div></div>
+      <h1 class="serif" style="font-size:30px">Kirish</h1>
+      <p class="note">Faqat ro'yxatdagi adminlar va mutaxassislar uchun.</p>
+      <div class="fl"><label for="le">E-MAIL</label><input class="in" id="le" type="email" autocomplete="username" required></div>
+      <div class="fl"><label for="lp">PAROL</label><input class="in" id="lp" type="password" autocomplete="current-password" required minlength="6"></div>
+      <p class="err" id="lerr" role="alert">${esc(info && info.err || "")}</p>
+      <p class="okm" id="lok">${esc(info && info.ok || "")}</p>
+      <button class="bt" type="submit" id="lgo">Kirish</button>
+      <button class="lnk" type="button" id="lfg" style="justify-self:start">Parolni unutdim</button>
+      <p class="note">🔒 Ko'p marta xato kiritilsa, Firebase kirishni vaqtincha to'xtatadi. Kompyuterdan ketishda «Chiqish»ni bosing — brauzer yopilganda ham sessiya tugaydi.</p>
+    </form></div>`;
+    $("lf").onsubmit = async e => {
+      e.preventDefault(); $("lgo").disabled = true; $("lerr").textContent = "";
+      try { await auth.signInWithEmailAndPassword($("le").value.trim(), $("lp").value); }
+      catch (x) { $("lerr").textContent = errT(x); $("lgo").disabled = false; }
+    };
+    $("lfg").onclick = async () => {
+      const em = $("le").value.trim(); if (!em) { $("lerr").textContent = "Avval e-mail'ni yozing."; return; }
+      try { await auth.sendPasswordResetEmail(em); } catch (x) { if (!/user-not-found/.test(x.code || "")) { $("lerr").textContent = errT(x); return; } }
+      $("lerr").textContent = ""; $("lok").textContent = "Agar bu e-mail ro'yxatda bo'lsa, parolni tiklash xati yuborildi.";
+    };
+  }
+  function noAccess() {
+    app.innerHTML = `<div class="login"><div class="cd">
+      <div class="lg"><i>♥</i><div><b>Ikkimiz</b><small>BOSHQARUV</small></div></div>
+      <h1 class="serif" style="font-size:28px">Ruxsat yo'q</h1>
+      <p>Siz <b>${esc(V.user.email)}</b> bilan kirdingiz, lekin bu akkaunt adminlar ro'yxatida yo'q.</p>
+      <p class="note">Admin qilish uchun Firebase Console → Firestore Database'da <b>admins</b> to'plamiga hujjat qo'shing:<br>
+      Document ID: <code id="myuid">${esc(V.user.uid)}</code><br>maydon: <code>role</code> = <code>admin</code> (yoki mutaxassis uchun <code>spec</code>)</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="bt g" id="cpuid">📋 UID nusxalash</button><a class="bt g" href="${CONSOLE}/firestore" target="_blank" rel="noopener">Firestore'ni ochish ↗</a></div>
+      <button class="bt" id="rechk">Qayta tekshirish</button>
+      <button class="lnk" id="nout" style="justify-self:start">Chiqish</button>
+    </div></div>`;
+    $("cpuid").onclick = () => navigator.clipboard.writeText(V.user.uid).then(() => toast("Nusxalandi"));
+    $("rechk").onclick = async () => { const a = await db.doc("admins/" + V.user.uid).get().catch(() => null); V.role = a && a.exists ? a.data().role || "" : ""; if (!V.role) toast("Hali ro'yxatda yo'q"); render(); };
+    $("nout").onclick = () => auth.signOut();
+  }
+
+  // ---------- Asosiy qobiq ----------
+  const NAV = [
+    ["dash", "📊", "Bosh sahifa", "admin"], ["users", "👥", "Foydalanuvchilar", "admin"],
+    ["q", "🤝", "Savollar", "spec"], ["st", "📖", "Hikoyalar", "admin"]
+  ];
+  const SOON = [["🃏", "Kartalar"], ["🎭", "Rolli o'yinlar"], ["🌙", "Mavzuli kechalar"], ["💆", "Massaj va qo'llanma"], ["🎟", "Kuponlar"], ["📚", "Maqolalar"]];
+  function shell() {
+    const can = r => V.role === "admin" || r === "spec";
+    const badge = k => { const c = C.counts; if (!c) return ""; const n = k === "q" ? c.q : k === "st" ? c.pend + c.rep : 0; return n ? `<em>${n}</em>` : ""; };
+    app.innerHTML = `<div class="ap"><nav class="sb">
+      <div class="lg"><i>♥</i><div><b>Ikkimiz</b><small>BOSHQARUV</small></div></div>
+      ${NAV.filter(n => can(n[3])).map(([k, e, t]) => `<button class="ni${V.view === k ? " on" : ""}" data-nav="${k}">${e} ${t}${badge(k)}</button>`).join("")}
+      ${V.role === "admin" ? `<div class="sg">KONTENT · TEZ ORADA</div>${SOON.map(([e, t]) => `<div class="ni soon">${e} ${t}<small>tez orada</small></div>`).join("")}
+      <div class="sg">BOSHQA · TEZ ORADA</div><div class="ni soon">📢 E'lonlar<small>tez orada</small></div><div class="ni soon">🩺 Mutaxassislar<small>tez orada</small></div>` : ""}
+      <div class="sp"></div>
+      <div class="me"><i>${esc((V.user.email || "?")[0].toUpperCase())}</i><div><b>${esc(V.user.email)}</b><small>${V.role === "admin" ? "Bosh admin" : "Mutaxassis"}</small></div><button id="out" title="Chiqish">Chiqish</button></div>
+    </nav><main class="mn" id="mn"></main></div>`;
+    app.querySelectorAll("[data-nav]").forEach(b => b.onclick = () => { V.view = b.dataset.nav; V.sel = null; shell(); });
+    $("out").onclick = () => auth.signOut();
+    ({ dash, users, q: questions, st: stories })[V.view]();
+    if (!C.counts && V.role === "admin") loadCounts().then(() => { if (V.view !== "dash") shell(); }).catch(() => {});
+  }
+  const M = html => { $("mn").innerHTML = html; };
+  const fail = e => M(`<div class="cd"><p class="err">${esc(errT(e))}</p><p class="note">Firestore qoidalari yangilanganini tekshiring (firestore.rules fayli Firebase Console → Firestore → Rules'ga qo'yilgan bo'lishi kerak).</p></div>`);
+
+  // ---------- Statistika ----------
+  // Sonni hisoblash: Firestore'ning COUNT so'rovi (hujjatlarning o'zi yuklanmaydi; 1000 tagacha — 1 o'qish)
+  const BASE = (EMU ? "http://127.0.0.1:8085" : "https://firestore.googleapis.com") + `/v1/projects/${window.FBCONF.projectId}/databases/(default)/documents:runAggregationQuery`;
+  const val = v => v instanceof Date ? { timestampValue: v.toISOString() } : typeof v === "number" ? { integerValue: String(v) } : typeof v === "boolean" ? { booleanValue: v } : { stringValue: String(v) };
+  const OPS = { "==": "EQUAL", ">": "GREATER_THAN", ">=": "GREATER_THAN_OR_EQUAL", "<": "LESS_THAN", "<=": "LESS_THAN_OR_EQUAL" };
+  async function cnt(col, ...fl) {
+    const f = fl.map(([k, op, v]) => ({ fieldFilter: { field: { fieldPath: k }, op: OPS[op], value: val(v) } }));
+    const sq = { from: [{ collectionId: col }] };
+    if (f.length) sq.where = f.length === 1 ? f[0] : { compositeFilter: { op: "AND", filters: f } };
+    const r = await fetch(BASE, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + await auth.currentUser.getIdToken() },
+      body: JSON.stringify({ structuredAggregationQuery: { structuredQuery: sq, aggregations: [{ alias: "n", count: {} }] } }) });
+    const j = await r.json();
+    if (!r.ok) throw { code: r.status === 403 ? "permission-denied" : "http-" + r.status };
+    const a = (Array.isArray(j) ? j : [j]).find(x => x.result);
+    return a ? +a.result.aggregateFields.n.integerValue : 0;
+  }
+  async function loadCounts() {
+    const T = db.collection("threads");
+    const [users, paired, today, pend, rep, th] = await Promise.all([
+      cnt("users"), cnt("pairs", ["jc", ">", ""]), cnt("users", ["last", "==", day()]),
+      cnt("stories", ["st", "==", "pend"]), cnt("reports"),
+      T.where("na", ">", 0).limit(200).get()
+    ]);
+    const q = th.docs.filter(d => d.data().kind === "contact").length, sq = th.docs.length - q;
+    const week = [];
+    for (let i = 6; i >= 0; i--) {
+      const a = new Date(); a.setHours(0, 0, 0, 0); a.setDate(a.getDate() - i); const b = new Date(a.getTime() + 864e5);
+      week.push({ d: a, n: await cnt("users", ["at", ">=", a], ["at", "<", b]) });
+    }
+    const wk = new Date(); wk.setDate(wk.getDate() - 7);
+    C.counts = { users, paired, today, pend, rep, q, sq, week, newWeek: week.reduce((n, x) => n + x.n, 0) };
+  }
+  async function dash() {
+    M(`<div class="th"><h1>Bosh sahifa</h1><div class="r"><button class="bt g" id="rf">↻ Yangilash</button></div></div><div class="cd empty">Yuklanmoqda…</div>`);
+    $("rf").onclick = () => { C.counts = null; shell(); };
+    try {
+      if (!C.counts) await loadCounts();
+      const c = C.counts, mx = Math.max(1, ...c.week.map(x => x.n)), DN = ["Ya", "Du", "Se", "Ch", "Pa", "Ju", "Sh"];
+      const [tl, sl] = await Promise.all([
+        db.collection("threads").where("na", ">", 0).limit(30).get(),
+        db.collection("stories").where("st", "==", "pend").limit(10).get()
+      ]);
+      const wait = tl.docs.map(d => ({ id: d.id, ...d.data(), _k: "th" })).concat(sl.docs.map(d => ({ id: d.id, ...d.data(), _k: "st" }))).sort((a, b) => ms(b.t) - ms(a.t)).slice(0, 8);
+      M(`<div class="th"><h1>Bosh sahifa</h1><div class="r"><button class="bt g" id="rf">↻ Yangilash</button></div></div>
+      <div class="kp">
+        <div class="cd"><small>Foydalanuvchilar (akkaunt)</small><b>${c.users}</b><span>+${c.newWeek} shu hafta</span></div>
+        <div class="cd"><small>Ulangan juftliklar</small><b>${c.paired}</b><span>ikki telefon</span></div>
+        <div class="cd"><small>Bugun kirganlar</small><b>${c.today}</b><span>akkaunti borlar</span></div>
+        <div class="cd"><small>Javob kutmoqda</small><b>${c.q + c.sq + c.pend}</b><span class="w">${c.q} savol · ${c.pend} hikoya${c.rep ? " · " + c.rep + " shikoyat" : ""}</span></div>
+      </div>
+      <div class="g2">
+        <div class="cd"><h3>Yangi foydalanuvchilar · 7 kun</h3>
+          <div class="bars">${c.week.map(x => `<div><small>${x.n || ""}</small><i style="height:${Math.round(x.n / mx * 88)}%"></i></div>`).join("")}</div>
+          <div class="bl">${c.week.map(x => `<span>${DN[x.d.getDay()]}</span>`).join("")}</div>
+          <p class="note" style="margin-top:14px">Faqat umumiy sonlar. Akkaunt ochmagan (faqat bitta telefonda o'ynaydigan) foydalanuvchilar bu yerda hisoblanmaydi — ilova ular haqida serverga hech narsa yubormaydi. Kim nima o'ynagani, xatlar va baholar ko'rinmaydi — ular shifrlangan.</p></div>
+        <div class="cd"><h3>Javob kutmoqda</h3>${wait.length ? wait.map(w => `<button class="li" data-go="${w._k === "st" ? "st" : w.kind === "contact" ? "q" : "st"}" data-id="${w._k === "st" ? w.id : w.kind === "contact" ? w.id : w.sid}">
+          <span class="tg ${w._k === "st" ? "" : "n"}">${w._k === "st" ? "Hikoya" : w.kind === "contact" ? "Savol" : "Hikoya xati"}</span>
+          <div class="t"><b>${w._k === "st" ? "«" + esc(w.title || "Nomsiz") + "»" : esc(w.na + " ta yangi xat")}</b><small>${ago(w.t)}</small></div></button>`).join("") : `<p class="empty">Hammasi javob berilgan 💚</p>`}</div>
+      </div>`);
+      $("rf").onclick = () => { C.counts = null; shell(); };
+      $("mn").querySelectorAll("[data-go]").forEach(b => b.onclick = () => { V.view = b.dataset.go; V.sel = b.dataset.id; if (V.view === "st") V.sf = "any"; shell(); });
+    } catch (e) { fail(e); }
+  }
+
+  // ---------- Foydalanuvchilar ----------
+  async function users() {
+    const head = `<div class="th"><h1>Foydalanuvchilar</h1></div>
+      <form class="srch" id="uf"><input class="in" id="uq" placeholder="🔍  E-mail bo'yicha qidirish (boshi yetarli)…" value="${esc(V.q)}" autocomplete="off">
+      <div class="seg">${[["all", "Hammasi"], ["pair", "Ulangan"], ["blk", "Bloklangan"]].map(([k, t]) => `<button type="button" data-uf="${k}" class="${V.uf === k ? "on" : ""}">${t}</button>`).join("")}</div></form>`;
+    M(head + `<div class="cd empty">Yuklanmoqda…</div>`);
+    try {
+      const U = db.collection("users"), q = V.q.trim().toLowerCase();
+      const snap = q ? await U.where("email", ">=", q).where("email", "<=", q + "\uf8ff").limit(50).get() : await U.orderBy("at", "desc").limit(100).get();
+      let list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      if (V.uf === "pair") list = list.filter(u => u.pair); if (V.uf === "blk") list = list.filter(u => u.blk);
+      C.users = list;
+      const sel = list.find(u => u.id === V.sel);
+      M(head + `<div class="g2" style="grid-template-columns:${sel ? "1.5fr 1fr" : "1fr"}">
+        <div class="cd" style="padding:6px 8px;overflow-x:auto">${list.length ? `<table><thead><tr><th>E-MAIL</th><th>RO'YXATDAN O'TGAN</th><th>OXIRGI KIRISH</th><th>HOLAT</th></tr></thead><tbody>
+          ${list.map(u => `<tr data-u="${esc(u.id)}" class="${u.id === V.sel ? "sel" : ""}"><td><b>${esc(u.email || "(e-mail yo'q)")}</b></td><td>${dt(u.at).split(",")[0]}</td><td>${lastT(u.last)}</td>
+          <td>${u.blk ? `<span class="tg n">Bloklangan</span>` : u.pair ? `<span class="tg ok">Ulangan</span>` : `<span class="tg m">Ulanmagan</span>`}</td></tr>`).join("")}</tbody></table>`
+          : `<p class="empty">${q ? "Hech kim topilmadi" : "Hali foydalanuvchi yo'q"}</p>`}
+          <p class="note" style="padding:8px 12px">Ro'yxatda ikki telefon rejimi uchun akkaunt ochganlar. Eski akkauntlar ilovani keyingi ochganda paydo bo'ladi.</p></div>
+        ${sel ? `<div class="cd" id="ud"><p class="empty">Yuklanmoqda…</p></div>` : ""}</div>`);
+      $("mn").querySelectorAll("[data-u]").forEach(r => r.onclick = () => { V.sel = r.dataset.u; users(); });
+      if (sel) userDetail(sel);
+    } catch (e) { fail(e); }
+    $("uf").onsubmit = e => { e.preventDefault(); V.q = $("uq").value; V.sel = null; users(); };
+    $("mn").querySelectorAll("[data-uf]").forEach(b => b.onclick = () => { V.uf = b.dataset.uf; V.sel = null; users(); });
+  }
+  async function userDetail(u) {
+    let pinfo = "Ulanmagan";
+    if (u.pair) {
+      try {
+        const p = await db.doc("pairs/" + u.pair).get();
+        if (p.exists) { const n = (p.data().members || []).length, dv = await db.collection("pairs").doc(u.pair).collection("devices").get(); pinfo = (n > 1 ? "Ulangan" : "Sherik kutilmoqda") + ` · ${dv.size} ta telefon`; }
+        else pinfo = "Juftlik o'chirilgan";
+      } catch (e) { pinfo = "—"; }
+    }
+    $("ud").innerHTML = `<h3 style="word-break:break-all">${esc(u.email || "(e-mail yo'q)")}</h3>
+      <div class="dl">
+        <div class="row"><small>Ro'yxatdan o'tgan</small><b>${dt(u.at)}</b></div>
+        <div class="row"><small>Oxirgi kirish</small><b>${lastT(u.last)}</b></div>
+        <div class="row"><small>Juftlik</small><b>${esc(pinfo)}</b></div>
+        <div class="row"><small>Holat</small><b>${u.blk ? "🚫 Bloklangan" : "Faol"}</b></div>
+        <div class="row"><small>UID</small><b><code>${esc(u.id)}</code></b></div>
+      </div>
+      <p class="note" style="margin:12px 0">🔒 Xatlar, kuponlar, sanalar, baholar — shifrlangan, admin ocholmaydi.</p>
+      <div class="acts">
+        ${u.email ? `<button class="bt g" id="ureset">🔑 Parolni tiklash xatini yuborish</button>` : ""}
+        <button class="bt d" id="ublk">${u.blk ? "✅ Blokdan chiqarish" : "🚫 Bloklash"}</button>
+        <button class="bt d" id="udel">🗑 Hisob ma'lumotlarini o'chirish</button>
+        <p class="note" id="umsg"></p>
+      </div>`;
+    if ($("ureset")) $("ureset").onclick = async () => {
+      try { await auth.sendPasswordResetEmail(u.email); toast("Xat yuborildi"); } catch (e) { toast(errT(e)); }
+    };
+    $("ublk").onclick = async e => {
+      if (!u.blk && !armed("blk" + u.id, e.target, "Bloklansinmi? Yana bosing")) return;
+      try { await db.doc("users/" + u.id).update({ blk: !u.blk }); toast(u.blk ? "Blokdan chiqarildi" : "Bloklandi"); users(); } catch (x) { toast(errT(x)); }
+    };
+    $("udel").onclick = async e => {
+      if (!armed("del" + u.id, e.target, "Juftligi ham o'chadi. Aniqmi? Yana bosing")) return;
+      e.target.disabled = true;
+      try {
+        if (u.pair) {
+          const pr = db.collection("pairs").doc(u.pair);
+          for (const col of ["msgs", "items", "devices"]) {
+            for (;;) { const q = await pr.collection(col).limit(400).get(); if (q.empty) break; const b = db.batch(); q.docs.forEach(d => b.delete(d.ref)); await b.commit(); }
+          }
+          await pr.delete().catch(() => {});
+        }
+        await db.doc("users/" + u.id).delete();
+        V.sel = null; C.counts = null;
+        $("ud").innerHTML = `<h3>O'chirildi</h3><p>Serverdagi hisob ma'lumotlari va juftlik yozuvlari o'chirildi.</p>
+          <p class="note">Oxirgi qadam: kirish akkauntining o'zini Firebase Console → Authentication'da o'chiring (brauzerdan buni qilib bo'lmaydi). E-mail: <b>${esc(u.email)}</b></p>
+          <a class="bt g" href="${CONSOLE}/authentication/users" target="_blank" rel="noopener">Authentication'ni ochish ↗</a>`;
+      } catch (x) { e.target.disabled = false; toast(errT(x)); }
+    };
+  }
+
+  // ---------- Suhbat (savol yoki hikoya bo'yicha) ----------
+  const TPL = [
+    "Assalomu alaykum! Savolingiz qabul qilindi, mutaxassis tez orada javob beradi.",
+    "Rahmat, ochiq yozganingiz uchun. Bu holat ko'p juftliklarda uchraydi.",
+    "Bu savol bo'yicha shifokor bilan yuzma-yuz maslahatlashishni tavsiya qilamiz.",
+    "Agar o'zingizni xavfsiz his qilmasangiz, iltimos, yaqinlaringizga yoki tegishli xizmatlarga murojaat qiling."
+  ];
+  async function chatBox(el, tid, opts) {
+    const o = opts || {};
+    const t = await db.doc("threads/" + tid).get();
+    if (!t.exists) { el.innerHTML = `<p class="empty">Suhbat topilmadi</p>`; return; }
+    const th = t.data(), ms_ = (await db.collection("threads").doc(tid).collection("msgs").orderBy("t").limit(300).get()).docs.map(d => d.data());
+    if (th.na) db.doc("threads/" + tid).update({ na: 0 }).then(() => { C.counts = null; }).catch(() => {});
+    el.innerHTML = `${o.title ? `<h3>${o.title}${th.blocked ? ` <span class="tg n">Bloklangan</span>` : ""}</h3>` : ""}
+      <div class="chat" id="chat">${ms_.length ? ms_.map(m => `<div class="msg ${m.f === "a" ? "a" : "u"}">${esc(m.x)}<small>${m.f === "a" ? "Javob · " : ""}${dt(m.t)}</small></div>`).join("") : `<p class="empty">Hali xat yo'q</p>`}</div>
+      <div class="tpl" style="margin-top:12px">${TPL.map((x, i) => `<button data-tpl="${i}">${esc(x.slice(0, 34))}…</button>`).join("")}</div>
+      <textarea class="in" id="rep" placeholder="Javob yozing…" style="margin-top:10px" maxlength="4000"></textarea>
+      <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap"><button class="bt" id="send">Yuborish</button>
+      ${V.role === "admin" || th.kind === "contact" ? `<button class="bt g" id="tblk">${th.blocked ? "Blokdan chiqarish" : "🚫 Suhbatni bloklash"}</button>` : ""}
+      ${V.role === "admin" && th.kind === "contact" ? `<button class="bt d" id="tdel" style="margin-left:auto">🗑 O'chirish</button>` : ""}</div>
+      <p class="note" style="margin-top:8px">Muallif kimligi ko'rinmaydi. Javob ilovada uning o'ziga boradi.</p>`;
+    const ch = $("chat"); ch.scrollTop = ch.scrollHeight;
+    el.querySelectorAll("[data-tpl]").forEach(b => b.onclick = () => { $("rep").value = TPL[+b.dataset.tpl]; $("rep").focus(); });
+    $("send").onclick = async () => {
+      const x = $("rep").value.trim(); if (!x) return; $("send").disabled = true;
+      try {
+        const b = db.batch();
+        b.set(db.collection("threads").doc(tid).collection("msgs").doc(), { f: "a", x, k: "", t: ts() });
+        b.update(db.doc("threads/" + tid), { t: ts(), nu: inc(1), na: 0 });
+        await b.commit(); toast("Yuborildi"); chatBox(el, tid, o);
+      } catch (e) { $("send").disabled = false; toast(errT(e)); }
+    };
+    if ($("tblk")) $("tblk").onclick = async e => {
+      if (!th.blocked && !armed("tb" + tid, e.target)) return;
+      try { await db.doc("threads/" + tid).update({ blocked: !th.blocked }); chatBox(el, tid, o); } catch (x) { toast(errT(x)); }
+    };
+    if ($("tdel")) $("tdel").onclick = async e => {
+      if (!armed("td" + tid, e.target)) return;
+      try {
+        const q = await db.collection("threads").doc(tid).collection("msgs").get(); const b = db.batch(); q.docs.forEach(d => b.delete(d.ref)); b.delete(db.doc("threads/" + tid)); await b.commit();
+        V.sel = null; C.counts = null; toast("O'chirildi"); questions();
+      } catch (x) { toast(errT(x)); }
+    };
+  }
+
+  // ---------- Savollar ----------
+  async function questions() {
+    M(`<div class="th"><h1>Mutaxassisga savollar</h1><div class="r"><button class="bt g" id="rf">↻ Yangilash</button></div></div><div class="cd empty">Yuklanmoqda…</div>`);
+    try {
+      const s = await db.collection("threads").where("kind", "==", "contact").limit(300).get();
+      const list = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.na > 0) - (a.na > 0) || ms(b.t) - ms(a.t));
+      // Oxirgi xatning boshi (faqat ro'yxatdagi birinchi 30 ta uchun)
+      const prev = {};
+      await Promise.all(list.slice(0, 30).map(async t => { const m = await db.collection("threads").doc(t.id).collection("msgs").orderBy("t", "desc").limit(1).get(); prev[t.id] = m.empty ? "" : m.docs[0].data().x; }));
+      const sel = list.find(t => t.id === V.sel);
+      M(`<div class="th"><h1>Mutaxassisga savollar</h1><div class="r"><button class="bt g" id="rf">↻ Yangilash</button></div></div>
+        <div class="g2" style="grid-template-columns:1fr 1.3fr">
+        <div class="cd" style="padding:8px">${list.length ? list.map(t => `<button class="li" data-t="${t.id}" style="${t.id === V.sel ? "background:rgba(232,194,122,.07)" : ""}">
+          <span class="tg ${t.na ? "n" : t.blocked ? "m" : "ok"}">${t.na ? t.na + " yangi" : t.blocked ? "Bloklangan" : "Javob berilgan"}</span>
+          <div class="t"><b>${esc((prev[t.id] || "(xat yo'q)").slice(0, 80))}</b><small>${ago(t.t)}</small></div></button>`).join("") : `<p class="empty">Hali savol yo'q</p>`}</div>
+        <div class="cd" id="tv">${sel ? "" : `<p class="empty">Chapdan savolni tanlang</p>`}</div></div>`);
+      $("mn").querySelectorAll("[data-t]").forEach(b => b.onclick = () => { V.sel = b.dataset.t; questions(); });
+      if (sel) await chatBox($("tv"), sel.id, { title: "Savol" });
+    } catch (e) { fail(e); }
+    if ($("rf")) $("rf").onclick = () => questions();
+  }
+
+  // ---------- Hikoyalar ----------
+  const SF = [["pend", "Kutmoqda"], ["pub", "Chiqqan"], ["rej", "Rad etilgan"], ["rep", "Shikoyatlar"], ["del", "O'chirish so'rovi"]];
+  const WHO = ["—", "Xotin", "Er", "Ikkalamiz"];
+  async function stories() {
+    const head = `<div class="th"><h1>Hikoyalar</h1></div><div class="seg">${SF.map(([k, t]) => `<button data-sf="${k}" class="${V.sf === k ? "on" : ""}">${t}</button>`).join("")}</div>`;
+    M(head + `<div class="cd empty">Yuklanmoqda…</div>`);
+    try {
+      const S = db.collection("stories");
+      let list = [], reps = {};
+      if (V.sf === "any" && V.sel) { const d = await S.doc(V.sel).get(); if (d.exists) list = [{ id: d.id, ...d.data() }]; V.sf = d.exists ? d.data().st : "pend"; }
+      else if (V.sf === "rep") {
+        const r = await db.collection("reports").limit(300).get();
+        r.docs.forEach(d => { const x = d.data(); (reps[x.sid] = reps[x.sid] || []).push(d.id); });
+        list = (await Promise.all(Object.keys(reps).map(id => S.doc(id).get()))).filter(d => d.exists).map(d => ({ id: d.id, ...d.data() }));
+      } else if (V.sf === "del") list = (await S.where("del", "==", true).limit(100).get()).docs.map(d => ({ id: d.id, ...d.data() })).filter(s => s.st !== "gone");
+      else list = (await S.where("st", "==", V.sf).limit(200).get()).docs.map(d => ({ id: d.id, ...d.data() }));
+      list.sort((a, b) => ms(b.t) - ms(a.t));
+      const sel = list.find(s => s.id === V.sel);
+      M(`<div class="th"><h1>Hikoyalar</h1></div><div class="seg">${SF.map(([k, t]) => `<button data-sf="${k}" class="${V.sf === k ? "on" : ""}">${t}</button>`).join("")}</div>
+        <div class="g2" style="grid-template-columns:1fr 1.4fr">
+        <div class="cd" style="padding:8px">${list.length ? list.map(s => `<button class="li" data-s="${s.id}" style="${s.id === V.sel ? "background:rgba(232,194,122,.07)" : ""}">
+          <span class="tg ${reps[s.id] ? "n" : s.del ? "n" : ""}">${reps[s.id] ? reps[s.id].length + " shikoyat" : s.del ? "O'chirish so'rovi" : WHO[s.who] || "—"}</span>
+          <div class="t"><b>«${esc(s.title || "Nomsiz")}»</b><small>${esc(s.nick || "")} · ${ago(s.t)}${s.st === "pub" ? " · ♥ " + (s.likes || 0) : ""}</small></div></button>`).join("") : `<p class="empty">Bu bo'limda hikoya yo'q</p>`}</div>
+        <div id="sv">${sel ? "" : `<div class="cd"><p class="empty">Chapdan hikoyani tanlang</p></div>`}</div></div>`);
+      $("mn").querySelectorAll("[data-s]").forEach(b => b.onclick = () => { V.sel = b.dataset.s; stories(); });
+      if (sel) storyView(sel, reps[sel.id] || []);
+    } catch (e) { fail(e); }
+    $("mn").querySelectorAll("[data-sf]").forEach(b => b.onclick = () => { V.sf = b.dataset.sf; V.sel = null; stories(); });
+  }
+  function storyView(s, repIds) {
+    const el = $("sv");
+    el.innerHTML = `<div class="cd ${repIds.length ? "flag" : ""}" style="display:grid;gap:12px">
+      <h3>${{ pend: "⏳ Tekshiruv kutmoqda", pub: "✅ Chiqqan", rej: "↩️ Rad etilgan", gone: "🗑 O'chirilgan" }[s.st] || s.st}${s.del ? ` <span class="tg n">Muallif o'chirishni so'radi</span>` : ""}</h3>
+      <div style="display:flex;gap:10px;flex-wrap:wrap"><div class="fl" style="flex:1;min-width:160px"><label>TAXALLUS</label><input class="in" id="snick" maxlength="40" value="${esc(s.nick)}"></div>
+      <div class="fl"><label>KIM YOZGAN</label><select class="in" id="swho">${WHO.map((w, i) => `<option value="${i}" ${+s.who === i ? "selected" : ""}>${w}</option>`).join("")}</select></div></div>
+      <div class="fl"><label>SARLAVHA</label><input class="in" id="stitle" maxlength="120" value="${esc(s.title)}"></div>
+      <div class="fl"><label>MATN</label><textarea class="in" id="stext" maxlength="8000" style="min-height:220px">${esc(s.text)}</textarea></div>
+      <p class="note">Yuborilgan: ${dt(s.t)}${s.pubT ? " · Chiqqan: " + dt(s.pubT) : ""}${s.reason ? " · Rad sababi: " + esc(s.reason) : ""}</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        ${s.st !== "pub" ? `<button class="bt ok" id="sok">✓ Chiqarish</button>` : `<button class="bt g" id="ssave">Tuzatishni saqlash</button>`}
+        ${s.st === "pend" ? `<button class="bt g" id="srej">↩️ Rad etish</button>` : ""}
+        ${repIds.length ? `<button class="bt g" id="sdis">Shikoyatni yopish</button>` : ""}
+        ${s.st !== "gone" ? `<button class="bt d" id="sgone" style="margin-left:auto">🗑 O'chirish</button>` : ""}
+      </div>
+      <div id="rejbox" hidden class="fl"><label>RAD ETISH SABABI (muallifga boradi)</label><textarea class="in" id="sreason" maxlength="500" placeholder="Masalan: Iltimos, ism va shahar nomlarini olib tashlang — keyin qayta yuboring."></textarea><button class="bt d" id="srejgo" style="justify-self:start">Rad etish va yuborish</button></div>
+    </div>
+    <div class="cd" id="sch" style="margin-top:14px"><p class="empty">Yuklanmoqda…</p></div>`;
+    const f = () => ({ nick: $("snick").value.trim().slice(0, 40), who: +$("swho").value, title: $("stitle").value.trim().slice(0, 120), text: $("stext").value.trim().slice(0, 8000) });
+    const note = async (x, k) => { const b = db.batch(); b.set(db.collection("threads").doc(s.tid).collection("msgs").doc(), { f: "a", x, k, t: ts() }); b.update(db.doc("threads/" + s.tid), { t: ts(), nu: inc(1) }); await b.commit(); };
+    const done = t => { toast(t); C.counts = null; stories(); };
+    const run = fn => async e => { e.target.disabled = true; try { await fn(e); } catch (x) { e.target.disabled = false; toast(errT(x)); } };
+    if ($("sok")) $("sok").onclick = run(async () => { await db.doc("stories/" + s.id).update(Object.assign(f(), { st: "pub", pubT: ts(), reason: "" })); await note("✅ Hikoyangiz chiqdi. Rahmat!", "ok"); V.sf = "pub"; done("Chiqarildi"); });
+    if ($("ssave")) $("ssave").onclick = run(async () => { await db.doc("stories/" + s.id).update(f()); done("Saqlandi"); });
+    if ($("srej")) $("srej").onclick = () => { $("rejbox").hidden = false; $("sreason").focus(); };
+    if ($("srejgo")) $("srejgo").onclick = run(async () => { const r = $("sreason").value.trim(); if (!r) { $("sreason").focus(); throw { code: "Sababni yozing" }; } await db.doc("stories/" + s.id).update({ st: "rej", reason: r.slice(0, 500) }); await note(r, "rej"); done("Rad etildi"); });
+    if ($("sdis")) $("sdis").onclick = run(async () => { const b = db.batch(); repIds.forEach(id => b.delete(db.doc("reports/" + id))); await b.commit(); done("Shikoyat yopildi"); });
+    if ($("sgone")) $("sgone").onclick = run(async e => {
+      if (!armed("sg" + s.id, e.target)) { e.target.disabled = false; return; }
+      await db.doc("stories/" + s.id).update({ st: "gone" }); await note("🗑 Hikoyangiz o'chirildi.", "gone");
+      if (repIds.length) { const b = db.batch(); repIds.forEach(id => b.delete(db.doc("reports/" + id))); await b.commit(); }
+      done("O'chirildi");
+    });
+    chatBox($("sch"), s.tid, { title: "Muallif bilan yozishma" }).catch(e => { $("sch").innerHTML = `<p class="err">${esc(errT(e))}</p>`; });
+  }
+})();

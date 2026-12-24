@@ -43,24 +43,28 @@ const TXT = {
     title: "Maxfiylik",
     del: "Barcha ma'lumotlarni o'chirish", sure: "Aniqmi? Yana bosing", ok: "Hammasi o'chirildi.",
     body: [
-      ["Qisqacha", "<b>Ikkimiz</b> sizning shaxsiy ma'lumotlaringizni yig'maydi va hech qayerga yubormaydi."],
-      ["Telefoningizda nima saqlanadi", "<ul><li>Siz kiritgan ismlar</li><li>O'yin sozlamalari: til, tartib, ovoz, taymer</li><li>Kalendar xotirasi: qaysi kuni qaysi kartalar chiqqani (kartalar takrorlanmasligi uchun). 30 kundan eskilari o'zi o'chadi.</li><li>18+ tasdig'i</li></ul>Bularning hammasi faqat <b>shu telefonning brauzerida</b> saqlanadi."],
-      ["Nima qilinmaydi", "<ul><li>Ro'yxatdan o'tish, email yoki telefon raqam so'ralmaydi</li><li>Ma'lumot serverga yuborilmaydi</li><li>Reklama va kuzatuv tizimlari yo'q</li></ul>"],
-      ["Ma'lumotlarni o'chirish", "Kalendar xotirasini sozlamalardagi <b>“Xotirani tozalash”</b> tugmasi bilan, hamma narsani esa pastdagi tugma bilan o'chirasiz."],
+      ["Qisqacha", "<b>Ikkimiz</b> asosan telefoningizda ishlaydi. O'yinlaringiz, test javoblaringiz va shaxsiy yozuvlaringiz hech kimga ko'rinmaydi — biz (admin) ham ko'ra olmaymiz."],
+      ["Faqat telefoningizda saqlanadi", "<ul><li>Ismlar va o'yin sozlamalari</li><li>Qaysi kartalar chiqqani, sevimlilar, o'z kartalaringiz</li><li>Tun baholari va «nima yoqdi» belgilari (oxirgi 120 kun)</li><li>Tayyorlik testining faqat natija rangi (javoblarning o'zi saqlanmaydi)</li><li>PIN kod (shifrlangan ko'rinishda) va maxfiy xotiralar</li></ul>Bular serverga yuborilmaydi."],
+      ["Ikki telefon rejimi (ixtiyoriy)", "Ikkinchi telefonni ulash uchun e-mail va parol bilan akkaunt ochiladi. Kuponlar, sanalar, xatlar, rolli o'yin holati va tun baholari ikki telefon orasida <b>uchidan-uchiga shifrlanadi</b>: kalit faqat sizning telefonlaringizda, serverda (Google Firebase) faqat o'qib bo'lmaydigan shifr turadi."],
+      ["Admin nimani ko'radi", "<ul><li>Akkaunt ochganlarning e-mail manzili, ro'yxatdan o'tgan va oxirgi kirgan kuni, juftlik ulanganmi yoki yo'qmi — faqat yordam berish, parolni tiklash va qoidabuzarlikka qarshi.</li><li>Siz yuborgan hikoya va mutaxassisga yozgan savollaringiz. Ular akkauntga bog'lanmaydi: kim yozgani adminga ko'rinmaydi.</li></ul>Admin shifrlangan ma'lumotlaringizni ocholmaydi."],
+      ["Nima qilinmaydi", "<ul><li>Reklama va kuzatuv tizimlari yo'q</li><li>Ma'lumot sotilmaydi va boshqalarga berilmaydi</li><li>Rasm va ovoz yuklanmaydi</li></ul>"],
+      ["Ma'lumotlarni o'chirish", "Telefondagi hamma narsani pastdagi tugma bilan o'chirasiz. Akkauntni «Biz» → «Ikki telefon» → akkaunt bo'limida butunlay o'chirish mumkin — serverdagi juftlik yozuvlari ham o'chadi. Hikoyani o'chirishni «Mening hikoyalarim»dan so'rang."],
       ["Kimlar uchun", "Ilova faqat 18 yoshdan katta, turmush qurgan juftliklar uchun."],
-      ["O'zgarishlar", "Ilovaga yangi imkoniyatlar (masalan, ikki telefonda o'ynash) qo'shilganda, bu sahifa yangilanadi."]
+      ["O'zgarishlar", "Ilovaga yangi imkoniyat qo'shilganda bu sahifa yangilanadi."]
     ]
   },
   ru: {
     title: "Конфиденциальность",
     del: "Удалить все данные", sure: "Точно? Нажмите ещё раз", ok: "Все данные удалены.",
     body: [
-      ["Коротко", "<b>Ikkimiz</b> не собирает ваши личные данные и никуда их не отправляет."],
-      ["Что хранится на телефоне", "<ul><li>Введённые вами имена</li><li>Настройки игры: язык, порядок, звук, таймер</li><li>Календарная память: какие карты выпадали в какой день (чтобы карты не повторялись). Записи старше 30 дней удаляются сами.</li><li>Подтверждение 18+</li></ul>Всё это хранится только <b>в браузере этого телефона</b>."],
-      ["Чего мы не делаем", "<ul><li>Не просим регистрацию, email или номер телефона</li><li>Не отправляем данные на сервер</li><li>Не используем рекламу и системы отслеживания</li></ul>"],
-      ["Удаление данных", "Календарную память можно очистить кнопкой <b>«Очистить память»</b> в настройках, а всё сразу — кнопкой ниже."],
+      ["Коротко", "<b>Ikkimiz</b> в основном работает на вашем телефоне. Ваши игры, ответы теста и личные записи никому не видны — даже нам (администратору)."],
+      ["Хранится только на телефоне", "<ul><li>Имена и настройки игры</li><li>Какие карты выпадали, избранное, ваши карты</li><li>Оценки вечеров и отметки «что понравилось» (последние 120 дней)</li><li>Только цвет результата теста готовности (сами ответы не сохраняются)</li><li>PIN-код (в зашифрованном виде) и тайные воспоминания</li></ul>Это не отправляется на сервер."],
+      ["Режим двух телефонов (по желанию)", "Чтобы подключить второй телефон, создаётся аккаунт с email и паролем. Купоны, даты, письма, состояние ролевой игры и оценки вечеров <b>шифруются от начала до конца</b>: ключ есть только на ваших телефонах, а на сервере (Google Firebase) хранится лишь нечитаемый шифр."],
+      ["Что видит администратор", "<ul><li>Email тех, кто создал аккаунт, дату регистрации и последнего входа, подключена ли пара — только для помощи, сброса пароля и защиты от нарушений.</li><li>Отправленные вами истории и вопросы специалисту. Они не привязаны к аккаунту: кто написал, администратор не видит.</li></ul>Зашифрованные данные администратор открыть не может."],
+      ["Чего мы не делаем", "<ul><li>Нет рекламы и систем отслеживания</li><li>Данные не продаются и не передаются третьим лицам</li><li>Фото и голос не загружаются</li></ul>"],
+      ["Удаление данных", "Всё на телефоне удаляется кнопкой ниже. Аккаунт можно полностью удалить в разделе «Мы» → «Два телефона» → аккаунт — записи пары на сервере тоже удалятся. Удаление истории можно попросить в «Мои истории»."],
       ["Для кого", "Приложение только для супружеских пар старше 18 лет."],
-      ["Изменения", "Когда в приложении появятся новые возможности (например, игра на двух телефонах), эта страница будет обновлена."]
+      ["Изменения", "Когда в приложении появляются новые возможности, эта страница обновляется."]
     ]
   }
 };

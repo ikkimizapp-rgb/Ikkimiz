@@ -13,14 +13,7 @@
 (function () {
   "use strict";
 
-  const CONF = {
-    apiKey: "AIzaSyCU1HE7t4s85jMlO0WcSRhz8gszoGQBzBE",
-    authDomain: "ikkimiz-9f50e.firebaseapp.com",
-    projectId: "ikkimiz-9f50e",
-    storageBucket: "ikkimiz-9f50e.firebasestorage.app",
-    messagingSenderId: "556555085025",
-    appId: "1:556555085025:web:bed4aa24583c3b454b83a0"
-  };
+  const CONF = window.FBCONF;
   const LIBS = ["js/vendor/firebase-app-compat.js", "js/vendor/firebase-auth-compat.js", "js/vendor/firebase-firestore-compat.js"];
   // Faqat kompyuterda sinash uchun (localhost + maxsus belgi): mahalliy emulyator
   const EMU = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && localStorage.getItem("ikkimiz:emu") === "1";
@@ -95,6 +88,8 @@
     })().catch(e => { readyP = null; throw e; });
     return readyP;
   }
+  // Boshqa qismlar (hikoyalar, savollar) shu ulanishdan foydalanadi
+  window.FBX = { ready: () => ready().then(() => ({ fb, db, auth })) };
   const now = () => fb.firestore.FieldValue.serverTimestamp();
   const pref = () => db.collection("pairs").doc(P.pid);
 
@@ -106,8 +101,15 @@
     lset("pact", 1);
     P.st = "load"; emit();
     try {
-      const us = await db.doc("users/" + u.uid).get();
-      const pid = us.exists && us.data().pair;
+      const us = await db.doc("users/" + u.uid).get(), ud = us.exists ? us.data() : {};
+      if (ud.blk) { P.st = "blocked"; return emit(); }
+      // Hisob ma'lumoti (admin uchun): e-mail, ro'yxatdan o'tgan va oxirgi kirgan kun — kuniga bir marta
+      const day = new Date().toISOString().slice(0, 10);
+      if (lget("plast:" + u.uid, "") !== day || !ud.email) {
+        const o = { email: u.email || "", last: day }; if (!ud.at) o.at = now();
+        try { await db.doc("users/" + u.uid).set(o, { merge: true }); lset("plast:" + u.uid, day); } catch (e) {}
+      }
+      const pid = ud.pair;
       if (!pid) { P.st = "nopair"; return emit(); }
       await attach(pid);
     } catch (e) { P.st = "err"; P.err = code(e); emit(); }
@@ -205,7 +207,7 @@
     const pid = P.pid; if (!pid) return;
     off(); stopMsgs();
     await wipeLocal(pid);
-    try { await db.doc("users/" + P.uid).set({ pair: null }); } catch (e) {}
+    try { await db.doc("users/" + P.uid).set({ pair: null }, { merge: true }); } catch (e) {}
     Object.assign(P, { pid: null, members: [], devs: [], pend: [], st: "nopair", code: null });
     emit(); for (const f of fns) try { f(P, "gone"); } catch (e) {}
   }
@@ -271,7 +273,7 @@
       try {
         const ref = db.collection("pairs").doc();
         await ref.set({ members: [P.uid], at: now() });
-        await db.doc("users/" + P.uid).set({ pair: ref.id });
+        await db.doc("users/" + P.uid).set({ pair: ref.id }, { merge: true });
         P.pid = ref.id;
         dev = (await kget("dev:" + P.uid)) || await newDevice(); await kset("dev:" + P.uid, dev);
         K = await newPairKey(); await kset("ck:" + ref.id, K);
@@ -289,7 +291,7 @@
         const d = cs.data(); if (d.by === P.uid) throw { code: "self" };
         try { await db.doc("pairs/" + d.pair).update({ members: fb.firestore.FieldValue.arrayUnion(P.uid), jc: c }); }
         catch (e) { throw { code: code(e) === "perm" ? "full" : e.code }; }
-        await db.doc("users/" + P.uid).set({ pair: d.pair });
+        await db.doc("users/" + P.uid).set({ pair: d.pair }, { merge: true });
         await attach(d.pair);
       } catch (e) { fail(e); }
     },
@@ -329,7 +331,7 @@
           }
         }
         await pref().delete();
-        await db.doc("users/" + P.uid).set({ pair: null });
+        await db.doc("users/" + P.uid).set({ pair: null }, { merge: true });
         await wipeLocal(pid);
         Object.assign(P, { pid: null, members: [], devs: [], pend: [], msgs: [], st: "nopair" }); emit();
       } catch (e) { fail(e); }

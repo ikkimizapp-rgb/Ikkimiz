@@ -1295,7 +1295,8 @@ ${roles}${opt ? `<p class="gfree">${opt}</p>` : ""}${RS.p2 ? `<p class="gfree">‚
       if (what === "mine") SV.mine = await window.BE.mine();
       if (what === "msgs") SV.msgs = await window.BE.thread(SV.tid);
       SV.unread = await window.BE.unread();
-    } finally { SV.loading = false; }
+    } catch (e) { if (what === "mine") SV.mine = SV.mine || []; if (what === "msgs") SV.msgs = SV.msgs || []; toast("netErr"); }
+    finally { SV.loading = false; }
     if (S.mode === "stories" && $("home").hidden) lifeRe();
   }
   const sDraft = () => load("sdraft", { nick: S.nick || "", who: 0, title: "", text: "" });
@@ -1354,7 +1355,7 @@ ${roles}${opt ? `<p class="gfree">${opt}</p>` : ""}${RS.p2 ? `<p class="gfree">‚
       const nick = d.nick.trim() || T("sGuest"); S.nick = d.nick.trim(); saveS();
       window.BE.submit({ nick, who: d.who, title: d.title.trim(), text: d.text.trim() }, SV.fix).then(() => {
         store("sdraft", { nick: S.nick, who: 0, title: "", text: "" }); SV.fix = null; SV.mine = null; SV.view = "sent"; chime(); lifeRe();
-      });
+      }).catch(() => toast("netErr"));
     }
   }
   function storiesSaveDraft() {
@@ -1572,6 +1573,7 @@ ${roles}${opt ? `<p class="gfree">${opt}</p>` : ""}${RS.p2 ? `<p class="gfree">‚
     }
     if (s.st === "wait") return W(`<h2>‚è≥ ${esc(T("pWaitH"))}</h2><p class="psm">${esc(T("pWaitT"))}</p>${fp(s.fp)}<p class="gfree">${esc(T("pWaitN"))}</p>${acct}`);
     if (s.st === "removed") return W(`<h2>${esc(T("pRemH"))}</h2><p>${esc(T("pRemT"))}</p>${pMsg()}${acct}`);
+    if (s.st === "blocked") return W(`<h2>üö´ ${esc(T("pBlkH"))}</h2><p>${esc(T("pBlkT"))}</p>${acct}`);
     // st === "on". Tasdiq so'rovi bo'lsa ‚Äî alohida ekran
     if (s.pend.length) {
       const d = s.pend[0];
@@ -1743,7 +1745,7 @@ ${roles}${opt ? `<p class="gfree">${opt}</p>` : ""}${RS.p2 ? `<p class="gfree">‚
   function lifeAct(b) {
     const a = b.dataset.act;
     if (S.mode === "memo") return memoAct(b);
-    if (S.mode === "stories") return storiesAct(b);
+    if (S.mode === "stories") return storiesAct(b).catch(() => toast("netErr"));
     if (S.mode === "help") return helpAct(b);
     if (S.mode === "role") return rsAct(b);
     if (S.mode === "pair") return pairAct(b);
@@ -2432,8 +2434,7 @@ ${roles}${opt ? `<p class="gfree">${opt}</p>` : ""}${RS.p2 ? `<p class="gfree">‚
     $("card").addEventListener("input", e => { if (S.mode === "stories" && SV.view === "write" && e.target.closest(".sform")) storiesSaveDraft(); });
     $("openlock").hidden = !CRY;
     $("openlock").onclick = () => lockUI(LK ? "off" : "new", () => renderSettings());
-    $("opencontact").onclick = async () => { open(null); const tid = await window.BE.contact(); Object.assign(SV, { view: "thread", tid, msgs: null, back: "list" }); enter("stories"); };
-    $("adminlink").hidden = !(window.BE && window.BE.demo);
+    $("opencontact").onclick = async () => { open(null); let tid; try { tid = await window.BE.contact(); } catch (e) { return toast("netErr"); } Object.assign(SV, { view: "thread", tid, msgs: null, back: "list" }); enter("stories"); };
     $("card").addEventListener("click", e => {
       const a = e.target.closest("[data-ans]"); if (a && MS.st === "q") return matchAnswer(a.dataset.ans);
       const cg = e.target.closest("[data-go]"); if (cg) return enter(cg.dataset.go);

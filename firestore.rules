@@ -12,29 +12,99 @@ service cloud.firestore {
     }
     function only(keys) { return request.resource.data.keys().hasOnly(keys); }
     function str(v, n) { return v is string && v.size() <= n; }
+    // Adminlar ro'yxati: admins/{uid} = { role: "admin" | "spec" } — faqat Firebase Console'da qo'shiladi
+    function role() { return signed() && exists(/databases/$(db)/documents/admins/$(me())) ? get(/databases/$(db)/documents/admins/$(me())).data.role : ""; }
+    function admin() { return role() == "admin"; }
+    function staff() { return role() in ["admin", "spec"]; }
+    // Bloklangan foydalanuvchi ikki telefon rejimida yoza olmaydi
+    function ok() { return !exists(/databases/$(db)/documents/users/$(me())) || get(/databases/$(db)/documents/users/$(me())).data.get('blk', false) != true; }
+    function rid(id) { return id.matches('^[A-Za-z0-9]{20}$'); }
+    function diff() { return request.resource.data.diff(resource.data).affectedKeys(); }
 
-    // Foydalanuvchi: faqat qaysi juftlikka tegishli ekani
+    match /admins/{uid} {
+      allow get: if signed() && me() == uid;
+    }
+
+    // Foydalanuvchi: juftligi, e-mail, ro'yxatdan o'tgan va oxirgi kirgan kun (admin ko'radi); blk — faqat admin qo'yadi
     match /users/{uid} {
-      allow read, delete: if signed() && me() == uid;
-      allow create, update: if signed() && me() == uid && only(['pair'])
-        && (request.resource.data.pair == null || (str(request.resource.data.pair, 40) && member(request.resource.data.pair)));
+      function pairOk() { return !('pair' in request.resource.data) || request.resource.data.pair == null || (str(request.resource.data.pair, 40) && member(request.resource.data.pair)); }
+      function selfOk() {
+        return only(['pair', 'email', 'at', 'last', 'blk']) && pairOk()
+          && (!('email' in request.resource.data) || request.resource.data.email == request.auth.token.email)
+          && (!('last' in request.resource.data) || str(request.resource.data.last, 10));
+      }
+      allow read: if (signed() && me() == uid) || admin();
+      allow delete: if (signed() && me() == uid) || admin();
+      allow create: if signed() && me() == uid && selfOk() && !('blk' in request.resource.data)
+        && (!('at' in request.resource.data) || request.resource.data.at == request.time);
+      allow update: if signed() && me() == uid && selfOk()
+        && !diff().hasAny(['blk']) && (!diff().hasAny(['at']) || (!('at' in resource.data) && request.resource.data.at == request.time));
+      allow update: if admin() && diff().hasOnly(['blk']) && request.resource.data.blk is bool;
+    }
+
+    // Hikoyalar: muallif akkauntsiz yozadi; hikoya manzili (20 belgi) faqat muallif va adminga ma'lum
+    match /stories/{sid} {
+      function base() {
+        return str(request.resource.data.nick, 40) && request.resource.data.who is int && request.resource.data.who >= 0 && request.resource.data.who <= 3
+          && str(request.resource.data.title, 120) && str(request.resource.data.text, 8000) && request.resource.data.text.size() > 0;
+      }
+      allow get: if true;
+      allow list: if resource.data.st == "pub" || admin();
+      allow create: if rid(sid) && only(['nick', 'who', 'title', 'text', 'st', 'likes', 't', 'tid']) && base()
+        && request.resource.data.st == "pend" && request.resource.data.likes == 0 && request.resource.data.t == request.time && rid(request.resource.data.tid);
+      // Muallif: chiqmagan hikoyani tuzatib qayta yuborish
+      allow update: if resource.data.st in ["pend", "rej"] && diff().hasOnly(['nick', 'who', 'title', 'text', 'st', 'reason', 't']) && base()
+        && request.resource.data.st == "pend" && request.resource.data.reason == "" && request.resource.data.t == request.time;
+      // O'chirish so'rovi
+      allow update: if diff().hasOnly(['del']) && request.resource.data.del == true;
+      // Yoqtirish: faqat ±1
+      allow update: if resource.data.st == "pub" && diff().hasOnly(['likes'])
+        && (request.resource.data.likes == resource.data.likes + 1 || request.resource.data.likes == resource.data.likes - 1);
+      allow update, delete: if admin();
+    }
+    match /reports/{rp} {
+      allow create: if only(['sid', 't']) && rid(request.resource.data.sid) && request.resource.data.t == request.time;
+      allow read, delete: if admin();
+    }
+
+    // Suhbatlar (mutaxassisga savol va hikoya bo'yicha xatlar): akkauntsiz, manzil — 20 belgili kalit
+    match /threads/{tid} {
+      allow get: if true;
+      allow list: if admin() || (role() == "spec" && resource.data.kind == "contact");
+      allow create: if rid(tid) && only(['kind', 'sid', 't', 'nu', 'na']) && request.resource.data.kind in ["contact", "story"]
+        && request.resource.data.nu == 0 && request.resource.data.na == 0 && request.resource.data.t == request.time
+        && (request.resource.data.kind == "contact" || rid(request.resource.data.sid));
+      // Foydalanuvchi: yangi xat (na +1) yoki javoblarni o'qidi (nu = 0)
+      allow update: if resource.data.get('blocked', false) != true && diff().hasOnly(['t', 'na']) && request.resource.data.na == resource.data.na + 1 && request.resource.data.t == request.time;
+      allow update: if diff().hasOnly(['nu']) && request.resource.data.nu == 0;
+      allow update: if (admin() || (role() == "spec" && resource.data.kind == "contact")) && diff().hasOnly(['t', 'nu', 'na', 'blocked']);
+      allow delete: if admin();
+      match /msgs/{mid} {
+        function thr() { return get(/databases/$(db)/documents/threads/$(tid)).data; }
+        allow read: if true;
+        allow create: if only(['f', 'x', 'k', 't']) && str(request.resource.data.x, 4000) && request.resource.data.x.size() > 0 && str(request.resource.data.k, 8)
+          && request.resource.data.t == request.time
+          && ((request.resource.data.f == "u" && thr().get('blocked', false) != true)
+            || (request.resource.data.f == "a" && (admin() || (role() == "spec" && thr().kind == "contact"))));
+        allow delete: if admin();
+      }
     }
 
     // Bir martalik ulanish kodi (15 daqiqa)
     match /codes/{code} {
       allow get: if signed();
-      allow create: if signed() && code.matches('^[A-Z2-9]{6}$') && only(['pair', 'by', 'at'])
+      allow create: if signed() && ok() && code.matches('^[A-Z2-9]{6}$') && only(['pair', 'by', 'at'])
         && request.resource.data.by == me() && request.resource.data.at == request.time
         && member(request.resource.data.pair);
       allow delete: if signed() && resource.data.by == me();
     }
 
     match /pairs/{pid} {
-      allow read, delete: if signed() && me() in resource.data.members;
-      allow create: if signed() && only(['members', 'at'])
+      allow read, delete: if (signed() && me() in resource.data.members) || admin();
+      allow create: if signed() && ok() && only(['members', 'at'])
         && request.resource.data.members == [me()] && request.resource.data.at == request.time;
       // Ikkinchi kishi faqat amaldagi kod bilan qo'shila oladi; juftlikda ko'pi bilan 2 kishi
-      allow update: if signed() && resource.data.members.size() == 1 && !(me() in resource.data.members)
+      allow update: if signed() && ok() && resource.data.members.size() == 1 && !(me() in resource.data.members)
         && request.resource.data.members == resource.data.members.concat([me()])
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'jc'])
         && str(request.resource.data.jc, 6)
@@ -43,8 +113,9 @@ service cloud.firestore {
 
       // Qurilmalar: ochiq kalit va (tasdiqlangach) o'ralgan juftlik kaliti
       match /devices/{did} {
-        allow read, delete: if member(pid);
-        allow create: if member(pid) && did.matches('^[a-z2-9]{16}$') && only(['uid', 'pub', 'at', 'ok'])
+        allow read: if member(pid) || admin();
+        allow delete: if member(pid) || admin();
+        allow create: if member(pid) && ok() && did.matches('^[a-z2-9]{16}$') && only(['uid', 'pub', 'at', 'ok'])
           && request.resource.data.uid == me() && request.resource.data.at == request.time
           && request.resource.data.ok is bool
           && request.resource.data.pub.keys().hasOnly(['kty', 'crv', 'x', 'y'])
@@ -58,8 +129,9 @@ service cloud.firestore {
 
       // Umumiy ma'lumotlar (kuponlar, sanalar…): har bir yozuv shifrlangan
       match /items/{iid} {
-        allow read, delete: if member(pid);
-        allow create, update: if member(pid) && iid.matches('^[a-z]{2,8}_[A-Za-z0-9]{1,30}$') && only(['k', 'iv', 'ct', 'at'])
+        allow read: if member(pid);
+        allow delete: if member(pid) || admin();
+        allow create, update: if member(pid) && ok() && iid.matches('^[a-z]{2,8}_[A-Za-z0-9]{1,30}$') && only(['k', 'iv', 'ct', 'at'])
           && request.resource.data.k is string && request.resource.data.k.matches('^[a-z]{2,8}$')
           && iid.split('_')[0] == request.resource.data.k
           && request.resource.data.at == request.time
@@ -68,8 +140,9 @@ service cloud.firestore {
 
       // Sevgi xatlari: faqat shifrlangan matn
       match /msgs/{mid} {
-        allow read, delete: if member(pid);
-        allow create: if member(pid) && only(['f', 'iv', 'ct', 'at'])
+        allow read: if member(pid);
+        allow delete: if member(pid) || admin();
+        allow create: if member(pid) && ok() && only(['f', 'iv', 'ct', 'at'])
           && request.resource.data.f == me() && request.resource.data.at == request.time
           && str(request.resource.data.iv, 24) && str(request.resource.data.ct, 22000);
       }

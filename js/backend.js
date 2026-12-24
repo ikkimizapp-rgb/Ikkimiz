@@ -1,23 +1,20 @@
-// Ikkimiz — server bilan ishlash qatlami.
-// Hozir NAMUNA rejimi: "server" shu brauzerning xotirasida (localStorage).
-// Firebase ulanganda faqat shu fayl almashtiriladi — ekranlar va admin panel o'zgarmaydi.
+// Ikkimiz — hikoyalar va mutaxassisga savollar (Firebase Firestore).
 //
 // Anonimlik tamoyili (Firebase'da ham shunday bo'ladi):
 //  - hikoya va suhbatlarda akkaunt/email saqlanmaydi;
 //  - qaysi hikoya/suhbat kimniki ekanini faqat foydalanuvchining o'z qurilmasi biladi ("mine").
 (function () {
   "use strict";
-  const K = "ikkimiz:be", MK = "ikkimiz:mine";
+  const MK = "ikkimiz:mine";
   const rd = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
   const wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-  const db = () => Object.assign({ stories: [], threads: {}, reports: [], likes: {} }, rd(K, {}));
   const mine = () => Object.assign({ stories: [], contact: null, liked: [] }, rd(MK, {}));
-  const rid = n => { let s = ""; while (s.length < n) s += Math.random().toString(36).slice(2).toUpperCase(); return s.slice(0, n); };
+  const rid = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), x => "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789"[x % 56]).join("");
   const now = () => Date.now();
   const clone = o => JSON.parse(JSON.stringify(o));
 
   // Sozlamalar: bot va mutaxassis havolalari keyin qo'yiladi
-  window.CONF = { demo: true, bot: "", direct: "" };
+  window.CONF = { demo: false, bot: "", direct: "" };
 
   // NAMUNA hikoyalar — faqat ko'rinishni sinash uchun. Ishga tushirishdan oldin o'chiriladi.
   const DAY = 864e5, T0 = Date.UTC(2026, 10, 20);
@@ -33,94 +30,90 @@
     { id: "S5", sample: 1, nick: "Тёплые ладони", who: 1, likes: 12, t: T0, title: "Записка в кармане",
       text: "Мы женаты девять лет. Однажды утром муж нашёл в кармане куртки мою записку: «Сегодня вечером я твоя. Без телефонов». Весь день он писал мне, что не может думать ни о чём другом.\n\nТеперь это наша традиция: раз в неделю кто-то из нас прячет записку. Иногда смешную, иногда очень нежную. Оказалось, ожидание — это половина удовольствия." }
   ];
-  const sampleLikes = (d, s) => s.likes + (d.likes[s.id] || 0);
-  const pub = (d, s, m) => ({ id: s.id, sample: !!s.sample, nick: s.nick, who: s.who, title: s.title, text: s.text, t: s.pubT || s.t, likes: s.sample ? sampleLikes(d, s) : (s.likes || 0), liked: m.liked.includes(s.id) });
+  const ms = v => (v && v.toMillis ? v.toMillis() : +v || 0);
+  const pub = (s, m) => ({ id: s.id, sample: !!s.sample, nick: s.nick, who: s.who, title: s.title, text: s.text, t: ms(s.pubT || s.t), likes: (s.likes || 0) + (s.sample && m.liked.includes(s.id) ? 1 : 0), liked: m.liked.includes(s.id) });
 
-  function addMsg(d, tid, f, x, k) {
-    const th = d.threads[tid]; if (!th) return;
-    th.msgs.push({ f, x, k: k || "", t: now() }); th.t = now();
-    if (f === "u") th.na = (th.na || 0) + 1; else th.nu = (th.nu || 0) + 1;
+  // Firebase ulanishi (pair.js bilan umumiy); internet bo'lmasa — xato, ekranlar buni ko'taradi
+  let F = null;
+  const X = () => F || (F = window.FBX.ready().then(o => { o.ts = () => o.fb.firestore.FieldValue.serverTimestamp(); o.inc = n => o.fb.firestore.FieldValue.increment(n); return o; }).catch(e => { F = null; throw e; }));
+  const st = (o, id) => o.db.collection("stories").doc(id), th = (o, id) => o.db.collection("threads").doc(id);
+  async function addMsg(o, tid, f, x, k) {
+    const b = o.db.batch();
+    b.set(th(o, tid).collection("msgs").doc(), { f, x: String(x).slice(0, 4000), k: k || "", t: o.ts() });
+    b.update(th(o, tid), f === "u" ? { t: o.ts(), na: o.inc(1) } : { t: o.ts(), nu: o.inc(1) });
+    await b.commit();
   }
+  const msgs = async (o, tid) => (await th(o, tid).collection("msgs").orderBy("t").limit(300).get()).docs.map(d => { const m = d.data(); return { f: m.f, x: m.x, k: m.k || "", t: ms(m.t) }; });
 
   window.BE = {
-    demo: true,
+    demo: false,
     // ---- O'qish ----
     async published() {
-      const d = db(), m = mine();
-      return SAMPLE.map(s => pub(d, s, m)).concat(d.stories.filter(s => s.st === "pub").map(s => pub(d, s, m))).sort((a, b) => b.t - a.t);
+      const m = mine(); let list = [];
+      try { const o = await X(); list = (await o.db.collection("stories").where("st", "==", "pub").limit(300).get()).docs.map(d => pub(Object.assign({ id: d.id }, d.data()), m)); } catch (e) {}
+      return SAMPLE.map(s => pub(s, m)).concat(list).sort((a, b) => b.t - a.t);
     },
     async like(id) {
-      const d = db(), m = mine(), on = !m.liked.includes(id);
-      m.liked = on ? m.liked.concat(id) : m.liked.filter(x => x !== id);
-      const s = d.stories.find(x => x.id === id);
-      if (s) s.likes = Math.max(0, (s.likes || 0) + (on ? 1 : -1)); else d.likes[id] = (d.likes[id] || 0) + (on ? 1 : -1);
-      wr(K, d); wr(MK, m); return on;
+      const m = mine(), on = !m.liked.includes(id);
+      if (!SAMPLE.some(s => s.id === id)) { const o = await X(); await st(o, id).update({ likes: o.inc(on ? 1 : -1) }); }
+      m.liked = on ? m.liked.concat(id) : m.liked.filter(x => x !== id); wr(MK, m); return on;
     },
-    async report(id) { const d = db(); d.reports.push({ id, t: now() }); wr(K, d); },
+    async report(id) { if (SAMPLE.some(s => s.id === id)) return; const o = await X(); await o.db.collection("reports").add({ sid: id, t: o.ts() }); },
     // ---- Yozish ----
     async submit(f, id) {
-      const d = db(), m = mine(), data = { nick: f.nick, who: f.who || 0, title: f.title || "", text: f.text };
-      let s = id && d.stories.find(x => x.id === id);
-      if (s) { Object.assign(s, data, { st: "pend", reason: "", t: now() }); addMsg(d, s.tid, "u", "✏️ Hikoya tuzatildi va qayta yuborildi.", "fix"); }
-      else {
-        s = Object.assign({ id: rid(6), tid: rid(4), st: "pend", likes: 0, t: now() }, data);
-        d.stories.push(s); d.threads[s.tid] = { kind: "story", sid: s.id, msgs: [], nu: 0, na: 0, t: now() };
-        m.stories.push(s.id); wr(MK, m);
+      const o = await X(), m = mine(), data = { nick: String(f.nick || "").slice(0, 40), who: +f.who || 0, title: String(f.title || "").slice(0, 120), text: String(f.text || "").slice(0, 8000) };
+      if (id) {
+        await st(o, id).update(Object.assign(data, { st: "pend", reason: "", t: o.ts() }));
+        const s = (await st(o, id).get()).data(); await addMsg(o, s.tid, "u", "✏️ Hikoya tuzatildi va qayta yuborildi.", "fix"); return id;
       }
-      wr(K, d); return s.id;
+      const sid = rid(20), tid = rid(20), b = o.db.batch();
+      b.set(th(o, tid), { kind: "story", sid, t: o.ts(), nu: 0, na: 0 });
+      b.set(st(o, sid), Object.assign(data, { st: "pend", likes: 0, t: o.ts(), tid }));
+      await b.commit();
+      m.stories.push(sid); wr(MK, m); return sid;
     },
     async mine() {
-      const d = db(), m = mine();
-      return m.stories.map(id => d.stories.find(s => s.id === id)).filter(Boolean)
-        .map(s => Object.assign(clone(s), { unread: (d.threads[s.tid] || {}).nu || 0 })).sort((a, b) => b.t - a.t);
+      const m = mine(); if (!m.stories.length) return [];
+      const o = await X(), out = [];
+      for (const id of m.stories) {
+        const d = await st(o, id).get(); if (!d.exists) continue;
+        const s = Object.assign({ id }, d.data()), t = await th(o, s.tid).get();
+        out.push({ id, nick: s.nick, who: s.who, title: s.title, text: s.text, st: s.st, reason: s.reason || "", del: !!s.del, tid: s.tid, t: ms(s.t), likes: s.likes || 0, unread: t.exists ? t.data().nu || 0 : 0 });
+      }
+      return out.sort((a, b) => b.t - a.t);
     },
     async delReq(id) {
-      const d = db(), s = d.stories.find(x => x.id === id); if (!s || s.del) return;
-      s.del = true; addMsg(d, s.tid, "u", "🗑 Iltimos, hikoyamni o'chiring.", "del"); wr(K, d);
+      const o = await X(), d = await st(o, id).get(); if (!d.exists || d.data().del) return;
+      await st(o, id).update({ del: true }); await addMsg(o, d.data().tid, "u", "🗑 Iltimos, hikoyamni o'chiring.", "del");
     },
     // ---- Suhbatlar ----
     async contact() {
-      const d = db(), m = mine();
-      if (m.contact && d.threads[m.contact]) return m.contact;
-      const tid = rid(4); d.threads[tid] = { kind: "contact", msgs: [], nu: 0, na: 0, t: now() };
-      m.contact = tid; wr(K, d); wr(MK, m); return tid;
+      const m = mine(); if (m.contact && m.contact.length === 20) return m.contact;
+      const o = await X(), tid = rid(20);
+      await th(o, tid).set({ kind: "contact", t: o.ts(), nu: 0, na: 0 });
+      m.contact = tid; wr(MK, m); return tid;
     },
     async thread(tid) {
-      const d = db(), th = d.threads[tid]; if (!th) return [];
-      th.nu = 0; wr(K, d); return clone(th.msgs);
+      const o = await X(), r = await msgs(o, tid);
+      try { await th(o, tid).update({ nu: 0 }); } catch (e) {}
+      return r;
     },
     async send(tid, x) {
-      const d = db(), th = d.threads[tid]; if (!th || th.blocked) return false;
-      addMsg(d, tid, "u", x); wr(K, d); return true;
+      const o = await X(), t = await th(o, tid).get(); if (!t.exists || t.data().blocked) return false;
+      await addMsg(o, tid, "u", x); return true;
     },
+    // O'qilmagan javoblar: hikoya yoki savol yubormagan odam uchun serverga umuman ulanmaydi
     async unread() {
-      const d = db(), m = mine(); let n = 0;
-      for (const id of m.stories) { const s = d.stories.find(x => x.id === id); if (s && d.threads[s.tid]) n += d.threads[s.tid].nu || 0; }
-      if (m.contact && d.threads[m.contact]) n += d.threads[m.contact].nu || 0;
-      return n;
+      const m = mine(), tids = [];
+      if (!m.stories.length && !m.contact) return 0;
+      try {
+        const o = await X();
+        for (const id of m.stories) { const d = await st(o, id).get(); if (d.exists) tids.push(d.data().tid); }
+        if (m.contact) tids.push(m.contact);
+        let n = 0; for (const t of tids) { const d = await th(o, t).get(); if (d.exists) n += d.data().nu || 0; }
+        return n;
+      } catch (e) { return 0; }
     },
-    // ---- Admin (Firebase'da faqat admin akkaunti uchun ruxsat beriladi) ----
-    admin: {
-      async all() { return clone(db()); },
-      async save(id, f) { const d = db(), s = d.stories.find(x => x.id === id); if (s) Object.assign(s, f); wr(K, d); },
-      async approve(id, f) {
-        const d = db(), s = d.stories.find(x => x.id === id); if (!s) return;
-        Object.assign(s, f || {}, { st: "pub", pubT: now(), reason: "" }); addMsg(d, s.tid, "a", "✅ Hikoyangiz chiqdi. Rahmat!", "ok"); wr(K, d);
-      },
-      async reject(id, reason) {
-        const d = db(), s = d.stories.find(x => x.id === id); if (!s) return;
-        s.st = "rej"; s.reason = reason; addMsg(d, s.tid, "a", reason, "rej"); wr(K, d);
-      },
-      async remove(id) {
-        const d = db(), s = d.stories.find(x => x.id === id); if (!s) return;
-        s.st = "gone"; addMsg(d, s.tid, "a", "🗑 Hikoyangiz o'chirildi.", "gone");
-        d.reports = d.reports.filter(r => r.id !== id); wr(K, d);
-      },
-      async reply(tid, x) { const d = db(); if (!d.threads[tid]) return; addMsg(d, tid, "a", x); d.threads[tid].na = 0; wr(K, d); },
-      async seen(tid) { const d = db(); if (d.threads[tid]) { d.threads[tid].na = 0; wr(K, d); } },
-      async block(tid, v) { const d = db(); if (d.threads[tid]) { d.threads[tid].blocked = !!v; wr(K, d); } },
-      async dismiss(id) { const d = db(); d.reports = d.reports.filter(r => r.id !== id); wr(K, d); },
-      samples: () => clone(SAMPLE)
-    }
+    samples: () => clone(SAMPLE)
   };
 })();

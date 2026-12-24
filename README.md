@@ -41,3 +41,18 @@ Kirillcha matn avtomatik o'giriladi.
 ## Mutaxassis tekshiruvi kerak
 `js/guides.js` dagi "Yaqinlik qo'llanmasi" va massaj ogohlantirishlari matnlari pullik versiyaga
 qo'shilishidan oldin shifokor yoki oila psixologi tomonidan tekshirilishi kerak.
+
+## Boshqaruv paneli (admin)
+
+Manzil: `/boshqaruv/` (ilovada havolasi yo'q). Himoya — Firestore qoidalarida (`firestore.rules`).
+
+Birinchi sozlash (bir marta, Firebase Console'da):
+1. **Firestore → Rules**: `firestore.rules` faylini to'liq nusxalab qo'ying → **Publish**.
+2. **Authentication → Users → Add user**: admin uchun alohida e-mail va kuchli parol.
+3. Shu foydalanuvchining **User UID**'ini nusxalang.
+4. **Firestore → Data → Start collection**: nomi `admins`, Document ID = UID, maydon `role` (string) = `admin`.
+   Mutaxassis uchun ham xuddi shunday, faqat `role` = `spec` (u faqat savollarni ko'radi).
+
+Admin ko'radi: akkaunt e-maili, ro'yxatdan o'tgan va oxirgi kirgan kun, juftlik holati, hikoyalar, mutaxassisga savollar.
+Admin ko'rmaydi: xatlar, kuponlar, sanalar, baholar (shifrlangan), hikoya va savol muallifi kimligi.
+Hisobni butunlay o'chirishda kirish akkauntining o'zi Authentication bo'limida qo'lda o'chiriladi.
