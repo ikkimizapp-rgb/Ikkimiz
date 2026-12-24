@@ -3,9 +3,9 @@
 // Oxirgi nusxa telefonda saqlanadi: ilova internetsiz ham ishlaydi, yangi kartalar keyingi ochilishda qo'shiladi.
 (function () {
   "use strict";
-  const KEY = "ikkimiz:remote", EVERY = 3 * 36e5;
+  const KEY = "ikkimiz:remote", EVERY = 10 * 6e4;
   const EMU = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && localStorage.getItem("ikkimiz:emu") === "1";
-  const URL_ = (EMU ? "http://127.0.0.1:8085" : "https://firestore.googleapis.com") + `/v1/projects/${window.FBCONF.projectId}/databases/(default)/documents/pub/app`;
+  const BASE = (EMU ? "http://127.0.0.1:8085" : "https://firestore.googleapis.com") + `/v1/projects/${window.FBCONF.projectId}/databases/(default)/documents/pub/`;
   const SEC = ["rom", "mas", "blind", "ice", "boss", "talk", "strip", "wall", "oral", "pose", "qa", "bath"];
   const ID = /^[a-z][a-z0-9]{1,11}$/;
   const str = (v, n) => typeof v === "string" && v.trim() && v.length <= n;
@@ -52,8 +52,10 @@
     return out;
   }
 
-  // Ilova ishga tushishidan oldin: saqlangan nusxani kartalarga qo'llash
-  const R = parse((read() || {}).j);
+  // Saqlangan nusxani kartalar va senariylarga qo'llash (ilova ishga tushishidan oldin va yangisi kelganda)
+  let R = parse((read() || {}).j);
+  apply(R);
+  function apply(R) {
   const C = window.CARDS || [], have = new Map(C.map((c, i) => [c.id, i]));
   for (const e of R.edit) { const i = have.get(e.id); if (i != null) Object.assign(C[i], e); }
   for (const a of R.add) if (!have.has(a.id)) { C.push(a); have.set(a.id, C.length - 1); }
@@ -75,25 +77,29 @@
     }
     R.schide.forEach(unlist);
   }
+  }
 
   const today = () => new Date().toISOString().slice(0, 10);
   window.REMOTE = {
     get ann() { return R.ann.filter(a => !a.until || a.until >= today()); },
     onUpdate: null,
-    // Fon rejimida yangilash (3 soatda bir martadan ko'p emas)
+    // Har ochilganda (10 daqiqada bir martadan ko'p emas) faqat kichik «pub/ver» hujjati o'qiladi;
+    // versiya o'zgargan bo'lsagina to'liq kontent (pub/app) yuklanadi va darhol qo'llanadi
     async sync(force) {
       const o = read() || {};
       if (!force && o.at && Date.now() - o.at < EVERY) return;
       if (navigator.onLine === false) return;
       try {
-        const r = await fetch(URL_, { cache: "no-store" });
-        if (r.status === 404) { localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), j: null })); return; }
-        if (!r.ok) return;
-        const d = await r.json(), s = d.fields && d.fields.j && d.fields.j.stringValue;
-        const j = s ? JSON.parse(s) : null;
+        const g = async n => { const r = await fetch(BASE + n, { cache: "no-store" }); return r.status === 404 ? null : r.ok ? r.json() : undefined; };
+        const vd = await g("ver"), v = vd && vd.fields && vd.fields.v ? +(vd.fields.v.integerValue || vd.fields.v.doubleValue || 0) : 0;
+        if (vd === undefined) return;
+        if (v && o.j && +o.j.v === v) { localStorage.setItem(KEY, JSON.stringify({ ...o, at: Date.now() })); return; }
+        const d = await g("app"); if (d === undefined) return;
+        const s = d && d.fields && d.fields.j && d.fields.j.stringValue, j = s ? JSON.parse(s) : null;
         localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), j }));
-        const n = parse(j);
-        if (JSON.stringify(n.ann) !== JSON.stringify(R.ann)) { R.ann = n.ann; if (this.onUpdate) this.onUpdate(); }
+        if (JSON.stringify(j) === JSON.stringify(o.j)) return;
+        R = parse(j); apply(R);
+        if (this.onUpdate) this.onUpdate();
       } catch (e) {}
     }
   };

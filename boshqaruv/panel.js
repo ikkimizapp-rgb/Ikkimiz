@@ -433,7 +433,9 @@
       .sort((a, b) => ms(b.t) - ms(a.t)).slice(0, 5).forEach(a => ann.push({ id: a.id, uz: a.uz, ru: a.ru, until: a.until || "" }));
     const j = JSON.stringify({ v: Date.now(), add, edit, hide, ann, sc, schide });
     if (j.length > 950000) throw new Error("Kontent hajmi juda katta (" + Math.round(j.length / 1024) + " KB). Ba'zi tahrirlangan senariylarni asl holiga qaytaring.");
+    const v = JSON.parse(j).v;
     await db.doc("pub/app").set({ j, at: ts() });
+    await db.doc("pub/ver").set({ v });
     return { add: add.length, edit: edit.length, hide: hide.length, ann: ann.length };
   }
 
@@ -672,7 +674,7 @@
       ${X.sus ? `<p class="note">🕵️ Bu «shubha» o'yini: sahnalardagi voqealar va shubha shkalasi saqlanadi. Matnlarini «Qo'shimcha matnlar» ichida tahrirlash mumkin.</p>` : ""}
       <div class="sced">
       <div class="cd"><h3>1. Asosiy</h3>
-        <div class="row2">${!isB ? `<div class="fl"><label>QAYSI RO'YXATDA</label>${seg("@list", [["main", "Asosiy ro'yxat"], ["hidden", "🔒 Yashirin sahnalar"]], E.list)}</div>` : ""}
+        <div class="row2">${!isB ? `<div class="fl"><label>QAYSI RO'YXATDA</label>${seg("@list", [["main", "Asosiy ro'yxat"], ["hidden", "🔒 Yashirin sahnalar"]], E.list)}${E.list === "hidden" ? `<p class="note" style="margin:6px 0 0">Faqat ilovada «Yashirin sahnalar» ochilgandan keyin ko'rinadi.</p>` : ""}</div>` : ""}
         <div class="fl"><label>BELGI (emoji)</label><input class="in" id="semo" maxlength="4" value="${esc(X.e)}" style="width:80px;font-size:22px;text-align:center"></div>
         <div class="fl"><label>FON</label>${seg("@art", Object.keys(window.ART || {}).map(k => [k, ARTN[k] || k]), X.art)}</div></div>
         ${pair("t", "Senariy nomi", { rows: 1 })}${pair("d", "Qisqa tavsif (ro'yxatda va boshida)", { rows: 3 })}${pair("ra", "1-rol (masalan: «charchagan mijoz»)", { rows: 1 })}${pair("rb", "2-rol", { rows: 1 })}

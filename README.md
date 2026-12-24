@@ -60,6 +60,6 @@ Hisobni butunlay o'chirishda kirish akkauntining o'zi Authentication bo'limida q
 ### Kartalar va e'lonlar (admin panel)
 - **Kartalar:** yangi karta qo'shish, ilovadagi kartani tahrirlash yoki yashirish. «Chiqarish» bosilganda `pub/app` hujjati qayta yig'iladi.
 - **E'lonlar:** «Bugun» sahifasining tepasida chiqadi, muddat qo'yish mumkin.
-- Ilova `pub/app` ni 3 soatda bir marta o'qiydi va telefonda saqlaydi (internetsiz ham ishlaydi). Foydalanuvchi haqida hech narsa yuborilmaydi.
+- Ilova har ochilganda (10 daqiqada bir martadan ko'p emas) kichik `pub/ver` hujjatini o'qiydi, versiya o'zgargandagina `pub/app` ni yuklab, darhol qo'llaydi va telefonda saqlaydi (internetsiz ham ishlaydi). Foydalanuvchi haqida hech narsa yuborilmaydi.
 - **Rolli o'yinlar:** senariyni tahrirlash, yashirish, nusxa olish yoki yangisini yozish (asosiy yoki yashirin ro'yxatga). Qoralama chiqqan nusxani buzmaydi; yozilayotgan matn brauzerda avtomatik saqlanadi.
 - `firestore.rules` yangilanganda uni Firebase Console → Firestore → Rules ga qayta qo'yib, Publish bosish kerak.

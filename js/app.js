@@ -2507,7 +2507,11 @@ ${roles}${opt ? `<p class="gfree">${opt}</p>` : ""}${RS.p2 ? `<p class="gfree">â
     const sp = $("splash");
     setTimeout(() => { sp.classList.add("out"); setTimeout(() => sp.remove(), 500); lockGate(() => gate(() => onboard(setup))); }, 700);
     pairHook(); rateInit(); privInit();
-    if (window.REMOTE) { window.REMOTE.onUpdate = () => { if (!$("home").hidden) annRender(); }; setTimeout(() => window.REMOTE.sync(), 1500); }
+    if (window.REMOTE) {
+      window.REMOTE.onUpdate = () => { if (!$("home").hidden) annRender(); };
+      setTimeout(() => window.REMOTE.sync(), 1500);
+      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") window.REMOTE.sync(); });
+    }
   }
 
   // Internetsiz ishlash (faqat https yoki localhost sahifada)
