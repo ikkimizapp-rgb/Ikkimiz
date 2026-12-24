@@ -351,7 +351,7 @@
   const SCN = id => window.SCENES.find(x => x.id === id);
   let RS = load("rs", null);
   if (RS && (!SCN(RS.id) || !RS.view)) RS = null;
-  let RC = null, rsQ = false, rsAlT = null;
+  let RC = null, rsQ = false, rsAlT = null, rsTip = false;
   // 2-qism bo'lsa: asosiy sahna + p2 (bosqichlar, yakun, kartalardagi yangi maqsadlar) birlashtiriladi
   const RSL = () => {
     const sc = SCN(RS.id), L = S.lang === "ru" ? sc.ru : sc.uz;
@@ -393,6 +393,8 @@
     if (paired() && rpSame()) return `<div class="gd lf rt"><h2>⚠️ ${esc(T("rpSameH"))}</h2><p class="rtx">${esc(T("rpSameT"))}</p></div>`;
     if (!RS) return rtGate() || rtResHtml() || rsList();
     const sc = SCN(RS.id), L = RSL(), head = `<small>${sc.e} ${sx(L.t)}</small>`;
+    if (rsTip && !(RS.view === "stage" && !RS.al && L.st[RS.i] && L.st[RS.i].h)) rsTip = false;
+    if (rsTip) { const st = L.st[RS.i]; return `<div class="gd lf rs tip"><div class="sthd"><small>💡 ${esc(T("rsTipH").replace("{a}", nm(rp("b"))))}</small><span class="sph">${RS.i + 1}/${L.st.length}</span></div><h2>${sx(st.t)}</h2><ul class="tips">${st.h.map(x => `<li>${sx(x)}</li>`).join("")}</ul></div>`; }
     const R2 = RS.two ? rpHtml(sc, L) : null; if (R2) return R2;
     if (RS.view === "intro") {
       const roles = `<div class="roles"><div><b>${esc(nm(rp("a")))}</b> — ${sx(L.ra)}</div><div><b>${esc(nm(rp("b")))}</b> — ${sx(L.rb)}</div></div>`;
@@ -452,7 +454,7 @@
         ${here ? `<div class="here"><b>${esc(T("rsHere"))} ${sx(here.n)}</b>${sx(here.x)}${RS.route.length > 1 ? `<small>${esc(T("rsRoute"))} ${RS.route.map(id => sx(L.pl[id].n)).join(" → ")}</small>` : ""}</div>` : ""}
         <div class="say"><small>${esc(T("rsSay").replace("{a}", nm(rp(st.s[0]))))}</small>«${sx(st.s[1])}»</div>
         ${isLove(st) && RS.love ? `<div class="tw love">${esc(T(RS.love === "hot" ? "rsLoveHot" : "rsLoveSoft"))}</div>` : ""}${an}${tw}${ch}
-        <div class="rbtns"><button type="button" class="stt mini" data-act="rpeek">${esc(T("rsPeek"))}</button>${sc.sus ? "" : `<button type="button" class="stt mini" data-act="rtmr">⏱ ${esc(T("stMin").replace("{n}", st.m))}</button>`}<button type="button" class="stt mini rstop${rsQ ? " q" : ""}" data-act="rstop">${esc(T(rsQ ? "rsStopQ" : "rsStop"))}</button></div></div>`;
+        ${st.h && (!RS.two || myR() === "b") ? `<button type="button" class="tipb" data-act="rtip">💡 ${esc(T("rsTipH").replace("{a}", nm(rp("b"))))}</button>` : ""}<div class="rbtns"><button type="button" class="stt mini" data-act="rpeek">${esc(T("rsPeek"))}</button>${sc.sus ? "" : `<button type="button" class="stt mini" data-act="rtmr">⏱ ${esc(T("stMin").replace("{n}", st.m))}</button>`}<button type="button" class="stt mini rstop${rsQ ? " q" : ""}" data-act="rstop">${esc(T(rsQ ? "rsStopQ" : "rsStop"))}</button></div></div>`;
     }
     if (RS.view === "check") {
       // Har bir savol alohida sahifada: a-maqsad, a-jumla, b-maqsad, b-jumla
@@ -711,6 +713,7 @@
     lifeRe(); rsArm();
   }
   function rsDraw() {
+    if (rsTip) { rsTip = false; return "local"; }
     if (RS.two) { const r = rpDraw(); if (r) return r; }
     const L = RSL(), sc = SCN(RS.id);
     if (RS.view === "intro") return rsStart();
@@ -758,6 +761,7 @@
   function rsAct(b) {
     const a = b.dataset.act, v = b.dataset.v;
     if (a !== "rstop") rsQ = false;
+    if (a === "rtip") { rsTip = true; return lifeRe(); }
     if (a.startsWith("tq")) { tqAct(a, v, b); return lifeRe(a === "tqn"); }
     if (RS && RS.two && RS.view !== "intro") { const r = rpAct(a, v, b); if (r) return lifeRe(r === "keep"); }
     if (a === "rgo") rsOpen(v);
@@ -966,7 +970,7 @@ ${roles}${opt ? `<p class="gfree">${opt}</p>` : ""}${RS.p2 ? `<p class="gfree">�
     if (!nx && was && was.view === "intro") return;
     RS = nx; store("rs", RS);
     const vw = x => x ? [x.view, x.i, x.pick ? x.pick.sp : "", x.tq ? 1 : 0].join(":") : "";
-    if (vw(was) !== vw(RS)) rpPeek = false;
+    if (vw(was) !== vw(RS)) { rpPeek = false; rsTip = false; }
     if (!RS || RS.view !== "stage" || !was || was.i !== RS.i) { if (S.mode === "role") stTimerStop(); }
     rsClear();
     if (RS && RS.al && !(was && was.al)) bell();
@@ -1591,6 +1595,7 @@ ${roles}${opt ? `<p class="gfree">${opt}</p>` : ""}${RS.p2 ? `<p class="gfree">�
     if (RC || TQ) return null;
     rtCalc();
     if (!RS) return rtState() || rtResHtml() || (paired() && rpSame()) ? null : "rsRandom";
+    if (rsTip) return "rsTipX";
     if (RS.two) { const k = rpBtn(); if (k !== undefined) return k; }
     const V = RS.view;
     if (V === "intro") return "rsStart";
