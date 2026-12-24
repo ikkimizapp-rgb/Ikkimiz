@@ -3,7 +3,7 @@
 // Oxirgi nusxa telefonda saqlanadi: ilova internetsiz ham ishlaydi, yangi kartalar keyingi ochilishda qo'shiladi.
 (function () {
   "use strict";
-  const KEY = "ikkimiz:remote", EVERY = 10 * 6e4;
+  const KEY = "ikkimiz:remote", EVERY = 6e4;
   const EMU = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && localStorage.getItem("ikkimiz:emu") === "1";
   const BASE = (EMU ? "http://127.0.0.1:8085" : "https://firestore.googleapis.com") + `/v1/projects/${window.FBCONF.projectId}/databases/(default)/documents/pub/`;
   const SEC = ["rom", "mas", "blind", "ice", "boss", "talk", "strip", "wall", "oral", "pose", "qa", "bath"];
@@ -83,7 +83,7 @@
   window.REMOTE = {
     get ann() { return R.ann.filter(a => !a.until || a.until >= today()); },
     onUpdate: null,
-    // Har ochilganda (10 daqiqada bir martadan ko'p emas) faqat kichik «pub/ver» hujjati o'qiladi;
+    // Har ochilganda (1 daqiqada bir martadan ko'p emas) faqat kichik «pub/ver» hujjati o'qiladi;
     // versiya o'zgargan bo'lsagina to'liq kontent (pub/app) yuklanadi va darhol qo'llanadi
     async sync(force) {
       const o = read() || {};
