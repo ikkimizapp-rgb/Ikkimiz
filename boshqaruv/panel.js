@@ -222,6 +222,31 @@
     sw.innerHTML = [["uz", "O'zbekcha"], ["ru", "Русский"]].map(([l, t]) => `<button type="button" data-lsw="${l}" class="${EDL === l ? "on" : ""}">${t}</button>`).join("");
     sw.querySelectorAll("[data-lsw]").forEach(b => b.onclick = () => { EDL = b.dataset.lsw; langFix(); });
   }
+  // Ruscha ixtiyoriy: bo'sh qolsa, saqlashda o'zbekcha matn qo'yiladi (rus tilidagilarga o'zbekcha ko'rinadi).
+  // «🌐 Ruschaga tarjima» — o'zbekcha matn bilan Google Tarjimonni ochadi, natijani nusxalab qo'yasiz.
+  const RUP = () => {
+    const m = $("mn"); if (!m) return [];
+    const P = [...m.querySelectorAll(".pr2")].map(d => [d.querySelector('textarea[data-l="uz"]'), d.querySelector('textarea[data-l="ru"]')]);
+    [["fuz", "fru"], ["auz", "aru"]].forEach(([u, r]) => { if ($(u) && $(r)) P.push([$(u), $(r)]); });
+    return P.filter(p => p[0] && p[1]);
+  };
+  function ruFill() { RUP().forEach(([u, r]) => { if (!r.value.trim() && u.value.trim()) { r.value = u.value; r.dispatchEvent(new Event("input")); } }); }
+  document.addEventListener("click", e => { if (e.target.closest && e.target.closest("#spub,#sdraft,#cpub,#cdraft,#fpub,#fdraft,#apub,#adraft,#kpsave")) ruFill(); }, true);
+  function ruDecor() {
+    RUP().forEach(([u, r]) => {
+      if (r.dataset.trd) return; r.dataset.trd = "1";
+      if (r.value.trim() && r.value.trim() === u.value.trim()) r.value = "";
+      r.placeholder = "Bo'sh qolsa — o'zbekcha chiqadi";
+      const w = document.createElement("div"); w.className = "ruw"; r.parentNode.insertBefore(w, r); w.appendChild(r);
+      const b = document.createElement("button"); b.type = "button"; b.className = "trb"; b.textContent = "🌐 Ruschaga tarjima";
+      b.onclick = () => {
+        const t = u.value.trim(); if (!t) return toast("Avval o'zbekcha matnni yozing");
+        window.open("https://translate.google.com/?sl=uz&tl=ru&op=translate&text=" + encodeURIComponent(t), "_blank", "noopener");
+      };
+      w.appendChild(b);
+    });
+  }
+  { let rq = 0; new MutationObserver(() => { cancelAnimationFrame(rq); rq = requestAnimationFrame(ruDecor); }).observe(app, { childList: true, subtree: true }); }
   // Ro'yxat + tafsilot: telefonda tafsilot ochilganda ro'yxat yashiriladi, tepada «‹ Orqaga»
   function mdBack(fn) {
     const g = $("mn").querySelector(".md.sel"); if (!g || $("mback")) return;
