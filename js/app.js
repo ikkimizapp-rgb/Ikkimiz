@@ -548,13 +548,17 @@
   const rtSave = () => store("rtest", RT);
   const RT_DOM = [[1, 2, 3, 4], [5, 6, 7], [8, 9, 10], [11, 12, 13], [14, 15, 16, 17], [18, 19, 20]];
   const RT_REV = [1, 3, 9, 12, 14, 17], RT_FLAG = [4, 16, 20];
+  // Qisqa test: har mavzudan eng muhim savollar (12 ta); javob — Yo'q (1), Ba'zan (3), Ha (5)
+  const RT_Q = [1, 4, 5, 6, 9, 10, 11, 15, 16, 17, 19, 20], RT_N = RT_Q.length, RT_V = [[5, "rtYes"], [3, "rtSome"], [1, "rtNo"]];
   const rtOK = () => !!RT && RT.c === "g";
   const morning = () => { const d = new Date(Date.now() - 6 * 36e5); d.setHours(0, 0, 0, 0); return d.getTime() + H24 + 6 * 36e5; };
   // Bitta odamning natijasi: har yo'nalish xavfi 0..1, bayroq, umumiy
   function rtScore(ans) {
-    const r = ans.map((v, i) => (RT_REV.includes(i + 1) ? 5 - v : v - 1) / 4);
-    const dom = RT_DOM.map(d => d.reduce((n, q) => n + r[q - 1], 0) / d.length);
-    const fd = RT_FLAG.filter(q => ans[q - 1] >= 4).map(q => RT_DOM.findIndex(d => d.includes(q))), flag = fd.length > 0, all = r.reduce((a, b) => a + b, 0) / r.length;
+    // ans[i] — RT_Q[i]-savolga javob; xavf 0..1
+    const R_ = {}; ans.forEach((v, i) => { const q = RT_Q[i]; R_[q] = (RT_REV.includes(q) ? 5 - v : v - 1) / 4; });
+    const r = Object.values(R_);
+    const dom = RT_DOM.map(d => { const qs = d.filter(q => q in R_); return qs.length ? qs.reduce((n, q) => n + R_[q], 0) / qs.length : 0; });
+    const fd = RT_FLAG.filter(q => (ans[RT_Q.indexOf(q)] || 0) >= 4).map(q => RT_DOM.findIndex(d => d.includes(q))), flag = fd.length > 0, all = r.reduce((a, b) => a + b, 0) / r.length;
     const c = flag || all >= .6 ? "r" : dom[1] >= .5 || dom[2] >= .5 ? "y" : "g";
     return { dom, flag, fd, c };
   }
@@ -587,10 +591,10 @@
     const Q = TQ;
     if (Q.v === "pass") return tqPass(Q.p);
     if (Q.v === "q") {
-      const i = Q.a[Q.p].length, d = RT_DOM.findIndex(x => x.includes(i + 1));
-      return `<div class="gd lf rt"><div class="rthd"><small>${esc(nm(Q.p))} · ${i + 1}/20</small>${i ? `<button type="button" class="rtbk" data-act="tqback">‹ ${esc(T("rtBk"))}</button>` : ""}</div><div class="rtbar"><i style="width:${(i / 20) * 100}%"></i></div>
-        <div class="lbl">${esc(T("rtD" + (d + 1)))}</div><h2 class="rtq">${esc(T("rtQ" + (i + 1)))}</h2>
-        <div class="rtsc">${[1, 2, 3, 4, 5].map(v => `<button type="button" data-act="tqa" data-v="${v}"><b>${v}</b><span>${esc(T("rtS" + v))}</span></button>`).join("")}</div>
+      const i = Q.a[Q.p].length, q = RT_Q[i], d = RT_DOM.findIndex(x => x.includes(q));
+      return `<div class="gd lf rt"><div class="rthd"><small>${esc(nm(Q.p))} · ${i + 1}/${RT_N}</small>${i ? `<button type="button" class="rtbk" data-act="tqback">‹ ${esc(T("rtBk"))}</button>` : ""}</div><div class="rtbar"><i style="width:${(i / RT_N) * 100}%"></i></div>
+        <div class="lbl">${esc(T("rtD" + (d + 1)))}</div><h2 class="rtq">${esc(T("rtQ" + q))}</h2>
+        <div class="rtsc r3">${RT_V.map(([v, k]) => `<button type="button" data-act="tqa" data-v="${v}">${esc(T(k))}</button>`).join("")}</div>
 </div>`;
     }
     if (Q.v === "res") {
@@ -625,7 +629,7 @@
     if (a === "tqback") { Q.a[Q.p].pop(); return; }
     if (a === "tqa") {
       Q.a[Q.p].push(+v);
-      if (Q.a[Q.p].length < 20) return;
+      if (Q.a[Q.p].length < RT_N) return;
       if (Q.one) {
         const sc = rtScore(Q.a[Q.p]), now = Date.now(); Q.s = { [Q.p]: sc }; Q.a = null; // javoblar darhol unutiladi
         if (sc.c !== "g") { S.cheatOK = false; saveS(); }
