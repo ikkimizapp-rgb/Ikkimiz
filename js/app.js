@@ -1069,6 +1069,7 @@ ${roles}${opt ? `<p class="gfree">${opt}</p>` : ""}${RS.p2 ? `<p class="gfree">â
   }
   // ---- D3: Mavzuli kechalar ----
   let ST = load("set", null); // { id, q: [qadam], i, bw: ko'zi bog'liq (0/1/2), d: massaj qiluvchi }
+  if (ST && !window.SETS.find(x => x.id === ST.id)) ST = null; // admin kechani yashirgan bo'lsa
   if (ST && (!Array.isArray(ST.q) || ST.q.some(x => typeof x !== "object"))) ST = null; // eski format
   let stWho = null; // ko'z bog'lash tanlovi kutilayotgan kecha
   const SET = () => window.SETS.find(x => x.id === ST.id);
@@ -1116,7 +1117,7 @@ ${roles}${opt ? `<p class="gfree">${opt}</p>` : ""}${RS.p2 ? `<p class="gfree">â
   }
   function stBody(x) {
     const pp = stPP(x), F = (u, r) => esc(fill({ uz: u, ru: r }, pp));
-    if (x.k === "t") return `<p class="stx">${esc(tr(...x.x))}</p>`;
+    if (x.k === "t") return `<p class="stx">${F(x.x[0], x.x[1])}</p>`;
     if (x.k === "c") { const c = stCard(); return `<p class="stx">${esc(fill(c, pp))}</p>`; }
     if (x.k === "d") {
       const X = window.DICE, A = X.act[x.a], P = X.part[x.b], Tm = X.time[x.t];
@@ -1648,13 +1649,13 @@ ${roles}${opt ? `<p class="gfree">${opt}</p>` : ""}${RS.p2 ? `<p class="gfree">â
       if (LV.pick) {
         const from = cpFromMe(), two = paired();
         return `<div class="gd lf">${two ? `<div class="lbl">${esc(T("cpTo").replace("{b}", nm(from === "1" ? 2 : 1)))}</div>` : `<div class="lbl">${esc(T("cpFrom"))}</div><div class="seg">${["1", "2"].map(v => `<button type="button" data-act="from" data-v="${v}" aria-pressed="${from === v}">${esc(nm(+v))}</button>`).join("")}</div>`}
-          <p>${esc(T("cpPick"))}</p><div class="tpl">${window.COUPONS.map((c, i) => `<button type="button" data-act="give" data-i="${i}">${esc(tr(c[0], c[1]))}</button>`).join("")}</div>
+          <p>${esc(T("cpPick"))}</p><div class="tpl">${window.COUPONS.map((c, i) => window.COUPONS_HIDE && window.COUPONS_HIDE.has(i) ? "" : `<button type="button" data-act="give" data-i="${i}">${esc(tr(c[0], c[1]))}</button>`).join("")}</div>
           <textarea id="cpown" rows="2" maxlength="120" placeholder="${esc(T("cpOwn"))}"></textarea><button type="button" class="go" data-act="giveown">${esc(T("cpGive"))}</button>
           <button type="button" class="more" data-act="cancel">${esc(T("cpCancel"))}</button></div>`;
       }
       if (!CPN.length) return `<div class="gd"><h2>${esc(T("g_coupons"))}</h2><p>${esc(T("cpNone"))}</p></div>`;
       const list = CPN.slice().sort((a, b) => a.used - b.used || b.t - a.t);
-      return `<div class="gd lf"><h2>${esc(T("g_coupons"))}</h2>${list.map(c => `<div class="ticket${c.used ? " used" : ""}"><small>${esc(T("cpFor").replace("{b}", nm(c.from === "1" ? 2 : 1)))}</small><b>${esc(c.tpl != null ? tr(...window.COUPONS[c.tpl]) : raw(c.txt))}</b><button type="button" data-act="use" data-id="${c.id}"${c.used ? " disabled" : ""}>${esc(T(c.used ? "cpUsed" : "cpUse"))}</button></div>`).join("")}</div>`;
+      return `<div class="gd lf"><h2>${esc(T("g_coupons"))}</h2>${list.map(c => `<div class="ticket${c.used ? " used" : ""}"><small>${esc(T("cpFor").replace("{b}", nm(c.from === "1" ? 2 : 1)))}</small><b>${esc(c.tpl != null && window.COUPONS[c.tpl] ? tr(...window.COUPONS[c.tpl]) : raw(c.txt || ""))}</b><button type="button" data-act="use" data-id="${c.id}"${c.used ? " disabled" : ""}>${esc(T(c.used ? "cpUsed" : "cpUse"))}</button></div>`).join("")}</div>`;
     }
     if (id === "challenge") {
       if (!CH) return `<div class="gd"><h2>${esc(T("g_challenge"))}</h2><p>${esc(T("chIntro"))}</p></div>`;

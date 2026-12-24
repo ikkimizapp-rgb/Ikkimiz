@@ -9,7 +9,10 @@
   const auth = fb.auth(), db = fb.firestore();
   const EMU = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && localStorage.getItem("ikkimiz:emu") === "1";
   if (EMU) { auth.useEmulator("http://127.0.0.1:9099", { disableWarnings: true }); db.useEmulator("127.0.0.1", 8085); }
-  auth.setPersistence(fb.auth.Auth.Persistence.SESSION).catch(() => {});
+  // «Meni eslab qol»: kirish shu qurilmada saqlanadi, panel ochilganda esa 4 xonali PIN so'raladi
+  const REM = "ikkimiz:arem", PINK = "ikkimiz:apin", LASTK = "ikkimiz:alast", OPENK = "ikkimiz:aopen";
+  const remembered = () => localStorage.getItem(REM) === "1";
+  if (!remembered()) auth.setPersistence(fb.auth.Auth.Persistence.SESSION).catch(() => {});
   const ts = () => fb.firestore.FieldValue.serverTimestamp(), inc = n => fb.firestore.FieldValue.increment(n);
   const CONSOLE = "https://console.firebase.google.com/project/" + window.FBCONF.projectId;
 
@@ -54,6 +57,8 @@
 
   auth.onAuthStateChanged(async u => {
     V.user = u; V.role = "";
+    // 30 kun kirilmagan bo'lsa — qaytadan parol
+    if (u && remembered() && Date.now() - (+localStorage.getItem(LASTK) || Date.now()) > 30 * 864e5) { forget(); return auth.signOut(); }
     if (u) {
       try { const a = await db.doc("admins/" + u.uid).get(); V.role = a.exists ? (a.data().role || "") : ""; } catch (e) { V.role = ""; }
       if (V.role === "spec") V.view = "q";
@@ -64,7 +69,52 @@
   function render() {
     if (!V.user) return loginView();
     if (!["admin", "spec"].includes(V.role)) return noAccess();
+    if (remembered()) {
+      if (!localStorage.getItem(PINK)) return pinView("new");
+      if (sessionStorage.getItem(OPENK) !== "1") return pinView("open");
+      localStorage.setItem(LASTK, String(Date.now()));
+    }
     shell();
+  }
+  function forget() { [REM, PINK, LASTK].forEach(k => localStorage.removeItem(k)); sessionStorage.removeItem(OPENK); }
+  // Fonda 5 daqiqadan ko'p tursa — PIN qayta so'raladi
+  let hidAt = 0;
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") hidAt = Date.now();
+    else if (hidAt && Date.now() - hidAt > 5 * 6e4 && remembered() && V.user) { sessionStorage.removeItem(OPENK); render(); }
+  });
+  const pinHash = async pin => { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("ikkimiz-admin|" + V.user.uid + "|" + pin)); return Array.from(new Uint8Array(b), x => x.toString(16).padStart(2, "0")).join(""); };
+
+  // ---------- PIN ----------
+  function pinView(mode, first) {
+    const P = { v: "", bad: 0 };
+    const title = mode === "new" ? (first ? "PIN-ni yana bir bor kiriting" : "Yangi PIN o'ylab toping — 4 raqam") : "PIN kodni kiriting";
+    app.innerHTML = `<div class="login pinv"><div class="cd">
+      <div class="lg"><i>♥</i><div><b>Ikkimiz</b><small>BOSHQARUV</small></div></div>
+      <p class="pt">${title}</p><div class="dots" id="pd">${"<i></i>".repeat(4)}</div><p class="err" id="perr"></p>
+      <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, "", 0, "⌫"].map(k => k === "" ? "<span></span>" : `<button type="button" data-k="${k}">${k}</button>`).join("")}</div>
+      ${mode === "open" ? `<button class="lnk" id="pforgot">PIN-ni unutdim — parol bilan kirish</button>` : `<p class="note">PIN faqat shu telefonda saqlanadi. Panel ochilganda email va parol o'rniga shu so'raladi.</p>`}
+    </div></div>`;
+    const dots = () => $("pd").querySelectorAll("i").forEach((d, i) => d.classList.toggle("on", i < P.v.length));
+    const go = async () => {
+      const h = await pinHash(P.v);
+      if (mode === "new") {
+        if (!first) return pinView("new", h);
+        if (h !== first) { toast("Mos kelmadi — qaytadan"); return pinView("new"); }
+        localStorage.setItem(PINK, h); sessionStorage.setItem(OPENK, "1"); toast("PIN o'rnatildi ✓"); return render();
+      }
+      if (h === localStorage.getItem(PINK)) { sessionStorage.setItem(OPENK, "1"); return render(); }
+      const n = (+sessionStorage.getItem("ikkimiz:abad") || 0) + 1; sessionStorage.setItem("ikkimiz:abad", String(n));
+      if (n >= 5) { sessionStorage.removeItem("ikkimiz:abad"); forget(); toast("5 marta xato — parol bilan qayta kiring"); return auth.signOut(); }
+      P.v = ""; dots(); $("perr").textContent = `PIN noto'g'ri (${5 - n} ta urinish qoldi)`;
+      $("pd").classList.remove("shake"); void $("pd").offsetWidth; $("pd").classList.add("shake");
+    };
+    app.querySelectorAll("[data-k]").forEach(b => b.onclick = () => {
+      const k = b.dataset.k;
+      if (k === "⌫") P.v = P.v.slice(0, -1); else if (P.v.length < 4) P.v += k;
+      dots(); if (P.v.length === 4) setTimeout(go, 120);
+    });
+    if ($("pforgot")) $("pforgot").onclick = () => { forget(); auth.signOut(); };
   }
 
   // ---------- Kirish ----------
@@ -75,15 +125,21 @@
       <p class="note">Faqat ro'yxatdagi adminlar va mutaxassislar uchun.</p>
       <div class="fl"><label for="le">E-MAIL</label><input class="in" id="le" type="email" autocomplete="username" required></div>
       <div class="fl"><label for="lp">PAROL</label><input class="in" id="lp" type="password" autocomplete="current-password" required minlength="6"></div>
+      <label class="chk"><input type="checkbox" id="lrem" checked> Bu telefonda eslab qolish (keyin faqat PIN so'raladi)</label>
       <p class="err" id="lerr" role="alert">${esc(info && info.err || "")}</p>
       <p class="okm" id="lok">${esc(info && info.ok || "")}</p>
       <button class="bt" type="submit" id="lgo">Kirish</button>
       <button class="lnk" type="button" id="lfg" style="justify-self:start">Parolni unutdim</button>
-      <p class="note">🔒 Ko'p marta xato kiritilsa, Firebase kirishni vaqtincha to'xtatadi. Kompyuterdan ketishda «Chiqish»ni bosing — brauzer yopilganda ham sessiya tugaydi.</p>
+      <p class="note">🔒 Begona kompyuterda «eslab qolish»ni o'chiring. Ko'p marta xato kiritilsa, Firebase kirishni vaqtincha to'xtatadi.</p>
     </form></div>`;
     $("lf").onsubmit = async e => {
       e.preventDefault(); $("lgo").disabled = true; $("lerr").textContent = "";
-      try { await auth.signInWithEmailAndPassword($("le").value.trim(), $("lp").value); }
+      const rem = $("lrem").checked;
+      try {
+        await auth.setPersistence(rem ? fb.auth.Auth.Persistence.LOCAL : fb.auth.Auth.Persistence.SESSION);
+        if (rem) { localStorage.setItem(REM, "1"); localStorage.setItem(LASTK, String(Date.now())); localStorage.removeItem(PINK); } else forget();
+        await auth.signInWithEmailAndPassword($("le").value.trim(), $("lp").value);
+      }
       catch (x) { $("lerr").textContent = errT(x); $("lgo").disabled = false; }
     };
     $("lfg").onclick = async () => {
@@ -109,26 +165,68 @@
   }
 
   // ---------- Asosiy qobiq ----------
+  // Kompyuterda — chap menyu; telefonda — pastda 5 ta tugma (ilovadagidek)
   const NAV = [
     ["dash", "📊", "Bosh sahifa", "admin"], ["users", "👥", "Foydalanuvchilar", "admin"],
     ["q", "🤝", "Savollar", "spec"], ["st", "📖", "Hikoyalar", "admin"]
   ];
-  const SOON = [["🌙", "Mavzuli kechalar"], ["💆", "Massaj va qo'llanma"], ["🎟", "Kuponlar"], ["📚", "Maqolalar"]];
+  const KON = [["cards", "🃏", "Kartalar"], ["role", "🎭", "Rolli o'yinlar"], ["sets", "🌙", "Mavzuli kechalar"], ["guides", "💆", "Massaj va qo'llanma"], ["cp", "🎟", "Kuponlar"], ["arts", "📚", "Maqolalar"], ["ann", "📢", "E'lonlar"]];
+  const TABOF = v => KON.some(k => k[0] === v) || v === "kon" ? "kon" : ["users", "spec", "more"].includes(v) ? "more" : v;
+  const VIEWS = () => ({ dash, users, q: questions, st: stories, cards, ann: anns, role: roles, sets: nights, guides, cp: coupons, arts: articles, spec: specs, kon: konHub, more: moreView });
   function shell() {
     const can = r => V.role === "admin" || r === "spec";
-    const badge = k => { const c = C.counts; if (!c) return ""; const n = k === "q" ? c.q : k === "st" ? c.pend + c.rep : 0; return n ? `<em>${n}</em>` : ""; };
+    const cnt = k => { const c = C.counts; if (!c) return 0; return k === "q" ? c.q : k === "st" ? c.pend + c.rep : 0; };
+    const badge = k => cnt(k) ? `<em>${cnt(k)}</em>` : "";
+    const ni = ([k, e, t]) => `<button class="ni${V.view === k ? " on" : ""}" data-nav="${k}">${e} ${t}${badge(k)}</button>`;
+    const TB = V.role === "admin" ? [["dash", "📊", "Bosh"], ["q", "🤝", "Savollar"], ["st", "📖", "Hikoyalar"], ["kon", "✏️", "Kontent"], ["more", "☰", "Boshqa"]] : [["q", "🤝", "Savollar"], ["more", "☰", "Boshqa"]];
     app.innerHTML = `<div class="ap"><nav class="sb">
       <div class="lg"><i>♥</i><div><b>Ikkimiz</b><small>BOSHQARUV</small></div></div>
-      ${NAV.filter(n => can(n[3])).map(([k, e, t]) => `<button class="ni${V.view === k ? " on" : ""}" data-nav="${k}">${e} ${t}${badge(k)}</button>`).join("")}
-      ${V.role === "admin" ? `<div class="sg">KONTENT</div><button class="ni${V.view === "cards" ? " on" : ""}" data-nav="cards">🃏 Kartalar</button><button class="ni${V.view === "role" ? " on" : ""}" data-nav="role">🎭 Rolli o'yinlar</button><button class="ni${V.view === "ann" ? " on" : ""}" data-nav="ann">📢 E'lonlar</button>
-      <div class="sg">TEZ ORADA</div>${SOON.map(([e, t]) => `<div class="ni soon">${e} ${t}</div>`).join("")}<div class="ni soon">🩺 Mutaxassislar</div>` : ""}
+      ${NAV.filter(n => can(n[3])).map(ni).join("")}
+      ${V.role === "admin" ? `<div class="sg">KONTENT</div>${KON.map(ni).join("")}<div class="sg">BOSHQA</div>${ni(["spec", "🩺", "Mutaxassislar"])}` : ""}
       <div class="sp"></div>
       <div class="me"><i>${esc((V.user.email || "?")[0].toUpperCase())}</i><div><b>${esc(V.user.email)}</b><small>${V.role === "admin" ? "Bosh admin" : "Mutaxassis"}</small></div><button id="out" title="Chiqish">Chiqish</button></div>
-    </nav><main class="mn" id="mn"></main></div>`;
-    app.querySelectorAll("[data-nav]").forEach(b => b.onclick = () => { V.view = b.dataset.nav; V.sel = null; shell(); });
-    $("out").onclick = () => auth.signOut();
-    ({ dash, users, q: questions, st: stories, cards, ann: anns, role: roles })[V.view]();
+    </nav><main class="mn" id="mn"></main>
+    <nav class="tb">${TB.map(([k, e, t]) => `<button data-nav="${k}" class="${TABOF(V.view) === k ? "on" : ""}"><i>${e}</i><span>${t}</span>${cnt(k) ? `<em>${cnt(k)}</em>` : ""}</button>`).join("")}</nav></div>`;
+    app.querySelectorAll("[data-nav]").forEach(b => b.onclick = () => { V.view = b.dataset.nav; V.sel = null; if (window.scrollTo) window.scrollTo(0, 0); shell(); });
+    $("out").onclick = logout;
+    (VIEWS()[V.view] || dash)();
     if (!C.counts && V.role === "admin") loadCounts().then(() => { if (V.view !== "dash") shell(); }).catch(() => {});
+  }
+  function logout() { forget(); auth.signOut(); }
+  function konHub() {
+    $("mn").innerHTML = `<div class="th"><h1>Kontent</h1></div><p class="note">Ilovadagi matnlarni tahrirlash. «Chiqarish» bosilgach, foydalanuvchilarda bir daqiqa ichida yangilanadi.</p>
+      <div class="hub">${KON.map(([k, e, t]) => `<button class="cd" data-go="${k}"><i>${e}</i><b>${t}</b></button>`).join("")}</div>`;
+    $("mn").querySelectorAll("[data-go]").forEach(b => b.onclick = () => { V.view = b.dataset.go; shell(); });
+  }
+  function moreView() {
+    const it = (k, e, t, d) => `<button class="li" data-go="${k}"><span style="font-size:22px">${e}</span><div class="t"><b>${t}</b><small>${d}</small></div><span class="tg m">›</span></button>`;
+    $("mn").innerHTML = `<div class="th"><h1>Boshqa</h1></div>
+      <div class="cd" style="padding:8px">${V.role === "admin" ? it("users", "👥", "Foydalanuvchilar", "Akkauntlar, bloklash, o'chirish") + it("spec", "🩺", "Mutaxassislar", "Psixolog va shifokorlarni qo'shish") : ""}</div>
+      <div class="cd"><h3>Hisob</h3><p style="word-break:break-all"><b>${esc(V.user.email)}</b><br><small class="note">${V.role === "admin" ? "Bosh admin" : "Mutaxassis"}</small></p>
+        <div class="acts" style="display:grid;gap:8px;margin-top:10px">
+        ${remembered() ? `<button class="bt g" id="mpin">🔢 PIN-ni almashtirish</button><button class="bt g" id="mlock">🔒 Hozir qulflash</button>` : `<p class="note">Bu qurilmada «eslab qolish» o'chiq: har safar e-mail va parol so'raladi.</p>`}
+        <button class="bt d" id="mout">Chiqish</button></div></div>`;
+    $("mn").querySelectorAll("[data-go]").forEach(b => b.onclick = () => { V.view = b.dataset.go; shell(); });
+    if ($("mpin")) $("mpin").onclick = () => { localStorage.removeItem(PINK); pinView("new"); };
+    if ($("mlock")) $("mlock").onclick = () => { sessionStorage.removeItem(OPENK); render(); };
+    $("mout").onclick = logout;
+  }
+  // Telefonda ikki tilli maydonlar: bir vaqtda bitta til ko'rinadi (tepada almashtirgich)
+  let EDL = "uz";
+  function langShow(l) { if (l && l !== EDL) { EDL = l; langFix(); } }
+  function langFix() {
+    const m = $("mn"); if (!m || !m.querySelector(".pr2")) return;
+    m.classList.toggle("edru", EDL === "ru");
+    let sw = $("lsw");
+    if (!sw) { sw = document.createElement("div"); sw.id = "lsw"; sw.className = "lsw"; m.prepend(sw); }
+    sw.innerHTML = [["uz", "O'zbekcha"], ["ru", "Русский"]].map(([l, t]) => `<button type="button" data-lsw="${l}" class="${EDL === l ? "on" : ""}">${t}</button>`).join("");
+    sw.querySelectorAll("[data-lsw]").forEach(b => b.onclick = () => { EDL = b.dataset.lsw; langFix(); });
+  }
+  // Ro'yxat + tafsilot: telefonda tafsilot ochilganda ro'yxat yashiriladi, tepada «‹ Orqaga»
+  function mdBack(fn) {
+    const g = $("mn").querySelector(".md.sel"); if (!g || $("mback")) return;
+    const b = document.createElement("button"); b.id = "mback"; b.className = "mback bt g sm"; b.textContent = "‹ Ro'yxatga qaytish";
+    b.onclick = fn; g.parentNode.insertBefore(b, g);
   }
   const M = html => { $("mn").innerHTML = html; };
   const fail = e => M(`<div class="cd"><p class="err">${esc(errT(e))}</p><p class="note">Firestore qoidalari yangilanganini tekshiring (firestore.rules fayli Firebase Console → Firestore → Rules'ga qo'yilgan bo'lishi kerak).</p></div>`);
@@ -210,7 +308,7 @@
       if (V.uf === "pair") list = list.filter(u => u.pair); if (V.uf === "blk") list = list.filter(u => u.blk);
       C.users = list;
       const sel = list.find(u => u.id === V.sel);
-      M(head + `<div class="g2" style="grid-template-columns:${sel ? "1.5fr 1fr" : "1fr"}">
+      M(head + `<div class="g2 md${sel ? " sel" : ""}" style="grid-template-columns:${sel ? "1.5fr 1fr" : "1fr"}">
         <div class="cd" style="padding:6px 8px;overflow-x:auto">${list.length ? `<table><thead><tr><th>E-MAIL</th><th>RO'YXATDAN O'TGAN</th><th>OXIRGI KIRISH</th><th>HOLAT</th></tr></thead><tbody>
           ${list.map(u => `<tr data-u="${esc(u.id)}" class="${u.id === V.sel ? "sel" : ""}"><td><b>${esc(u.email || "(e-mail yo'q)")}</b></td><td>${dt(u.at).split(",")[0]}</td><td>${lastT(u.last)}</td>
           <td>${u.blk ? `<span class="tg n">Bloklangan</span>` : u.pair ? `<span class="tg ok">Ulangan</span>` : `<span class="tg m">Ulanmagan</span>`}</td></tr>`).join("")}</tbody></table>`
@@ -218,7 +316,7 @@
           <p class="note" style="padding:8px 12px">Ro'yxatda ikki telefon rejimi uchun akkaunt ochganlar. Eski akkauntlar ilovani keyingi ochganda paydo bo'ladi.</p></div>
         ${sel ? `<div class="cd" id="ud"><p class="empty">Yuklanmoqda…</p></div>` : ""}</div>`);
       $("mn").querySelectorAll("[data-u]").forEach(r => r.onclick = () => { V.sel = r.dataset.u; users(); });
-      if (sel) userDetail(sel);
+      if (sel) { mdBack(() => { V.sel = null; users(); }); userDetail(sel); }
     } catch (e) { fail(e); }
     $("uf").onsubmit = e => { e.preventDefault(); V.q = $("uq").value; V.sel = null; users(); };
     $("mn").querySelectorAll("[data-uf]").forEach(b => b.onclick = () => { V.uf = b.dataset.uf; V.sel = null; users(); });
@@ -330,13 +428,13 @@
       await Promise.all(list.slice(0, 30).map(async t => { const m = await db.collection("threads").doc(t.id).collection("msgs").orderBy("t", "desc").limit(1).get(); prev[t.id] = m.empty ? "" : m.docs[0].data().x; }));
       const sel = list.find(t => t.id === V.sel);
       M(`<div class="th"><h1>Mutaxassisga savollar</h1><div class="r"><button class="bt g" id="rf">↻ Yangilash</button></div></div>
-        <div class="g2" style="grid-template-columns:1fr 1.3fr">
+        <div class="g2 md${sel ? " sel" : ""}" style="grid-template-columns:1fr 1.3fr">
         <div class="cd" style="padding:8px">${list.length ? list.map(t => `<button class="li" data-t="${t.id}" style="${t.id === V.sel ? "background:rgba(232,194,122,.07)" : ""}">
           <span class="tg ${t.na ? "n" : t.blocked ? "m" : "ok"}">${t.na ? t.na + " yangi" : t.blocked ? "Bloklangan" : "Javob berilgan"}</span>
           <div class="t"><b>${esc((prev[t.id] || "(xat yo'q)").slice(0, 80))}</b><small>${ago(t.t)}</small></div></button>`).join("") : `<p class="empty">Hali savol yo'q</p>`}</div>
         <div class="cd" id="tv">${sel ? "" : `<p class="empty">Chapdan savolni tanlang</p>`}</div></div>`);
       $("mn").querySelectorAll("[data-t]").forEach(b => b.onclick = () => { V.sel = b.dataset.t; questions(); });
-      if (sel) await chatBox($("tv"), sel.id, { title: "Savol" });
+      if (sel) { mdBack(() => { V.sel = null; questions(); }); await chatBox($("tv"), sel.id, { title: "Savol" }); }
     } catch (e) { fail(e); }
     if ($("rf")) $("rf").onclick = () => questions();
   }
@@ -360,13 +458,13 @@
       list.sort((a, b) => ms(b.t) - ms(a.t));
       const sel = list.find(s => s.id === V.sel);
       M(`<div class="th"><h1>Hikoyalar</h1></div><div class="seg">${SF.map(([k, t]) => `<button data-sf="${k}" class="${V.sf === k ? "on" : ""}">${t}</button>`).join("")}</div>
-        <div class="g2" style="grid-template-columns:1fr 1.4fr">
+        <div class="g2 md${sel ? " sel" : ""}" style="grid-template-columns:1fr 1.4fr">
         <div class="cd" style="padding:8px">${list.length ? list.map(s => `<button class="li" data-s="${s.id}" style="${s.id === V.sel ? "background:rgba(232,194,122,.07)" : ""}">
           <span class="tg ${reps[s.id] ? "n" : s.del ? "n" : ""}">${reps[s.id] ? reps[s.id].length + " shikoyat" : s.del ? "O'chirish so'rovi" : WHO[s.who] || "—"}</span>
           <div class="t"><b>«${esc(s.title || "Nomsiz")}»</b><small>${esc(s.nick || "")} · ${ago(s.t)}${s.st === "pub" ? " · ♥ " + (s.likes || 0) : ""}</small></div></button>`).join("") : `<p class="empty">Bu bo'limda hikoya yo'q</p>`}</div>
         <div id="sv">${sel ? "" : `<div class="cd"><p class="empty">Chapdan hikoyani tanlang</p></div>`}</div></div>`);
       $("mn").querySelectorAll("[data-s]").forEach(b => b.onclick = () => { V.sel = b.dataset.s; stories(); });
-      if (sel) storyView(sel, reps[sel.id] || []);
+      if (sel) { mdBack(() => { V.sel = null; stories(); }); storyView(sel, reps[sel.id] || []); }
     } catch (e) { fail(e); }
     $("mn").querySelectorAll("[data-sf]").forEach(b => b.onclick = () => { V.sf = b.dataset.sf; V.sel = null; stories(); });
   }
@@ -420,8 +518,11 @@
   const prevT = (t, ru) => esc(t || "").replace(/\{([ab])(?::([^|}]+)\|([^}]+))?\}/g, (m, w, ms_, fm) => ms_ ? (w === "a" ? ms_ : fm) : (w === "a" ? (ru ? "Муж" : "Er") : (ru ? "Жена" : "Xotin")));
 
   async function rebuild() {
-    const [cs, as, ss] = await Promise.all([db.collection("cards").get(), db.collection("ann").get(), db.collection("scenes").get()]);
-    const add = [], edit = [], hide = [], ann = [], sc = [], schide = [], today = day();
+    const [cs, as, ss, ks] = await Promise.all([db.collection("cards").get(), db.collection("ann").get(), db.collection("scenes").get(), db.collection("content").get()]);
+    const add = [], edit = [], hide = [], ann = [], sc = [], schide = [], ct = [], cthide = [], today = day();
+    let cp = { ed: {}, add: [], hide: [] };
+    ks.docs.forEach(d => { const x = d.data(); if (x.st !== "pub") return; if (x.t === "cp") cp = JSON.parse(x.j);
+      else if (x.kind === "hide") cthide.push({ t: x.t, id: d.id.slice(x.t.length + 1) }); else ct.push({ t: x.t, s: JSON.parse(x.j) }); });
     ss.docs.forEach(d => { const x = d.data(); if (x.st !== "pub") return; if (x.kind === "hide") schide.push(d.id); else sc.push({ list: x.list, s: JSON.parse(x.j) }); });
     cs.docs.forEach(d => {
       const c = d.data(); if (c.st !== "pub") return;
@@ -431,7 +532,7 @@
     });
     as.docs.map(d => ({ id: d.id, ...d.data() })).filter(a => a.st === "pub" && (!a.until || a.until >= today))
       .sort((a, b) => ms(b.t) - ms(a.t)).slice(0, 5).forEach(a => ann.push({ id: a.id, uz: a.uz, ru: a.ru, until: a.until || "" }));
-    const j = JSON.stringify({ v: Date.now(), add, edit, hide, ann, sc, schide });
+    const j = JSON.stringify({ v: Date.now(), add, edit, hide, ann, sc, schide, ct, cthide, cp });
     if (j.length > 950000) throw new Error("Kontent hajmi juda katta (" + Math.round(j.length / 1024) + " KB). Ba'zi tahrirlangan senariylarni asl holiga qaytaring.");
     const v = JSON.parse(j).v;
     await db.doc("pub/app").set({ j, at: ts() });
@@ -457,7 +558,7 @@
       <div class="seg">${[["new", `Yangi kartalar (${nNew})`], ["built", `Ilovadagi kartalar (${BUILT.length})`]].map(([k, t]) => `<button data-kt="${k}" class="${K.tab === k ? "on" : ""}">${t}</button>`).join("")}</div>
       <form class="srch" id="kf"><input class="in" id="kq" placeholder="🔍  Matn bo'yicha qidirish…" value="${esc(K.q)}" autocomplete="off">
       <div class="seg">${[["all", "Hammasi"]].concat(GAME).map(([k, t]) => `<button type="button" data-kg="${k}" class="${K.game === k ? "on" : ""}">${t}</button>`).join("")}</div></form>
-      <div class="g2 ked${K.form ? " two" : ""}">
+      <div class="g2 ked md${K.form ? " two sel" : ""}">
         <div class="cd" style="padding:8px;max-height:70vh;overflow:auto">${rows.length ? rows.slice(0, 400).map(c => `<button class="li" data-k="${esc(c.id)}" style="${c.id === K.sel ? "background:rgba(232,194,122,.07)" : ""}">
           ${tag(c)}<div class="t"><b style="white-space:normal;${c.hidden ? "text-decoration:line-through;opacity:.6" : ""}">${esc(c.uz.slice(0, 120))}</b><small>${gameT(c)} · ${lvlT(c)}${c.g ? " · " + (c.g === "w" ? "xotin bajaradi" : "er bajaradi") : ""}</small></div></button>`).join("")
           : `<p class="empty">${K.tab === "new" ? "Hali yangi karta yo'q. «+ Yangi karta» tugmasini bosing." : "Topilmadi"}</p>`}</div>
@@ -471,7 +572,7 @@
       K.form = { id: c.id, kind: c.kind === "new" ? "new" : "edit", base: c.base || null, hidden: !!c.hidden, s: c.s, l: c.l, g: c.g || "", uz: c.uz, ru: c.ru, st: c.st || "", ovr: c.kind === "edit" || !!c.hidden };
       cards();
     });
-    if (K.form) editor();
+    if (K.form) { mdBack(() => { K.form = null; K.sel = null; cards(); }); editor(); }
   }
   function editor() {
     const F = K.form, el = $("ked"), g = gameOf(F), isB = F.kind === "edit";
@@ -538,14 +639,14 @@
     const live = a => a.st === "pub" && (!a.until || a.until >= day());
     M(`<div class="th"><h1>E'lonlar</h1><div class="r"><button class="bt" id="anew">+ Yangi e'lon</button></div></div>
       <p class="note">E'lon ilovaning «Bugun» sahifasida tepada chiqadi. Foydalanuvchi ✕ bosib yopsa, unga qayta ko'rinmaydi. Bir vaqtda bitta e'lon ko'rsatiladi (eng yangisi).</p>
-      <div class="g2 ked${A.form ? " two" : ""}">
+      <div class="g2 ked md${A.form ? " two sel" : ""}">
       <div class="cd" style="padding:8px">${list.length ? list.map(a => `<button class="li" data-a="${a.id}" style="${a.id === A.sel ? "background:rgba(232,194,122,.07)" : ""}">
         <span class="tg ${live(a) ? "ok" : "m"}">${live(a) ? "Ko'rinmoqda" : a.st === "pub" ? "Muddati o'tgan" : "Qoralama"}</span>
         <div class="t"><b style="white-space:normal">${esc(a.uz.slice(0, 110))}</b><small>${a.until ? "↦ " + lastT(a.until) + " gacha" : "muddatsiz"} · ${dt(a.t)}</small></div></button>`).join("") : `<p class="empty">Hali e'lon yo'q</p>`}</div>
       ${A.form ? `<div id="aed"></div>` : ""}</div>`);
     $("anew").onclick = () => { A.sel = null; A.form = { id: null, uz: "", ru: "", until: day(-14), st: "draft" }; anns(); };
     $("mn").querySelectorAll("[data-a]").forEach(b => b.onclick = () => { const a = list.find(x => x.id === b.dataset.a); A.sel = a.id; A.form = { ...a }; anns(); });
-    if (A.form) annEditor();
+    if (A.form) { mdBack(() => { A.form = null; A.sel = null; anns(); }); annEditor(); }
   }
   function annEditor() {
     const F = A.form, el = $("aed");
@@ -630,7 +731,7 @@
     const pair = (p, label, o = {}) => {
       const root = o.p2 ? "P" : "L", g = l => gp(o.p2 ? X.p2[l] : X[l], p);
       return `<div class="pr${o.opt ? " opt" : ""}"><label>${label}${o.opt ? " <i>(ixtiyoriy)</i>" : ""}</label><div class="pr2">
-        ${["uz", "ru"].map(l => `<textarea class="in" rows="${o.rows || 2}" data-p="${root}:${l}:${p}" ${o.opt ? "" : "data-req"} placeholder="${l === "uz" ? "O'zbekcha" : "Русский"}">${esc(g(l) || "")}</textarea>`).join("")}</div></div>`;
+        ${["uz", "ru"].map(l => `<textarea class="in" rows="${o.rows || 2}" data-p="${root}:${l}:${p}" data-l="${l}" ${o.opt ? "" : "data-req"} placeholder="${l === "uz" ? "O'zbekcha" : "Русский"}">${esc(g(l) || "")}</textarea>`).join("")}</div></div>`;
     };
     const seg = (p, list, cur) => `<div class="seg">${list.map(([v, t]) => `<button type="button" data-sp="${p}" data-v="${v}" class="${String(cur) === String(v) ? "on" : ""}">${t}</button>`).join("")}</div>`;
     const del = (p, n, min) => n > min ? `<button type="button" class="bt g sm" data-del="${p}">✕ O'chirish</button>` : "";
@@ -695,6 +796,7 @@
         ${E.id && !E.fresh ? `<button class="bt g" id="scopy">⧉ Nusxa olish</button>` : ""}
         ${isB && E.o ? `<button class="bt g" id="sreset">↺ Asl holiga</button>` : ""}${isB && !E.hidden ? `<button class="bt d" id="shide">🙈 Yashirish</button>` : ""}
         ${!isB && E.id && !E.fresh ? `<button class="bt d" id="sdel">🗑 O'chirish</button>` : ""}</div></div>`);
+    langFix();
     const mn = $("mn");
     const rer = () => { const y = window.scrollY; scEditor(); window.scrollTo(0, y); scAuto(); };
     const both = fn => ["uz", "ru"].forEach(l => fn(X[l], l));
@@ -733,7 +835,7 @@
       if (/[{}]/.test(X.uz.t + X.ru.t)) return "Senariy nomida { } qavs ishlatilmaydi";
       const need = E.list === "hidden" ? 4 : 3;
       if (U.st.length < need) return `Kamida ${need} ta sahna kerak`;
-      if (bad) { const dt = bad.closest("details"); if (dt) dt.open = true; bad.scrollIntoView({ block: "center", behavior: "smooth" }); bad.focus(); return `${n} ta maydon bo'sh yoki noto'g'ri yozilgan (qizil bilan belgilangan). Qavslar: faqat {A}, {B}, {1}, {2} yoki {v:…|…}`; }
+      if (bad) { langShow(bad.dataset.l); const dt = bad.closest("details"); if (dt) dt.open = true; bad.scrollIntoView({ block: "center", behavior: "smooth" }); bad.focus(); return `${n} ta maydon bo'sh yoki noto'g'ri yozilgan (qizil bilan belgilangan). Qavslar: faqat {A}, {B}, {1}, {2} yoki {v:…|…}`; }
       return "";
     };
     const clean = () => { const x = clone(X); ["uz", "ru"].forEach(l => { const L = x[l]; Object.keys(L).forEach(k => { if (typeof L[k] === "string") L[k] = L[k].trim(); }); L.cards.a.concat(L.cards.b).forEach(c => { if (!c.gs || !c.gs.trim()) delete c.gs; }); }); if (E.list === "hidden") x.hidden = 1; else delete x.hidden; return x; };
@@ -756,5 +858,230 @@
     if ($("shide")) $("shide").onclick = e => { if (!armed("sh" + E.id, e.target, "Yana bosing — yashiriladi")) return; run(async () => { await db.doc("scenes/" + E.id).set({ kind: "hide", st: "pub", t: ts() }); await rebuild(); RL.docs = null; RL.ed = null; toast("Yashirildi"); roles(); })(e); };
     if ($("sreset")) $("sreset").onclick = e => { if (!armed("sr" + E.id, e.target, "Yana bosing — barcha o'zgarishlar o'chadi")) return; run(async () => { await db.doc("scenes/" + E.id).delete(); await rebuild(); localStorage.removeItem(draftK(E.id)); RL.docs = null; RL.ed = null; toast("Asl holiga qaytarildi"); roles(); })(e); };
     if ($("sdel")) $("sdel").onclick = e => { if (!armed("sd" + E.id, e.target)) return; run(async () => { await db.doc("scenes/" + E.id).delete(); await rebuild(); localStorage.removeItem(draftK(E.id)); RL.docs = null; RL.ed = null; toast("O'chirildi"); roles(); })(e); };
+  }
+
+  // ================= KONTENT: kechalar, maqolalar, massaj va qo'llanmalar, kuponlar =================
+  // Firestore: content/{t}_{id} — { t, kind: new | edit | hide, j (chiqqan JSON), dj (qoralama JSON), st }; content/coupons — kuponlar
+  const GD = window.GUIDES || {};
+  const CTY = {
+    set: { n: "Mavzuli kechalar", one: "kecha", e: "🌙", L: () => window.SETS || [], tt: x => x.uz[0], sb: x => x.uz[1] },
+    art: { n: "Maqolalar", one: "maqola", e: "📚", L: () => window.ARTICLES || [], tt: x => x.uz.t, sb: x => x.uz.d },
+    gm: { n: "Massaj dasturlari", one: "dastur", e: "💆", L: () => (GD.massage && GD.massage.progs) || [], tt: x => x.t[0], sb: x => x.d[0] },
+    gg: { n: "Yaqinlik qo'llanmalari", one: "qo'llanma", e: "🕯", L: () => (GD.guide && GD.guide.progs) || [], tt: x => x.t[0], sb: x => x.d[0] },
+    gb: { n: "Vanna massaji", one: "dastur", e: "🛁", L: () => GD.bathm ? [Object.assign({ id: "bathm", e: "🛁" }, GD.bathm)] : [], tt: () => "Vanna massaji", sb: x => x.intro[0].slice(0, 90) }
+  };
+  const CB = {}; Object.keys(CTY).forEach(t => { CB[t] = clone(CTY[t].L()); });
+  const CP0 = clone(window.COUPONS || []);
+  const CODES = [["rom3", "Sevgi kartasi · yumshoq"], ["rom4", "Sevgi kartasi · qizg'in"], ["mas3", "Massaj kartasi · yumshoq"], ["mas4", "Massaj kartasi · qizg'in"],
+    ["talk3", "So'zlar · yumshoq"], ["talk4", "So'zlar · qizg'in"], ["ice3", "Muz va issiqlik · yumshoq"], ["ice4", "Muz va issiqlik · qizg'in"], ["boss3", "Buyruq · yumshoq"], ["boss4", "Buyruq · qizg'in"],
+    ["strip3", "Yechinish · yumshoq"], ["strip4", "Yechinish · qizg'in"], ["wall4", "Devor yonida"], ["oral4", "Lablar bilan"], ["pose4", "Poza"], ["blind3", "Ko'z bog'lash · yumshoq"], ["blind4", "Ko'z bog'lash · qizg'in"],
+    ["bath3", "Dush va vanna · yumshoq"], ["bath4", "Dush va vanna · qizg'in"], ["qa1", "Savol · yengil"], ["qa2", "Savol · o'rtacha"], ["qa3", "Savol · chuqur"],
+    ["dice", "🎲 Zar"], ["wheel", "🎡 G'ildirak"], ["mass", "💆 Massaj qadami"], ["match", "💞 Moslik savoli"], ["role", "🎭 Rolli o'yin"], ["tw", "🎭 Rolli burilish"]];
+  const ZONES = [["", "Yo'q"], ["back", "Orqa"], ["neck", "Bo'yin"], ["upper", "Yelka"], ["lower", "Bel"], ["arms", "Qo'llar"], ["legs", "Oyoqlar"], ["feet", "Oyoq kafti"], ["head", "Bosh"], ["all", "Butun tana"]];
+  const ARC = [["rel", "Munosabat"], ["int", "Yaqinlik"], ["hlth", "Sog'liq"]];
+  const CX = { docs: null, ed: null, gtab: "gm" };
+  const ctKey = (t, id) => t + "_" + id;
+
+  // Ikki tilli maydon. pu/pr — obyekt ichidagi yo'l (o'zbekcha/ruscha)
+  const P2 = (X, pu, pr_, label, o = {}) => `<div class="pr${o.opt ? " opt" : ""}"><label>${label}${o.opt ? " <i>(ixtiyoriy)</i>" : ""}</label><div class="pr2">
+    ${[["uz", pu], ["ru", pr_]].map(([l, p]) => `<textarea class="in" rows="${o.rows || 2}" data-k="${p}" data-l="${l}" ${o.opt ? "" : "data-req"}${o.nob ? " data-nob" : ""} placeholder="${l === "uz" ? "O'zbekcha" : "Русский"}">${esc(gp(X, p) || "")}</textarea>`).join("")}</div></div>`;
+  const SEG = (k, list, cur) => `<div class="seg">${list.map(([v, t]) => `<button type="button" data-sg="${k}" data-v="${v}" class="${String(cur) === String(v) ? "on" : ""}">${t}</button>`).join("")}</div>`;
+  const NUM = (k, v, lab, mx) => `<div class="fl"><label>${lab}</label><input class="in" type="number" min="1" max="${mx || 30}" data-n="${k}" value="${esc(v)}" style="width:90px"></div>`;
+
+  async function ctLoad() { if (!CX.docs) { const s = await db.collection("content").get(); CX.docs = new Map(s.docs.map(d => [d.id, d.data()])); } }
+  const ctTag = o => !o ? `<span class="tg m">Asl holida</span>` : o.kind === "hide" && o.st === "pub" ? `<span class="tg n">Yashirilgan</span>`
+    : o.st === "pub" ? (o.dj && o.dj !== o.j ? `<span class="tg">Chiqqan · qoralama bor</span>` : `<span class="tg ok">${o.kind === "edit" ? "Tahrirlangan" : "Chiqqan"}</span>`) : `<span class="tg m">Qoralama</span>`;
+
+  // ---------- Ro'yxat sahifasi (kechalar, maqolalar, qo'llanmalar) ----------
+  async function ctList(types, title, hint) {
+    if (CX.ed && types.includes(CX.ed.t)) return ctEditor();
+    M(`<div class="th"><h1>${title}</h1></div><div class="cd empty">Yuklanmoqda…</div>`);
+    try { await ctLoad(); } catch (e) { return fail(e); }
+    const T_ = types.length > 1 ? CX.gtab : types[0], ty = CTY[T_];
+    const rows = CB[T_].map(x => { const o = CX.docs.get(ctKey(T_, x.id)), y = o && (o.dj || o.j) ? JSON.parse(o.dj || o.j) : x; return { id: x.id, y, o, b: 1 }; })
+      .concat([...CX.docs].filter(([k, o]) => o.t === T_ && o.kind === "new").map(([k, o]) => ({ id: k.slice(T_.length + 1), y: JSON.parse(o.dj || o.j), o, b: 0 })));
+    M(`<div class="th"><h1>${title}</h1><div class="r">${T_ !== "gb" ? `<button class="bt" id="cnew">+ Yangi ${ty.one}</button>` : ""}</div></div>
+      ${types.length > 1 ? `<div class="seg">${types.map(t => `<button data-gt="${t}" class="${t === T_ ? "on" : ""}">${CTY[t].e} ${CTY[t].n}</button>`).join("")}</div>` : ""}
+      ${hint ? `<p class="note">${hint}</p>` : ""}
+      <div class="cd" style="padding:8px">${rows.map(r => `<button class="li" data-ci="${esc(r.id)}"><span style="font-size:22px">${esc(r.y.e || ty.e)}</span><div class="t"><b>${esc(ty.tt(r.y))}</b><small>${esc((ty.sb(r.y) || "").slice(0, 90))}${r.b ? "" : " · yangi"}</small></div>${ctTag(r.o)}</button>`).join("")}</div>`);
+    if ($("cnew")) $("cnew").onclick = () => ctOpen(T_, null);
+    $("mn").querySelectorAll("[data-gt]").forEach(b => b.onclick = () => { CX.gtab = b.dataset.gt; ctList(types, title, hint); });
+    $("mn").querySelectorAll("[data-ci]").forEach(b => b.onclick = () => ctOpen(T_, b.dataset.ci));
+  }
+  const ctBlank = t => {
+    const pr2 = () => ["", ""], st = z => ({ m: 2, ...(z ? { z: "" } : {}), t: pr2(), x: pr2() });
+    if (t === "set") return { id: nid(), e: "🌙", uz: ["", ""], ru: ["", ""], ph: [[["", "", 2, 1]], ["rom3*"], ["rom4*"], [["", "", 2, 1]]] };
+    if (t === "art") return { id: nid(), c: "rel", e: "📖", art: "lips", min: 4, uz: { t: "", d: "", p: [{ h: "", x: "" }] }, ru: { t: "", d: "", p: [{ h: "", x: "" }] } };
+    if (t === "gm") return { id: nid(), e: "💆", t: pr2(), d: pr2(), steps: [st(1), st(1), st(1)] };
+    return { id: nid(), e: "🕯", t: pr2(), d: pr2(), intro: pr2(), steps: [st(), st(), st()] };
+  };
+  function ctOpen(t, id) {
+    const b = id && CB[t].find(x => x.id === id), o = id && CX.docs.get(ctKey(t, id));
+    const x = o && o.kind !== "hide" && (o.dj || o.j) ? JSON.parse(o.dj || o.j) : b ? clone(b) : ctBlank(t);
+    CX.ed = { t, id: id || null, isB: !!b, x, o: o || null, hidden: !!(o && o.kind === "hide" && o.st === "pub") };
+    const d = localStorage.getItem(draftK(t + (id || "new")));
+    if (d) { try { const D = JSON.parse(d); if (JSON.stringify(D) !== JSON.stringify(x)) { CX.ed.orig = clone(x); CX.ed.x = D; CX.ed.restored = 1; } } catch (e) {} }
+    ctEditor(); window.scrollTo(0, 0);
+  }
+  let ctT = null;
+  const ctAuto = () => { clearTimeout(ctT); ctT = setTimeout(() => { const E = CX.ed; if (E) localStorage.setItem(draftK(E.t + (E.id || "new")), JSON.stringify(E.x)); }, 500); };
+
+  function ctEditor() {
+    const E = CX.ed, X = E.x, t = E.t, ty = CTY[t];
+    const del = (k, n, min) => n > min ? `<button type="button" class="bt g sm" data-dl="${k}">✕ O'chirish</button>` : "";
+    const up = (k, i) => i > 0 ? `<button type="button" class="bt g sm" data-up="${k}.${i}" title="Yuqoriga">↑</button>` : "";
+    let body = "";
+    const head = `<div class="cd"><h3>Asosiy</h3><div class="row2">${t !== "gb" ? `<div class="fl"><label>BELGI (emoji)</label><input class="in" id="cemo" maxlength="4" value="${esc(X.e || "")}" style="width:80px;font-size:22px;text-align:center"></div>` : ""}`;
+    if (t === "set") {
+      body = head + `</div>${P2(X, "uz.0", "ru.0", "Kecha nomi", { rows: 1, nob: 1 })}${P2(X, "uz.1", "ru.1", "Qisqa tavsif", { rows: 1, nob: 1 })}</div>` +
+        X.ph.map((ph, i) => `<div class="cd"><div class="bh"><h3>${i + 1}-bosqich</h3><span class="sp"></span>${del("ph." + i, X.ph.length, 1)}</div>
+          ${ph.map((s, j) => { const k = `ph.${i}.${j}`, isT = Array.isArray(s), sh = isT ? s[3] === 1 : s.endsWith("*");
+            return `<div class="blk"><div class="bh"><b>${j + 1}.</b>${SEG(k + ".@ty", [["t", "✍️ Matn"], ["c", "🎲 O'yindan"]], isT ? "t" : "c")}<span class="sp"></span>${up("ph." + i, j)}${del(k, ph.length, 1)}</div>
+            ${isT ? P2(X, k + ".0", k + ".1", "Vazifa", { rows: 2 }) + `<div class="row2">${NUM(k + ".2", s[2], "DAQIQA")}</div>`
+              : `<div class="fl"><label>NIMA CHIQADI</label><select class="in" data-code="${k}">${CODES.map(([c, n]) => `<option value="${c}"${s.replace("*", "") === c ? " selected" : ""}>${n}</option>`).join("")}</select></div>`}
+            <label class="chk"><input type="checkbox" data-short="${k}"${sh ? " checked" : ""}> Qisqa kechada ham bo'lsin</label></div>`; }).join("")}
+          ${ph.length < 14 ? `<button type="button" class="bt g sm" data-ad="ph.${i}">+ Qadam qo'shish</button>` : ""}</div>`).join("") +
+        (X.ph.length < 6 ? `<button type="button" class="bt g" data-ad="ph">+ Bosqich qo'shish</button>` : "") +
+        `<p class="note">«O'yindan» — ilovadagi kartalar yoki o'yinlardan tasodifiy bittasi chiqadi (chegaralar hisobga olinadi). «Qisqa kecha» — foydalanuvchi qisqa variantni tanlasa, faqat belgilangan qadamlar qoladi. Vazifada <code>{a}</code> — navbatdagi bajaruvchi, <code>{b}</code> — sherigi.</p>`;
+    } else if (t === "art") {
+      body = head + `<div class="fl"><label>BO'LIM</label>${SEG("c", ARC, X.c)}</div><div class="fl"><label>FON</label>${SEG("art", Object.keys(window.ART || {}).map(k => [k, ARTN[k] || k]), X.art)}</div>${NUM("min", X.min, "O'QISH (DAQ.)", 60)}</div>
+        ${P2(X, "uz.t", "ru.t", "Sarlavha", { rows: 1, nob: 1 })}${P2(X, "uz.d", "ru.d", "Qisqa tavsif", { rows: 2, nob: 1 })}</div>
+        <div class="cd"><h3>Bo'limlar (${X.uz.p.length})</h3>${X.uz.p.map((q, i) => `<div class="blk"><div class="bh"><b>${i + 1}-bo'lim</b><span class="sp"></span>${up("p", i)}${del("p." + i, X.uz.p.length, 1)}</div>
+          ${P2(X, `uz.p.${i}.h`, `ru.p.${i}.h`, "Kichik sarlavha", { rows: 1, opt: 1 })}${P2(X, `uz.p.${i}.x`, `ru.p.${i}.x`, "Matn", { rows: 6 })}</div>`).join("")}
+          <button type="button" class="bt g sm" data-ad="p">+ Bo'lim qo'shish</button>
+          <p class="note">Tibbiy maqolalar oxirida «Bu tibbiy maslahat emas» degan eslatma va manbalarni qoldiring.</p></div>`;
+    } else {
+      const z = t === "gm" || t === "gb";
+      body = (t === "gb" ? `<div class="cd"><h3>Asosiy</h3>` : head + `</div>${P2(X, "t.0", "t.1", "Nomi", { rows: 1, nob: 1 })}${P2(X, "d.0", "d.1", "Qisqa tavsif", { rows: 1, nob: 1 })}`)
+        + (t === "gg" ? P2(X, "intro.0", "intro.1", "Kirish so'zi", { rows: 3, opt: 1 }) : "")
+        + (t === "gb" ? P2(X, "intro.0", "intro.1", "Kirish (boshida)", { rows: 3 }) + P2(X, "done.0", "done.1", "Yakun (oxirida)", { rows: 2 }) : "") + `</div>
+        <div class="cd"><h3>Qadamlar (${X.steps.length})</h3>${X.steps.map((s, i) => `<div class="blk"><div class="bh"><b>${i + 1}-qadam</b><span class="sp"></span>${up("steps", i)}${del("steps." + i, X.steps.length, 1)}</div>
+          ${P2(X, `steps.${i}.t.0`, `steps.${i}.t.1`, "Qadam nomi", { rows: 1 })}${P2(X, `steps.${i}.x.0`, `steps.${i}.x.1`, "Nima qilinadi", { rows: 4 })}
+          <div class="row2">${NUM(`steps.${i}.m`, s.m, "DAQIQA")}${z ? `<div class="fl"><label>TANADA KO'RSATILADIGAN JOY</label>${SEG(`steps.${i}.z`, ZONES, s.z || "")}</div>` : ""}</div></div>`).join("")}
+          ${X.steps.length < 24 ? `<button type="button" class="bt g sm" data-ad="steps">+ Qadam qo'shish</button>` : ""}
+          <p class="note"><code>{a}</code> — bajaruvchi, <code>{b}</code> — sherigi. Ruscha: <code>{b:его|её}</code>.</p></div>`;
+    }
+    const stg = E.hidden ? `<span class="tg n">Yashirilgan</span>` : E.isB || E.o ? ctTag(E.o) : `<span class="tg m">Saqlanmagan</span>`;
+    M(`<div class="th"><h1><button class="bt g sm" id="cback">‹ Ro'yxat</button> ${esc(X.e || ty.e)} ${esc(ty.tt(X) || "Yangi " + ty.one)} ${stg}</h1></div>
+      ${E.restored ? `<div class="cd" style="border-color:var(--gold)">Saqlanmagan o'zgarishlaringiz tiklandi. <button class="bt g sm" id="cdrop">Tashlab yuborish</button></div>` : ""}
+      <div class="sced">${body}</div>
+      <div class="scbar"><p class="err" id="cerr"></p><div class="acts"><button class="bt g" id="cdraft">Qoralama saqlash</button><button class="bt" id="cpub">✓ Chiqarish</button>
+        ${E.isB && E.o ? `<button class="bt g" id="creset">↺ Asl holiga</button>` : ""}${E.isB && !E.hidden && t !== "gb" && !(t === "gm" && E.id === "relax") ? `<button class="bt d" id="chide">🙈 Yashirish</button>` : ""}
+        ${!E.isB && E.id ? `<button class="bt d" id="cdel">🗑 O'chirish</button>` : ""}</div></div>`);
+    langFix();
+    const mn = $("mn"), rer = () => { const y = window.scrollY; ctEditor(); window.scrollTo(0, y); ctAuto(); };
+    mn.querySelectorAll("textarea[data-k]").forEach(a => a.oninput = () => { spth(X, a.dataset.k, a.value); a.classList.remove("bad"); ctAuto(); });
+    mn.querySelectorAll("[data-n]").forEach(n => n.oninput = () => { spth(X, n.dataset.n, Math.max(1, Math.min(+n.max, Math.round(+n.value) || 1))); ctAuto(); });
+    if ($("cemo")) $("cemo").oninput = () => { X.e = $("cemo").value.trim() || ty.e; ctAuto(); };
+    mn.querySelectorAll("[data-sg]").forEach(b => b.onclick = () => {
+      const k = b.dataset.sg, v = b.dataset.v;
+      if (k.endsWith(".@ty")) { const p = k.slice(0, -4), cur = gp(X, p); const sh = Array.isArray(cur) ? cur[3] === 1 : cur.endsWith("*"); spth(X, p, v === "t" ? ["", "", 2, sh ? 1 : 0] : "rom3" + (sh ? "*" : "")); }
+      else spth(X, k, v);
+      rer();
+    });
+    mn.querySelectorAll("[data-code]").forEach(s => s.onchange = () => { const k = s.dataset.code, sh = gp(X, k).endsWith("*"); spth(X, k, s.value + (sh ? "*" : "")); ctAuto(); });
+    mn.querySelectorAll("[data-short]").forEach(c => c.onchange = () => { const k = c.dataset.short, v = gp(X, k); if (Array.isArray(v)) v[3] = c.checked ? 1 : 0; else spth(X, k, v.replace("*", "") + (c.checked ? "*" : "")); ctAuto(); });
+    const lists = k => t === "art" && (k === "p" || k.startsWith("p.")) ? [X.uz, X.ru].map(L => [L, k]) : [[X, k]];
+    mn.querySelectorAll("[data-dl]").forEach(b => b.onclick = () => { const p = b.dataset.dl.split("."), i = +p.pop(); lists(p.join(".")).forEach(([o, k]) => gp(o, k).splice(i, 1)); rer(); });
+    mn.querySelectorAll("[data-up]").forEach(b => b.onclick = () => { const p = b.dataset.up.split("."), i = +p.pop(); lists(p.join(".")).forEach(([o, k]) => { const a = gp(o, k); [a[i - 1], a[i]] = [a[i], a[i - 1]]; }); rer(); });
+    mn.querySelectorAll("[data-ad]").forEach(b => b.onclick = () => {
+      const k = b.dataset.ad;
+      if (t === "set") { if (k === "ph") X.ph.push([["", "", 2, 1]]); else gp(X, k).push(["", "", 2, 1]); }
+      else if (t === "art") { X.uz.p.push({ h: "", x: "" }); X.ru.p.push({ h: "", x: "" }); }
+      else X.steps.push({ m: 2, ...(t === "gm" || t === "gb" ? { z: "" } : {}), t: ["", ""], x: ["", ""] });
+      rer();
+    });
+    $("cback").onclick = () => { CX.ed = null; shell(); };
+    if ($("cdrop")) $("cdrop").onclick = () => { localStorage.removeItem(draftK(t + (E.id || "new"))); E.x = E.orig; E.restored = 0; ctEditor(); };
+    const check = () => {
+      let bad = null, n = 0;
+      mn.querySelectorAll("textarea[data-k]").forEach(a => { const v = a.value.trim(), w = (a.hasAttribute("data-req") && !v) || /\{(?![ab](?::[^|}]+\|[^}]+)?\})/.test(v) || ((a.hasAttribute("data-nob") || t === "art") && /[{}]/.test(v)); a.classList.toggle("bad", w); if (w) { n++; bad = bad || a; } });
+      if (bad) { langShow(bad.dataset.l); bad.scrollIntoView({ block: "center", behavior: "smooth" }); bad.focus(); return `${n} ta maydon bo'sh yoki noto'g'ri yozilgan (qizil bilan belgilangan). Nom va tavsifda { } ishlatilmaydi.`; }
+      return "";
+    };
+    const clean = () => { const x = clone(X); if (t === "gb") { delete x.id; delete x.e; } if (t === "gg" && x.intro && !x.intro[0].trim() && !x.intro[1].trim()) delete x.intro; return x; };
+    const run = fn => async e => { const b = e.target; b.disabled = true; $("cerr").textContent = ""; try { await fn(); } catch (x) { $("cerr").textContent = errT(x); } b.disabled = false; };
+    const id = () => E.id || X.id;
+    const save = async pub => {
+      if (pub) { const e = check(); if (e) { $("cerr").textContent = e; return; } }
+      const j = JSON.stringify(clean()), o = E.o || {};
+      const doc = { t, kind: E.isB ? "edit" : "new", dj: j, at: ts(), st: pub ? "pub" : (o.kind === "hide" ? "draft" : o.st || "draft") };
+      if (pub) doc.j = j; else if (o.j && o.kind !== "hide") doc.j = o.j;
+      await db.doc("content/" + ctKey(t, id())).set(doc);
+      if (pub) await rebuild();
+      localStorage.removeItem(draftK(t + (E.id || "new")));
+      Object.assign(E, { id: id(), o: doc, restored: 0, hidden: false }); CX.docs = null;
+      toast(pub ? "Chiqarildi ✓ — ilovada bir daqiqada ko'rinadi" : "Qoralama saqlandi"); ctEditor();
+    };
+    $("cdraft").onclick = run(() => save(false)); $("cpub").onclick = run(() => save(true));
+    const done = async msg => { await rebuild(); localStorage.removeItem(draftK(t + E.id)); CX.docs = null; CX.ed = null; toast(msg); shell(); };
+    if ($("chide")) $("chide").onclick = e => { if (!armed("ch" + E.id, e.target, "Yana bosing — yashiriladi")) return; run(async () => { await db.doc("content/" + ctKey(t, E.id)).set({ t, kind: "hide", st: "pub", at: ts() }); await done("Yashirildi"); })(e); };
+    if ($("creset")) $("creset").onclick = e => { if (!armed("cr" + E.id, e.target, "Yana bosing — o'zgarishlar o'chadi")) return; run(async () => { await db.doc("content/" + ctKey(t, E.id)).delete(); await done("Asl holiga qaytarildi"); })(e); };
+    if ($("cdel")) $("cdel").onclick = e => { if (!armed("cd" + E.id, e.target)) return; run(async () => { await db.doc("content/" + ctKey(t, E.id)).delete(); await done("O'chirildi"); })(e); };
+  }
+  const nights = () => ctList(["set"], "Mavzuli kechalar", "Kecha — bir nechta bosqichdan iborat reja. Har bosqichda o'zingiz yozgan vazifalar yoki ilovadagi kartalar va o'yinlar chiqadi.");
+  const articles = () => ctList(["art"], "Maqolalar", "Maqolalar psixolog yoki shifokor ko'rigidan o'tgani ma'qul.");
+  const guides = () => ctList(["gm", "gg", "gb"], "Massaj va qo'llanmalar", "");
+
+  // ---------- Kuponlar ----------
+  // Kupon raqami bo'yicha saqlanadi (sovg'a qilingan kuponlar buzilmasligi uchun): asl kuponlar tahrirlanadi yoki yashiriladi, yangilari oxiriga qo'shiladi
+  async function coupons() {
+    M(`<div class="th"><h1>Kuponlar</h1></div><div class="cd empty">Yuklanmoqda…</div>`);
+    let d; try { d = await db.doc("content/coupons").get(); } catch (e) { return fail(e); }
+    const S0 = d.exists && d.data().j ? JSON.parse(d.data().j) : { ed: {}, add: [], hide: [] };
+    const W = { ed: Object.assign({}, S0.ed || {}), add: (S0.add || []).map(c => c.slice()), hide: new Set(S0.hide || []) };
+    const all = () => CP0.map((c, i) => ({ i, c: W.ed[i] || c, b: 1 })).concat(W.add.map((c, k) => ({ i: CP0.length + k, c, b: 0 })));
+    const draw = () => {
+      M(`<div class="th"><h1>Kuponlar</h1><div class="r"><button class="bt" id="kpsave">✓ Saqlash va chiqarish</button></div></div>
+        <p class="note">Kuponlarni tahrirlang yoki yashiring. Yashirilgan kupon tanlovda chiqmaydi, lekin avval sovg'a qilinganlari saqlanib qoladi. Yangi kupon ro'yxat oxiriga qo'shiladi.</p>
+        <div class="cd">${all().map(r => `<div class="blk${W.hide.has(r.i) ? " off" : ""}"><div class="bh"><b>🎟 ${r.i + 1}</b>${!r.b ? `<span class="tg">yangi</span>` : W.ed[r.i] ? `<span class="tg">tahrirlangan</span>` : ""}<span class="sp"></span>
+          ${r.b && W.ed[r.i] ? `<button class="bt g sm" data-kr="${r.i}">↺ Asl holi</button>` : ""}<button class="bt g sm" data-kh="${r.i}">${W.hide.has(r.i) ? "👁 Ko'rsatish" : "🙈 Yashirish"}</button></div>
+          <div class="pr"><div class="pr2">${[0, 1].map(l => `<textarea class="in" rows="1" maxlength="160" data-kc="${r.i}" data-li="${l}" data-l="${l ? "ru" : "uz"}" placeholder="${l ? "Русский" : "O'zbekcha"}">${esc(r.c[l])}</textarea>`).join("")}</div></div></div>`).join("")}
+          <button class="bt g" id="kpadd">+ Yangi kupon</button></div><p class="err" id="kperr"></p>`);
+      langFix();
+      $("mn").querySelectorAll("[data-kc]").forEach(a => a.oninput = () => {
+        const i = +a.dataset.kc, l = +a.dataset.li;
+        if (i < CP0.length) { const c = (W.ed[i] || CP0[i]).slice(); c[l] = a.value; if (c[0] === CP0[i][0] && c[1] === CP0[i][1]) delete W.ed[i]; else W.ed[i] = c; }
+        else W.add[i - CP0.length][l] = a.value;
+      });
+      $("mn").querySelectorAll("[data-kh]").forEach(b => b.onclick = () => { const i = +b.dataset.kh; if (W.hide.has(i)) W.hide.delete(i); else W.hide.add(i); draw(); });
+      $("mn").querySelectorAll("[data-kr]").forEach(b => b.onclick = () => { delete W.ed[+b.dataset.kr]; draw(); });
+      $("kpadd").onclick = () => { W.add.push(["", ""]); draw(); const a = $("mn").querySelectorAll("[data-kc]"); a[a.length - 2].focus(); };
+      $("kpsave").onclick = async e => {
+        const b = e.target, bad = all().filter(r => !r.c[0].trim() || !r.c[1].trim()), br = all().filter(r => /[{}]/.test(r.c[0] + r.c[1]));
+        if (bad.length) { $("kperr").textContent = `${bad.length} ta kuponda matn bo'sh (ikkala tilda ham yozing).`; return; }
+        if (br.length) { $("kperr").textContent = "Kupon matnida { } qavs ishlatilmaydi."; return; }
+        b.disabled = true;
+        try { await db.doc("content/coupons").set({ t: "cp", st: "pub", j: JSON.stringify({ ed: W.ed, add: W.add.map(c => [c[0].trim(), c[1].trim()]), hide: [...W.hide].sort((x, y) => x - y) }), at: ts() }); await rebuild(); toast("Kuponlar saqlandi ✓"); }
+        catch (x) { $("kperr").textContent = errT(x); }
+        b.disabled = false;
+      };
+    };
+    draw();
+  }
+
+  // ---------- Mutaxassislar ----------
+  async function specs() {
+    M(`<div class="th"><h1>Mutaxassislar</h1></div><div class="cd empty">Yuklanmoqda…</div>`);
+    let list;
+    try { list = (await db.collection("admins").get()).docs.map(d => ({ id: d.id, ...d.data() })); } catch (e) { return fail(e); }
+    M(`<div class="th"><h1>Mutaxassislar</h1></div>
+      <p class="note">Mutaxassis (psixolog, shifokor) panelga kirib faqat <b>savollarga</b> javob bera oladi: foydalanuvchilar, hikoyalar va kontent unga ko'rinmaydi.</p>
+      <div class="cd"><h3>Ro'yxat</h3>${list.map(a => `<div class="li"><span class="tg ${a.role === "admin" ? "" : "ok"}">${a.role === "admin" ? "Bosh admin" : "Mutaxassis"}</span><div class="t"><b>${esc(a.email || (a.id === V.user.uid ? V.user.email : a.id))}</b><small>${a.at ? "qo'shilgan: " + dt(a.at) : ""}</small></div>
+        ${a.role === "spec" ? `<button class="bt d sm" data-rm="${a.id}">Olib tashlash</button>` : ""}</div>`).join("")}</div>
+      <form class="cd" id="spf" style="display:grid;gap:12px"><h3>Mutaxassis qo'shish</h3>
+        <ol class="note" style="margin:0;padding-left:18px"><li>Mutaxassis telefonida ilovani ochib, «Biz» → «Ikki telefon» bo'limida o'z e-mail'i bilan akkaunt ochadi.</li><li>Shu e-mail'ni pastga yozasiz — u ro'yxatga qo'shiladi.</li><li>U <b>shu panel manzilidan</b> o'sha e-mail va parol bilan kiradi.</li></ol>
+        <input class="in" id="spe" type="email" placeholder="mutaxassis@email.uz" required autocomplete="off"><p class="err" id="sperr"></p>
+        <button class="bt" type="submit">+ Qo'shish</button></form>`);
+    $("spf").onsubmit = async e => {
+      e.preventDefault(); const em = $("spe").value.trim().toLowerCase(); $("sperr").textContent = "";
+      try {
+        const u = await db.collection("users").where("email", "==", em).limit(1).get();
+        if (u.empty) { $("sperr").textContent = "Bu e-mail bilan akkaunt topilmadi. Avval u ilovada akkaunt ochishi kerak (1-qadam)."; return; }
+        const id = u.docs[0].id; if (id === V.user.uid) { $("sperr").textContent = "Bu sizning akkauntingiz."; return; }
+        await db.doc("admins/" + id).set({ role: "spec", email: em, at: ts() }); toast("Qo'shildi ✓"); specs();
+      } catch (x) { $("sperr").textContent = errT(x); }
+    };
+    $("mn").querySelectorAll("[data-rm]").forEach(b => b.onclick = async e => { if (!armed("rm" + b.dataset.rm, e.target)) return; try { await db.doc("admins/" + b.dataset.rm).delete(); toast("Olib tashlandi"); specs(); } catch (x) { toast(errT(x)); } });
   }
 })();

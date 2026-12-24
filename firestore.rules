@@ -21,8 +21,13 @@ service cloud.firestore {
     function rid(id) { return id.matches('^[A-Za-z0-9]{20}$'); }
     function diff() { return request.resource.data.diff(resource.data).affectedKeys(); }
 
+    // Bosh admin mutaxassislarni qo'shadi/olib tashlaydi (faqat "spec"; o'zini o'chira olmaydi, boshqa admin yarata olmaydi)
     match /admins/{uid} {
       allow get: if signed() && me() == uid;
+      allow read: if admin();
+      allow create, update: if admin() && uid != me() && request.resource.data.keys().hasOnly(["role", "email", "at"]) && request.resource.data.role == "spec"
+        && (resource == null || resource.data.role == "spec");
+      allow delete: if admin() && uid != me() && resource.data.role == "spec";
     }
 
     // Admin paneldan chiqarilgan kontent: ilova faqat pub/app hujjatini o'qiydi (hamma uchun ochiq, faqat admin yozadi)
@@ -34,6 +39,7 @@ service cloud.firestore {
     match /cards/{id} { allow read, write: if admin(); }
     match /ann/{id} { allow read, write: if admin(); }
     match /scenes/{id} { allow read, write: if admin(); }
+    match /content/{id} { allow read, write: if admin(); }
 
     // Foydalanuvchi: juftligi, e-mail, ro'yxatdan o'tgan va oxirgi kirgan kun (admin ko'radi); blk — faqat admin qo'yadi
     match /users/{uid} {

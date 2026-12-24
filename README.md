@@ -62,4 +62,9 @@ Hisobni butunlay o'chirishda kirish akkauntining o'zi Authentication bo'limida q
 - **E'lonlar:** «Bugun» sahifasining tepasida chiqadi, muddat qo'yish mumkin.
 - Ilova har ochilganda (1 daqiqada bir martadan ko'p emas) kichik `pub/ver` hujjatini o'qiydi, versiya o'zgargandagina `pub/app` ni yuklab, darhol qo'llaydi va telefonda saqlaydi (internetsiz ham ishlaydi). Foydalanuvchi haqida hech narsa yuborilmaydi.
 - **Rolli o'yinlar:** senariyni tahrirlash, yashirish, nusxa olish yoki yangisini yozish (asosiy yoki yashirin ro'yxatga). Qoralama chiqqan nusxani buzmaydi; yozilayotgan matn brauzerda avtomatik saqlanadi.
+- **Mavzuli kechalar, maqolalar, massaj va qo'llanmalar:** tahrirlash, yashirish, nusxa yoki yangisini yozish (`content` to'plami). Nom va tavsifda `{ }` ishlatilmaydi; kecha vazifalarida `{a}`/`{b}` ishlaydi.
+- **Kuponlar:** matnni tahrirlash, yashirish, yangi kupon qo'shish (`content/coupons`).
+- **Mutaxassislar:** psixolog yoki shifokorni e-mail orqali qo'shish/olib tashlash. Qoidalar faqat `spec` rolini berishga ruxsat beradi; bosh admin faqat Console'da qo'shiladi.
+- **Kirish:** «Bu telefonda eslab qolish» belgilansa, keyin faqat 4 xonali PIN so'raladi (PIN shu qurilmada, xesh ko'rinishida). 5 marta xato yoki 30 kun kirilmasa — qaytadan parol. Fonda 5 daqiqadan keyin PIN qayta so'raladi.
+- Telefonda panel pastki tugmalar bilan ishlaydi, uni «Bosh ekranga qo'shish» mumkin.
 - `firestore.rules` yangilanganda uni Firebase Console → Firestore → Rules ga qayta qo'yib, Publish bosish kerak.

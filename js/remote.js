@@ -38,8 +38,22 @@
     if (x.uz.st.length !== x.ru.st.length || ["a", "b"].some(r => x.uz.cards[r].length !== x.ru.cards[r].length)) return null;
     return { list: o.list, s: x };
   }
+  // Mavzuli kechalar, maqolalar, massaj va qo'llanmalar
+  const pr = v => arr(v, 2, 2) && isS(v[0]) && isS(v[1]) && v[0].trim() && v[1].trim();
+  const num = (v, a, b) => typeof v === "number" && v >= a && v <= b;
+  const CODE = /^(dice|wheel|mass|match|role|tw|(rom|mas|blind|ice|boss|talk|strip|wall|oral|pose|bath)[34]|qa[123])\*?$/;
+  const ZN = ["", "back", "neck", "upper", "lower", "arms", "legs", "feet", "all", "head"];
+  const gstep = (x, z) => x && num(x.m, 1, 30) && pr(x.t) && pr(x.x) && (!z || x.z == null || ZN.includes(x.z));
+  const CT = {
+    set: x => pr(x.uz) && pr(x.ru) && arr(x.ph, 1, 6) && x.ph.every(p => arr(p, 1, 14) && p.every(t => typeof t === "string" ? CODE.test(t) : arr(t, 4, 4) && isS(t[0]) && isS(t[1]) && t[0].trim() && t[1].trim() && num(t[2], 1, 30) && (t[3] === 0 || t[3] === 1))) && (x.blind == null || x.blind === 1 || x.blind === 2),
+    art: x => ["rel", "int", "hlth"].includes(x.c) && !!(window.ART || {})[x.art] && num(x.min, 1, 60) && ["uz", "ru"].every(l => x[l] && isS(x[l].t) && x[l].t.trim() && isS(x[l].d) && arr(x[l].p, 1, 40) && x[l].p.every(q => q && isS(q.h) && isS(q.x, 6000) && q.x.trim())) && x.uz.p.length === x.ru.p.length,
+    gm: x => pr(x.t) && pr(x.d) && arr(x.steps, 1, 24) && x.steps.every(t => gstep(t, 1)),
+    gg: x => pr(x.t) && pr(x.d) && (x.intro == null || pr(x.intro)) && arr(x.steps, 1, 24) && x.steps.every(t => gstep(t)),
+    gb: x => pr(x.intro) && pr(x.done) && arr(x.steps, 1, 24) && x.steps.every(t => gstep(t, 1))
+  };
+  const ct = o => o && CT[o.t] && o.s && (o.t === "gb" || (ID.test(o.s.id) && isS(o.s.e, 12))) && CT[o.t](o.s) ? o : null;
   function parse(j) {
-    const out = { v: 0, add: [], edit: [], hide: [], ann: [], sc: [], schide: [] };
+    const out = { v: 0, add: [], edit: [], hide: [], ann: [], sc: [], schide: [], ct: [], cthide: [], cp: { ed: {}, add: [], hide: [] } };
     if (!j || typeof j !== "object") return out;
     out.v = +j.v || 0;
     out.add = (Array.isArray(j.add) ? j.add : []).map(card).filter(Boolean).slice(0, 2000);
@@ -49,10 +63,18 @@
       .map(a => ({ id: a.id, uz: a.uz.trim(), ru: a.ru.trim(), until: typeof a.until === "string" ? a.until : "" })).slice(0, 5);
     out.sc = (Array.isArray(j.sc) ? j.sc : []).map(scene).filter(Boolean).slice(0, 60);
     out.schide = (Array.isArray(j.schide) ? j.schide : []).filter(x => typeof x === "string" && x.length <= 12).slice(0, 100);
+    out.ct = (Array.isArray(j.ct) ? j.ct : []).map(ct).filter(Boolean).slice(0, 200);
+    out.cthide = (Array.isArray(j.cthide) ? j.cthide : []).filter(h => h && CT[h.t] && typeof h.id === "string" && h.id.length <= 12).slice(0, 200);
+    const cp = j.cp && typeof j.cp === "object" ? j.cp : {};
+    if (cp.ed && typeof cp.ed === "object") Object.keys(cp.ed).forEach(k => { if (/^\d{1,3}$/.test(k) && pr(cp.ed[k])) out.cp.ed[k] = cp.ed[k]; });
+    out.cp.add = (Array.isArray(cp.add) ? cp.add : []).filter(c => pr(c) && c[0].length <= 160 && c[1].length <= 160).slice(0, 200);
+    out.cp.hide = (Array.isArray(cp.hide) ? cp.hide : []).filter(i => Number.isInteger(i) && i >= 0 && i < 1000);
     return out;
   }
 
   // Saqlangan nusxani kartalar va senariylarga qo'llash (ilova ishga tushishidan oldin va yangisi kelganda)
+  // Kuponlar raqami (tartibi) bo'yicha saqlanadi: shuning uchun asl ro'yxat o'zgarmaydi, yangilari oxiriga qo'shiladi, yashirilgani faqat tanlovdan olinadi
+  const CP0 = (window.COUPONS || []).map(c => c.slice());
   let R = parse((read() || {}).j);
   apply(R);
   function apply(R) {
@@ -76,6 +98,26 @@
       } else { SC.push(x); SL[list].push(row(x)); }
     }
     R.schide.forEach(unlist);
+  }
+  // Kuponlar
+  if (window.COUPONS) {
+    const K = window.COUPONS; K.length = 0; CP0.forEach(c => K.push(c.slice()));
+    Object.keys(R.cp.ed).forEach(i => { if (K[+i]) K[+i] = R.cp.ed[i]; });
+    R.cp.add.forEach(c => K.push(c));
+    window.COUPONS_HIDE = new Set(R.cp.hide);
+  }
+  // Mavzuli kechalar (t:set), maqolalar (art), massaj dasturlari (gm), qo'llanmalar (gg), vanna massaji (gb)
+  const G = window.GUIDES || {};
+  const LST = { set: () => window.SETS, art: () => window.ARTICLES, gm: () => G.massage && G.massage.progs, gg: () => G.guide && G.guide.progs };
+  for (const { t, s: x } of R.ct) {
+    if (t === "gb") { if (G.bathm) Object.assign(G.bathm, x); continue; }
+    const L = LST[t] && LST[t](); if (!L) continue;
+    const i = L.findIndex(c => c.id === x.id);
+    if (i >= 0) { const o = L[i]; Object.keys(o).forEach(k => delete o[k]); Object.assign(o, x); } else L.push(x);
+  }
+  for (const { t, id } of R.cthide) {
+    const L = LST[t] && LST[t](); if (!L || (t === "gm" && id === "relax")) continue;
+    const i = L.findIndex(c => c.id === id); if (i >= 0 && L.length > 1) L.splice(i, 1);
   }
   }
 
