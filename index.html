@@ -7,7 +7,7 @@
 <meta name="claude:search" content="Ikkimiz — er-xotin uchun romantik karta o'yini, o'zbek (lotin va kirill) va rus tillarida. Karta tortiladi, ko'z bog'lash rejimi, yumshoqdan qizg'inga tartibi va kalendar xotirasi bor. To'q qizil-vino rangli, sham yorug'idek tungi dizayn. Couples game, truth or dare kabi.">
 
 <meta name="description" content="Ikkimiz — er-xotin uchun romantik kecha o'yini.">
-<meta name="theme-color" content="#2a0a14">
+<meta name="theme-color" content="#140c1c">
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
@@ -29,6 +29,18 @@
   </div>
 </div>
 
+<!-- PIN qulf -->
+<div class="cover gate lock" id="lock" hidden>
+  <div class="box">
+    <img class="logo" src="icons/icon-192.png" alt="">
+    <p class="txt" id="lkt"></p>
+    <div class="pdots" id="lkd"></div>
+    <p class="perr" id="lke"></p>
+    <div class="pad" id="lkp"></div>
+    <button class="no" id="lkf"></button>
+  </div>
+</div>
+
 <!-- 18+ tasdiq oynasi -->
 <div class="cover gate" id="gate" hidden>
   <div class="box">
@@ -40,6 +52,16 @@
     <button class="go" id="gyes" data-t="gateYes"></button>
     <button class="no" id="gno" data-t="gateNo"></button>
     <p class="foot"><span data-t="gatePrivacy"></span> <a id="gprivacy" href="privacy.html" data-t="privacy"></a></p>
+  </div>
+</div>
+
+<!-- Tanishtiruv: 3 ekran (bir marta) -->
+<div class="cover gate onb" id="onb" hidden>
+  <div class="box">
+    <div class="onbs" id="onbs"></div>
+    <div class="odots" id="odots"></div>
+    <button class="go" id="onext"></button>
+    <button class="no" id="oskip" data-t="onbSkip"></button>
   </div>
 </div>
 
@@ -71,6 +93,7 @@
     <!-- 1. Bugun -->
     <section class="htab" id="tab-today">
       <p class="hello" id="hello"></p>
+      <div class="vrow"><p class="vq" data-t="vibeQ"></p><button type="button" class="vnext" id="vnext" data-t="vibeNext"></button></div>
       <div class="seg mood" id="mood"></div>
       <div class="today" id="today"></div>
       <div class="dots" id="dots"></div>
@@ -165,6 +188,7 @@
       <div class="seg" id="snd"></div>
     </div>
     <button class="more" id="openlim"><span data-t="limitsBtn"></span><span aria-hidden="true">›</span></button>
+    <button class="more" id="openlock"><span id="lockst"></span><span aria-hidden="true">›</span></button>
     <button class="more" id="opencontact"><span data-t="sContact"></span><span aria-hidden="true">›</span></button>
     <a class="more" id="adminlink" href="admin.html" hidden><span data-t="sAdminDemo"></span><span aria-hidden="true">›</span></a>
     <div class="cal">

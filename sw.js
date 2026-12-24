@@ -1,5 +1,5 @@
 // Ikkimiz — internetsiz ishlash. Yangi versiya chiqqanda VERSION ni o'zgartiring.
-const VERSION = "ikkimiz-v42";
+const VERSION = "ikkimiz-v43";
 const FILES = [
   "./", "index.html", "privacy.html", "manifest.webmanifest",
   "css/app.css", "css/fonts.css",
@@ -7,8 +7,8 @@ const FILES = [
   "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "icons/apple-touch-icon.png", "icons/favicon.svg",
   "fonts/NunitoSans-cyrillic-20827b.woff2", "fonts/NunitoSans-cyrillic-ext-f5807b.woff2",
   "fonts/NunitoSans-latin-9ad6ba.woff2", "fonts/NunitoSans-latin-ext-619281.woff2",
-  "fonts/PlayfairDisplay-cyrillic-742f86.woff2", "fonts/PlayfairDisplay-latin-1eae3c.woff2",
-  "fonts/PlayfairDisplay-latin-ext-06cc85.woff2"
+  "fonts/CormorantGaramond-cyrillic-ext-c18dbd.woff2", "fonts/CormorantGaramond-cyrillic-ac78c6.woff2",
+  "fonts/CormorantGaramond-latin-ext-a9e49e.woff2", "fonts/CormorantGaramond-latin-74db05.woff2"
 ];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting()));
