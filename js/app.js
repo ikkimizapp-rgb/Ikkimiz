@@ -1839,6 +1839,11 @@ ${roles}${opt ? `<p class="gfree">${opt}</p>` : ""}${RS.p2 ? `<p class="gfree">�
     $("safew").hidden = !showSafe;
     if (showSafe) $("safew").innerHTML = T("safeShow").replace("{w}", esc(S.lang === "uz-cyrl" ? window.toCyr(sw) : sw));
   }
+  // Almashtirgich (iPhone uslubida): S[id] — "1" yoqilgan, "0" o'chirilgan
+  function swt(id, after) {
+    const el = $(id); el.setAttribute("aria-checked", S[id] === "1");
+    el.onclick = () => { S[id] = S[id] === "1" ? "0" : "1"; saveS(); el.setAttribute("aria-checked", S[id] === "1"); after && after(); };
+  }
   function seg(id, list, key, after) {
     const el = $(id);
     el.innerHTML = list.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${S[key] == v}">${esc(l)}</button>`).join("");
@@ -1852,19 +1857,26 @@ ${roles}${opt ? `<p class="gfree">${opt}</p>` : ""}${RS.p2 ? `<p class="gfree">�
   function renderSettings() {
     const LANGS = [["uz", "O'zbek"], ["uz-cyrl", "Ўзбек"], ["ru", "Русский"]];
     seg("lang", LANGS, "lang", applyLang);
-    $("lockst").textContent = T(LK ? "lkOn" : "lkOff");
+    // Er-xotin kartasi va qator qiymatlari
+    $("uav1").textContent = nm(1).slice(0, 1).toUpperCase(); $("uav2").textContent = nm(2).slice(0, 1).toUpperCase();
+    $("unames").textContent = T("sPair").replace("{a}", nm(1)).replace("{b}", nm(2));
+    $("upair").textContent = pairStatus().split(" · ")[0]; $("upair").classList.toggle("on", paired());
+    $("openlock").setAttribute("aria-checked", !!LK);
+    const nOff = S.off.length; $("limval").textContent = nOff ? T("sLimOff").replace("{n}", nOff) : T("sLimAll");
+    const sw = (S.safe || "").trim(); $("safeval").textContent = sw ? "«" + (S.lang === "uz-cyrl" ? window.toCyr(sw) : sw) + "»" : T("sNone");
+    $("mineval").textContent = MINE.length ? T("sMineN").replace("{n}", MINE.length) : T("sNone");
     seg("me", [["1", T("meHusband")], ["2", T("meWife")]], "me");
     seg("who", [["turn", T("byTurn")], ["1", nm(1)], ["2", nm(2)]], "who", () => { renderTurn(); });
     seg("bl", [["1", nm(1)], ["2", nm(2)]], "bl", () => { renderTurn(); renderCal(); if (cur && cur.s === "blind") { curPeople = people(); renderCard(false); } });
     seg("ord", [["0", T("random")], ["1", T("softToHot")]], "ord");
-    seg("tmr", [["1", T("on")], ["0", T("off")]], "tmr", () => { $("timer").hidden = S.tmr !== "1"; if (S.tmr !== "1") stopT(); });
-    seg("snd", [["1", T("on")], ["0", T("off")]], "snd");
+    swt("tmr", () => { $("timer").hidden = S.tmr !== "1"; if (S.tmr !== "1") stopT(); });
+    swt("snd");
     $("whobox").hidden = S.mode === "blind" || S.mode === "guide";
     $("timer").hidden = S.tmr !== "1" || game().type === "guide";
     $("blindbox").hidden = S.mode !== "blind";
     $("sub").textContent = T(S.mode === "blind" ? "subBlind" : S.mode === "main" ? "subMain" : "gd_" + S.mode);
     $("draw").innerHTML = T(game().btn);
-    $("calnote").parentNode.hidden = game().type !== "cards";
+    $("calnote").closest(".srow").hidden = game().type !== "cards";
     $("ordbox").hidden = game().type !== "cards";
     renderMusic(); renderGuideBtns(); renderMatchBtns();
     renderCal(); renderHome(); renderLimits();
@@ -2264,7 +2276,7 @@ ${roles}${opt ? `<p class="gfree">${opt}</p>` : ""}${RS.p2 ? `<p class="gfree">�
       for (const s of SHEETS) $(s).hidden = s !== id;
       $("gear").setAttribute("aria-expanded", id === "sheet");
       $("mus").setAttribute("aria-expanded", id === "music");
-      if (id === "sheet") renderCal();
+      if (id === "sheet") { renderSettings(); $("namesbox").hidden = true; $("uedit").setAttribute("aria-expanded", false); $("sheet").scrollTop = 0; }
       if (id === "limits") renderLimits();
     };
     $("gear").onclick = () => open($("sheet").hidden ? "sheet" : null);
@@ -2309,6 +2321,9 @@ ${roles}${opt ? `<p class="gfree">${opt}</p>` : ""}${RS.p2 ? `<p class="gfree">�
     $("hmus").onclick = () => open("music");
     $("done").onclick = () => open(null);
     $("openlim").onclick = () => open("limits");
+    $("opensafe").onclick = () => { open("limits"); limHome = false; setTimeout(() => $("safe").focus(), 50); };
+    $("openmine").onclick = () => { open("limits"); limHome = false; setTimeout(() => $("newcard").scrollIntoView({ block: "center" }), 50); };
+    $("uedit").onclick = () => { const b = $("namesbox"), o = b.hidden; b.hidden = !o; $("uedit").setAttribute("aria-expanded", o); if (o) $("n1").focus(); };
     $("mus").onclick = () => open($("music").hidden ? "music" : null);
     $("musdone").onclick = () => open(null);
     $("vol").oninput = () => { S.vol = +$("vol").value; saveS(); if (mNode) mNode.gain.setTargetAtTime(S.vol / 100 * 0.6, AC.currentTime, 0.1); };
@@ -2375,7 +2390,7 @@ ${roles}${opt ? `<p class="gfree">${opt}</p>` : ""}${RS.p2 ? `<p class="gfree">�
     twoTap("banclr", () => { BAN = new Set(); store("blocked", []); });
     let arm = 0;
     $("calclr").onclick = () => {
-      if (!arm) { arm = 1; $("calclr").textContent = T("calSure"); setTimeout(() => { arm = 0; $("calclr").textContent = T("calClear"); }, 3000); return; }
+      if (!arm) { arm = 1; $("calclr").textContent = T("calSure"); setTimeout(() => { arm = 0; $("calclr").textContent = T("calClr2"); }, 3000); return; }
       arm = 0; CAL = {}; store(CALK, CAL); $("calclr").textContent = T("calDone"); renderCal();
     };
     // Ochilish ekranini yopish

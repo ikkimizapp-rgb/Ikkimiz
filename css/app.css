@@ -658,3 +658,48 @@ input,textarea{font-size:17px}
 .gcard{display:flex;flex-direction:column;justify-content:flex-start;gap:4px}
 .gcard .ic{position:relative;top:auto;left:auto;flex:none;margin-bottom:auto}
 .gcard b{margin-top:10px}
+/* ===== Sozlamalar: bo'limli ko'rinish ===== */
+.panel.sheet.sset{gap:0;padding:16px 14px 20px;background:#140c1c;border:1px solid var(--line)}
+.sset .shd{display:flex;align-items:center;justify-content:space-between;margin:0 4px 14px}
+.sset .shd h2{margin:0;font:700 32px/1 "Cormorant Garamond",serif}
+.sset .x{width:44px;height:44px;min-height:0;padding:0;border-radius:50%;background:#22172e;display:grid;place-items:center;flex:none}
+.sset .x svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round}
+.ucard{display:flex;align-items:center;flex-wrap:wrap;gap:12px 0;padding:14px;border-radius:22px;background:linear-gradient(135deg,#3a2850,#22172e);border:1px solid rgba(232,194,122,.3);margin-bottom:22px}
+.uav{display:flex;align-items:center;flex:none}
+.uav i{width:46px;height:46px;border-radius:50%;background:var(--gold);color:var(--on);font:700 23px/46px "Cormorant Garamond",serif;font-style:normal;text-align:center}
+.uav i.w{background:#c9bcd9}
+.uh{width:32px;height:32px;margin:0 -6px;z-index:1;border-radius:50%;background:#2a1d3a;display:grid;place-items:center}
+.uh svg{width:20px;height:20px;fill:var(--gold)}
+.ut{flex:1;min-width:0;display:grid;gap:3px;margin-left:12px}
+.ut b{font:700 23px/1.1 "Cormorant Garamond",serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ut span{font-size:13.5px;color:var(--mut);display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ut span::before{content:"";width:8px;height:8px;border-radius:50%;background:#9e8fb3;flex:none}
+.ut span.on::before{background:#6fd08c}
+.ued{width:42px;height:42px;min-height:0;padding:0;border-radius:50%;border:1px solid rgba(232,194,122,.45);background:none;display:grid;place-items:center;flex:none}
+.ued svg{width:18px;height:18px;fill:none;stroke:var(--gold);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.ued[aria-expanded=true]{background:rgba(232,194,122,.15)}
+.ucard .names{width:100%}
+.sset .sh{font-size:13px;font-weight:800;letter-spacing:.09em;color:var(--gold);margin:0 6px 8px}
+.sbox{background:#1f1529;border:1px solid rgba(232,194,122,.16);border-radius:20px;padding:4px 14px;margin-bottom:22px}
+.sbox>div[hidden]{display:none}
+.srow{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:6px 0;background:none;border:0;border-radius:0;border-bottom:1px solid rgba(255,255,255,.07);color:var(--ink);text-align:start;text-decoration:none;font:inherit}
+.sbox>.srow:last-child,.sbox>:last-child>.srow:last-child{border-bottom:0}
+.srow.col{border-bottom:0;min-height:50px}
+.srow .ri{width:38px;height:38px;border-radius:12px;background:rgba(232,194,122,.1);display:grid;place-items:center;flex:none}
+.srow .ri svg{width:21px;height:21px;fill:none;stroke:var(--gold);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.srow .rt{flex:1;min-width:0;display:grid;gap:2px;font-size:17px;font-weight:700}
+.srow .rt b{font-size:17px;font-weight:700}
+.srow .rt small{font-size:13.5px;color:var(--mut);font-weight:600}
+.srow em{font-style:normal;font-size:15px;color:var(--mut);flex:none;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srow .chv{width:18px;height:18px;flex:none;fill:none;stroke:#9e8fb3;stroke-width:2.2;stroke-linecap:round}
+.srow .tg{width:52px;height:32px;border-radius:16px;background:#3a2d4a;position:relative;flex:none;transition:background .2s}
+.srow .tg::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#c9bcd9;transition:left .2s,background .2s}
+.srow[aria-checked=true] .tg{background:var(--gold)}
+.srow[aria-checked=true] .tg::after{left:23px;background:var(--on)}
+.sbox .seg{background:#140c1c;border-radius:16px;padding:4px;gap:4px;margin:0 0 12px;flex-wrap:nowrap}
+.sbox .seg button{border:0;background:none;color:#d6cbe3;border-radius:12px;min-height:44px;font-size:15px;font-weight:700;padding:0 4px}
+.sbox .seg button[aria-pressed=true]{background:var(--gold);color:var(--on)}
+.srow.cal{border-radius:0;padding:6px 0}
+.srow.cal #calclr{min-height:36px;padding:0 12px;font-size:13.5px;font-weight:700;background:rgba(255,255,255,.08);color:var(--mut);border-radius:12px;flex:none}
+.srow.cal small b{color:var(--ink)}
+.srow.cal small{font-size:12.5px}.sbox .seg button{font-size:14.5px;line-height:1.15}
