@@ -25,6 +25,15 @@ service cloud.firestore {
       allow get: if signed() && me() == uid;
     }
 
+    // Admin paneldan chiqarilgan kontent: ilova faqat pub/app hujjatini o'qiydi (hamma uchun ochiq, faqat admin yozadi)
+    match /pub/{d} {
+      allow read: if true;
+      allow write: if admin();
+    }
+    // Kontent qoralamalari (kartalar, e'lonlar) — faqat admin
+    match /cards/{id} { allow read, write: if admin(); }
+    match /ann/{id} { allow read, write: if admin(); }
+
     // Foydalanuvchi: juftligi, e-mail, ro'yxatdan o'tgan va oxirgi kirgan kun (admin ko'radi); blk — faqat admin qo'yadi
     match /users/{uid} {
       function pairOk() { return !('pair' in request.resource.data) || request.resource.data.pair == null || (str(request.resource.data.pair, 40) && member(request.resource.data.pair)); }

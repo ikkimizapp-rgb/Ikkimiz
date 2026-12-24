@@ -1928,6 +1928,15 @@ ${roles}${opt ? `<p class="gfree">${opt}</p>` : ""}${RS.p2 ? `<p class="gfree">â
   }
   const tile = id => `<button type="button" class="tile" data-go="${id}" style="--t:${TINT[id]}">${icon(id)}<b>${esc(T(id === "limits" ? "limitsBtn" : "g_" + id))}</b><span>${esc(T("gd_" + id))}</span></button>`;
   function daySeed() { let h = 7; for (const ch of dayKey()) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; }
+  // ===== Admin e'lonlari ("Bugun" sahifasida; yopilgani qayta chiqmaydi) =====
+  function annRender() {
+    const el = $("ann"), R = window.REMOTE; if (!el || !R) return;
+    const dis = load("anndis", []), a = R.ann.find(x => !dis.includes(x.id));
+    el.hidden = !a; if (!a) { el.innerHTML = ""; return; }
+    const t = S.lang === "ru" ? a.ru : S.lang === "uz-cyrl" ? window.toCyr(a.uz) : a.uz;
+    el.innerHTML = `<span class="ai" aria-hidden="true">ðŸ“¢</span><p>${esc(t)}</p><button type="button" class="ax" aria-label="${esc(T("close"))}">âœ•</button>`;
+    el.querySelector(".ax").onclick = () => { store("anndis", dis.concat(a.id).slice(-30)); annRender(); };
+  }
   // ===== Fonga o'tganda ekranni yashirish (ochiq ilovalar ro'yxatida matn ko'rinmasin) =====
   function privOff() { if (S.hide !== "1") document.documentElement.classList.remove("priv"); }
   function privInit() {
@@ -2068,7 +2077,7 @@ ${roles}${opt ? `<p class="gfree">${opt}</p>` : ""}${RS.p2 ? `<p class="gfree">â
     helloPaint();
     $("vnext").onclick = () => { S.vofs = (S.vofs || 0) + 1; saveS(); renderHome(); $("today").scrollLeft = 0; };
     seg("mood", [["soft", T("moodSoft")], ["mid", T("moodMid")], ["hot", T("moodHot")]], "vibe", () => { S.mood = S.vibe === "soft" ? "soft" : "hot"; S.vofs = 0; saveS(); $("today").scrollLeft = 0; renderHome(); renderCal(); if (cur && !allowed(cur) && !cur.gen) { cur = null; renderCard(false); } });
-    paintNights(); rateRender();
+    paintNights(); rateRender(); annRender();
     $("hprivacy").href = "privacy.html#" + S.lang;
   }
   function paintNights() {
@@ -2498,6 +2507,7 @@ ${roles}${opt ? `<p class="gfree">${opt}</p>` : ""}${RS.p2 ? `<p class="gfree">â
     const sp = $("splash");
     setTimeout(() => { sp.classList.add("out"); setTimeout(() => sp.remove(), 500); lockGate(() => gate(() => onboard(setup))); }, 700);
     pairHook(); rateInit(); privInit();
+    if (window.REMOTE) { window.REMOTE.onUpdate = () => { if (!$("home").hidden) annRender(); }; setTimeout(() => window.REMOTE.sync(), 1500); }
   }
 
   // Internetsiz ishlash (faqat https yoki localhost sahifada)

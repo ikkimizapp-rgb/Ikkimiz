@@ -113,21 +113,21 @@
     ["dash", "📊", "Bosh sahifa", "admin"], ["users", "👥", "Foydalanuvchilar", "admin"],
     ["q", "🤝", "Savollar", "spec"], ["st", "📖", "Hikoyalar", "admin"]
   ];
-  const SOON = [["🃏", "Kartalar"], ["🎭", "Rolli o'yinlar"], ["🌙", "Mavzuli kechalar"], ["💆", "Massaj va qo'llanma"], ["🎟", "Kuponlar"], ["📚", "Maqolalar"]];
+  const SOON = [["🎭", "Rolli o'yinlar"], ["🌙", "Mavzuli kechalar"], ["💆", "Massaj va qo'llanma"], ["🎟", "Kuponlar"], ["📚", "Maqolalar"]];
   function shell() {
     const can = r => V.role === "admin" || r === "spec";
     const badge = k => { const c = C.counts; if (!c) return ""; const n = k === "q" ? c.q : k === "st" ? c.pend + c.rep : 0; return n ? `<em>${n}</em>` : ""; };
     app.innerHTML = `<div class="ap"><nav class="sb">
       <div class="lg"><i>♥</i><div><b>Ikkimiz</b><small>BOSHQARUV</small></div></div>
       ${NAV.filter(n => can(n[3])).map(([k, e, t]) => `<button class="ni${V.view === k ? " on" : ""}" data-nav="${k}">${e} ${t}${badge(k)}</button>`).join("")}
-      ${V.role === "admin" ? `<div class="sg">KONTENT · TEZ ORADA</div>${SOON.map(([e, t]) => `<div class="ni soon">${e} ${t}<small>tez orada</small></div>`).join("")}
-      <div class="sg">BOSHQA · TEZ ORADA</div><div class="ni soon">📢 E'lonlar<small>tez orada</small></div><div class="ni soon">🩺 Mutaxassislar<small>tez orada</small></div>` : ""}
+      ${V.role === "admin" ? `<div class="sg">KONTENT</div><button class="ni${V.view === "cards" ? " on" : ""}" data-nav="cards">🃏 Kartalar</button><button class="ni${V.view === "ann" ? " on" : ""}" data-nav="ann">📢 E'lonlar</button>
+      <div class="sg">TEZ ORADA</div>${SOON.map(([e, t]) => `<div class="ni soon">${e} ${t}</div>`).join("")}<div class="ni soon">🩺 Mutaxassislar</div>` : ""}
       <div class="sp"></div>
       <div class="me"><i>${esc((V.user.email || "?")[0].toUpperCase())}</i><div><b>${esc(V.user.email)}</b><small>${V.role === "admin" ? "Bosh admin" : "Mutaxassis"}</small></div><button id="out" title="Chiqish">Chiqish</button></div>
     </nav><main class="mn" id="mn"></main></div>`;
     app.querySelectorAll("[data-nav]").forEach(b => b.onclick = () => { V.view = b.dataset.nav; V.sel = null; shell(); });
     $("out").onclick = () => auth.signOut();
-    ({ dash, users, q: questions, st: stories })[V.view]();
+    ({ dash, users, q: questions, st: stories, cards, ann: anns })[V.view]();
     if (!C.counts && V.role === "admin") loadCounts().then(() => { if (V.view !== "dash") shell(); }).catch(() => {});
   }
   const M = html => { $("mn").innerHTML = html; };
@@ -404,5 +404,166 @@
       done("O'chirildi");
     });
     chatBox($("sch"), s.tid, { title: "Muallif bilan yozishma" }).catch(e => { $("sch").innerHTML = `<p class="err">${esc(errT(e))}</p>`; });
+  }
+
+  // ================= KONTENT: kartalar va e'lonlar =================
+  // Firestore: cards/{id} — qoralama yoki chiqqan karta (kind: new | edit | hide); ann/{id} — e'lonlar.
+  // «Chiqarish» bosilganda pub/app hujjati qayta yig'iladi: ilova faqat shu bitta hujjatni o'qiydi.
+  const BUILT = (window.CARDS || []).map(c => Object.assign({}, c));
+  const GAME = [["main", "Sevgi kartalari"], ["blind", "Ko'z bog'lash"], ["qa", "Savol-javob"], ["bath", "Dush va vanna"]];
+  const THEME = [["rom", "Romantika"], ["mas", "Massaj"], ["talk", "So'zlar"], ["ice", "Muz va issiqlik"], ["boss", "Buyruqlar"], ["strip", "Yechinish"], ["wall", "Devor yonida"], ["pose", "Pozalar"], ["oral", "Lablar bilan"]];
+  const gameOf = c => c.s === "blind" || c.s === "qa" || c.s === "bath" ? c.s : "main";
+  const gameT = c => (GAME.find(g => g[0] === gameOf(c)) || [, ""])[1];
+  const lvlT = c => c.s === "qa" ? ["", "Yengil", "O'rtacha", "Chuqur"][c.l] || c.l : c.l >= 4 ? "Qizg'in" : "Yumshoq";
+  const nid = () => "a" + Array.from(crypto.getRandomValues(new Uint8Array(7)), x => "abcdefghijkmnpqrstuvwxyz23456789"[x & 31]).join("");
+  // Telefondagi ko'rinish: {a} — Er (bajaruvchi), {b} — Xotin (sherik)
+  const prevT = (t, ru) => esc(t || "").replace(/\{([ab])(?::([^|}]+)\|([^}]+))?\}/g, (m, w, ms_, fm) => ms_ ? (w === "a" ? ms_ : fm) : (w === "a" ? (ru ? "Муж" : "Er") : (ru ? "Жена" : "Xotin")));
+
+  async function rebuild() {
+    const [cs, as] = await Promise.all([db.collection("cards").get(), db.collection("ann").get()]);
+    const add = [], edit = [], hide = [], ann = [], today = day();
+    cs.docs.forEach(d => {
+      const c = d.data(); if (c.st !== "pub") return;
+      if (c.kind === "hide") return hide.push(d.id);
+      const o = { id: d.id, s: c.s, l: c.l, uz: c.uz, ru: c.ru }; if (c.g) o.g = c.g;
+      (c.kind === "edit" ? edit : add).push(o);
+    });
+    as.docs.map(d => ({ id: d.id, ...d.data() })).filter(a => a.st === "pub" && (!a.until || a.until >= today))
+      .sort((a, b) => ms(b.t) - ms(a.t)).slice(0, 5).forEach(a => ann.push({ id: a.id, uz: a.uz, ru: a.ru, until: a.until || "" }));
+    const j = JSON.stringify({ v: Date.now(), add, edit, hide, ann });
+    await db.doc("pub/app").set({ j, at: ts() });
+    return { add: add.length, edit: edit.length, hide: hide.length, ann: ann.length };
+  }
+
+  // ---------- Kartalar ----------
+  const K = { tab: "new", game: "all", q: "", sel: null, form: null, docs: null };
+  async function cards() {
+    M(`<div class="th"><h1>Kartalar</h1></div><div class="cd empty">Yuklanmoqda…</div>`);
+    try {
+      if (!K.docs) { const s = await db.collection("cards").get(); K.docs = new Map(s.docs.map(d => [d.id, d.data()])); }
+    } catch (e) { return fail(e); }
+    const q = K.q.trim().toLowerCase(), gf = c => K.game === "all" || gameOf(c) === K.game, qf = c => !q || (c.uz + " " + c.ru + " " + (c.id || "")).toLowerCase().includes(q);
+    let rows;
+    if (K.tab === "new") rows = [...K.docs].filter(([, c]) => c.kind === "new").map(([id, c]) => ({ id, ...c })).filter(c => gf(c) && qf(c)).sort((a, b) => ms(b.t) - ms(a.t));
+    else rows = BUILT.map(b => { const o = K.docs.get(b.id); return o && o.kind === "edit" ? { ...b, ...o, id: b.id, base: b } : { ...b, base: b, hidden: !!(o && o.kind === "hide" && o.st === "pub"), ovr: o }; }).filter(c => gf(c) && qf(c));
+    const tag = c => c.kind === "new" ? (c.st === "pub" ? `<span class="tg ok">Chiqqan</span>` : `<span class="tg m">Qoralama</span>`)
+      : c.hidden ? `<span class="tg n">Yashirilgan</span>` : c.kind === "edit" ? (c.st === "pub" ? `<span class="tg">Tahrirlangan</span>` : `<span class="tg m">Tahrir qoralamasi</span>`) : `<span class="tg m">${esc(c.id)}</span>`;
+    const nNew = [...K.docs.values()].filter(c => c.kind === "new").length;
+    M(`<div class="th"><h1>Kartalar</h1><div class="r"><button class="bt" id="knew">+ Yangi karta</button></div></div>
+      <div class="seg">${[["new", `Yangi kartalar (${nNew})`], ["built", `Ilovadagi kartalar (${BUILT.length})`]].map(([k, t]) => `<button data-kt="${k}" class="${K.tab === k ? "on" : ""}">${t}</button>`).join("")}</div>
+      <form class="srch" id="kf"><input class="in" id="kq" placeholder="🔍  Matn bo'yicha qidirish…" value="${esc(K.q)}" autocomplete="off">
+      <div class="seg">${[["all", "Hammasi"]].concat(GAME).map(([k, t]) => `<button type="button" data-kg="${k}" class="${K.game === k ? "on" : ""}">${t}</button>`).join("")}</div></form>
+      <div class="g2 ked${K.form ? " two" : ""}">
+        <div class="cd" style="padding:8px;max-height:70vh;overflow:auto">${rows.length ? rows.slice(0, 400).map(c => `<button class="li" data-k="${esc(c.id)}" style="${c.id === K.sel ? "background:rgba(232,194,122,.07)" : ""}">
+          ${tag(c)}<div class="t"><b style="white-space:normal;${c.hidden ? "text-decoration:line-through;opacity:.6" : ""}">${esc(c.uz.slice(0, 120))}</b><small>${gameT(c)} · ${lvlT(c)}${c.g ? " · " + (c.g === "w" ? "xotin bajaradi" : "er bajaradi") : ""}</small></div></button>`).join("")
+          : `<p class="empty">${K.tab === "new" ? "Hali yangi karta yo'q. «+ Yangi karta» tugmasini bosing." : "Topilmadi"}</p>`}</div>
+        ${K.form ? `<div id="ked"></div>` : ""}</div>`);
+    $("knew").onclick = () => { K.sel = null; K.form = { id: null, kind: "new", s: "rom", l: 3, g: "", uz: "", ru: "", st: "draft" }; cards(); };
+    $("kf").onsubmit = e => { e.preventDefault(); K.q = $("kq").value; cards(); };
+    $("mn").querySelectorAll("[data-kt]").forEach(b => b.onclick = () => { K.tab = b.dataset.kt; K.sel = null; K.form = null; cards(); });
+    $("mn").querySelectorAll("[data-kg]").forEach(b => b.onclick = () => { K.game = b.dataset.kg; cards(); });
+    $("mn").querySelectorAll("[data-k]").forEach(b => b.onclick = () => {
+      const c = rows.find(x => x.id === b.dataset.k); K.sel = c.id;
+      K.form = { id: c.id, kind: c.kind === "new" ? "new" : "edit", base: c.base || null, hidden: !!c.hidden, s: c.s, l: c.l, g: c.g || "", uz: c.uz, ru: c.ru, st: c.st || "", ovr: c.kind === "edit" || !!c.hidden };
+      cards();
+    });
+    if (K.form) editor();
+  }
+  function editor() {
+    const F = K.form, el = $("ked"), g = gameOf(F), isB = F.kind === "edit";
+    const lv = g === "qa" ? [[1, "Yengil"], [2, "O'rtacha"], [3, "Chuqur"]] : [[3, "Yumshoq"], [4, "Qizg'in"]];
+    if (!lv.some(x => x[0] === F.l)) F.l = lv[0][0];
+    const segB = (k, list, cur) => `<div class="seg">${list.map(([v, t]) => `<button type="button" data-${k}="${v}" class="${String(cur) === String(v) ? "on" : ""}">${t}</button>`).join("")}</div>`;
+    el.innerHTML = `<div class="cd" style="display:grid;gap:14px">
+      <h3>${isB ? `Ilovadagi karta <span class="tg m">${esc(F.id)}</span>${F.hidden ? ` <span class="tg n">Yashirilgan</span>` : ""}` : F.id ? `Yangi karta ${F.st === "pub" ? `<span class="tg ok">Chiqqan</span>` : `<span class="tg m">Qoralama</span>`}` : "Yangi karta"}</h3>
+      <div class="fl"><label>O'YIN</label>${isB ? `<b>${gameT(F)}</b>` : segB("fg", GAME, g)}</div>
+      ${g === "main" ? `<div class="fl"><label>MAVZU (fon rasmi va chegaralar uchun)</label>${segB("fs", THEME, F.s)}</div>` : ""}
+      <div style="display:flex;gap:18px;flex-wrap:wrap"><div class="fl"><label>DARAJA</label>${segB("fl", lv, F.l)}</div>
+      ${g === "blind" ? `<div class="fl"><label>KIM BAJARADI</label>${segB("fw", [["", "Har kim"], ["w", "Xotin"], ["m", "Er"]], F.g)}</div>` : ""}</div>
+      <div class="fl"><label>O'ZBEKCHA (lotin; kirillcha o'zi yasaladi)</label><textarea class="in" id="fuz" maxlength="700">${esc(F.uz)}</textarea></div>
+      <div class="fl"><label>РУССКИЙ</label><textarea class="in" id="fru" maxlength="700">${esc(F.ru)}</textarea></div>
+      <p class="note"><code>{a}</code> — kartani bajaruvchining ismi, <code>{b}</code> — sherigining ismi. Ruscha: <code>{b:его|её}</code> — sherik erkak bo'lsa birinchisi, ayol bo'lsa ikkinchisi. Matn ochiq-oydin (explicit) bo'lmasin.</p>
+      <div class="cd" style="background:linear-gradient(160deg,#2c1f3a,#1a1024);border-color:rgba(232,194,122,.3)">
+        <small style="color:var(--gold);font-weight:800;letter-spacing:.08em">TELEFONDA · ${esc(gameT(F).toUpperCase())}</small>
+        <p class="serif" id="pv" style="font-size:22px;line-height:1.35;margin:10px 0 6px"></p><p class="note" id="pvr"></p></div>
+      <p class="err" id="ferr"></p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="bt g" id="fdraft">Qoralama saqlash</button><button class="bt" id="fpub">✓ Chiqarish</button>
+        ${isB && F.ovr ? `<button class="bt g" id="freset">↺ Asl holiga qaytarish</button>` : ""}
+        ${isB && !F.hidden ? `<button class="bt d" id="fhide" style="margin-left:auto">🙈 Ilovadan yashirish</button>` : ""}
+        ${!isB && F.id ? `<button class="bt d" id="fdel" style="margin-left:auto">🗑 O'chirish</button>` : ""}
+        <button class="bt g" id="fclose">Yopish</button>
+      </div>
+      <p class="note">«Chiqarish»dan keyin karta foydalanuvchilarda ilovani keyingi ochganda paydo bo'ladi (ko'pi bilan 3 soatda).</p></div>`;
+    const pv = () => { F.uz = $("fuz").value; F.ru = $("fru").value; $("pv").innerHTML = prevT(F.uz) || "<span style='opacity:.4'>Matn shu yerda ko'rinadi</span>"; $("pvr").innerHTML = prevT(F.ru, 1); };
+    pv(); $("fuz").oninput = pv; $("fru").oninput = pv;
+    const pick = (k, fn) => el.querySelectorAll(`[data-${k}]`).forEach(b => b.onclick = () => { pv(); fn(b.dataset[k]); editor(); });
+    pick("fg", v => { F.s = v === "main" ? "rom" : v; F.g = ""; });
+    pick("fs", v => { F.s = v; }); pick("fl", v => { F.l = +v; }); pick("fw", v => { F.g = v; });
+    const check = () => {
+      pv(); const e = !F.uz.trim() ? "O'zbekcha matnni yozing" : !F.ru.trim() ? "Ruscha matnni yozing" : /\{(?![ab](?::[^|}]+\|[^}]+)?\})/.test(F.uz + F.ru) ? "Qavs { } noto'g'ri yozilgan: faqat {a}, {b} yoki {b:его|её}" : "";
+      $("ferr").textContent = e; return !e;
+    };
+    const save = async st => {
+      if (!check()) return;
+      const id = F.id || nid(), o = { kind: F.kind, s: F.s, l: F.l, uz: F.uz.trim(), ru: F.ru.trim(), st, t: ts() };
+      if (F.g && F.s === "blind") o.g = F.g; else o.g = "";
+      await db.doc("cards/" + id).set(o);
+      F.id = id; K.sel = id; K.docs = null;
+      if (st === "pub" || F.st === "pub") await rebuild();
+      F.st = st; F.ovr = F.kind === "edit"; F.hidden = false;
+      toast(st === "pub" ? "Chiqarildi ✓" : "Qoralama saqlandi");
+      if (!isB) K.tab = "new";
+      cards();
+    };
+    const run = fn => async e => { const t = e.target; t.disabled = true; try { await fn(); } catch (x) { $("ferr").textContent = errT(x); } t.disabled = false; };
+    $("fdraft").onclick = run(() => save("draft"));
+    $("fpub").onclick = run(() => save("pub"));
+    $("fclose").onclick = () => { K.form = null; K.sel = null; cards(); };
+    if ($("fhide")) $("fhide").onclick = run(async () => { await db.doc("cards/" + F.id).set({ kind: "hide", st: "pub", t: ts() }); K.docs = null; await rebuild(); toast("Yashirildi"); K.form = null; cards(); });
+    if ($("freset")) $("freset").onclick = run(async () => { await db.doc("cards/" + F.id).delete(); K.docs = null; await rebuild(); toast("Asl holiga qaytarildi"); K.form = null; cards(); });
+    if ($("fdel")) $("fdel").onclick = async e => { if (!armed("fd" + F.id, e.target)) return; await run(async () => { await db.doc("cards/" + F.id).delete(); K.docs = null; await rebuild(); toast("O'chirildi"); K.form = null; cards(); })(e); };
+  }
+
+  // ---------- E'lonlar ----------
+  const A = { sel: null, form: null };
+  async function anns() {
+    M(`<div class="th"><h1>E'lonlar</h1></div><div class="cd empty">Yuklanmoqda…</div>`);
+    let list;
+    try { list = (await db.collection("ann").get()).docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => ms(b.t) - ms(a.t)); } catch (e) { return fail(e); }
+    const live = a => a.st === "pub" && (!a.until || a.until >= day());
+    M(`<div class="th"><h1>E'lonlar</h1><div class="r"><button class="bt" id="anew">+ Yangi e'lon</button></div></div>
+      <p class="note">E'lon ilovaning «Bugun» sahifasida tepada chiqadi. Foydalanuvchi ✕ bosib yopsa, unga qayta ko'rinmaydi. Bir vaqtda bitta e'lon ko'rsatiladi (eng yangisi).</p>
+      <div class="g2 ked${A.form ? " two" : ""}">
+      <div class="cd" style="padding:8px">${list.length ? list.map(a => `<button class="li" data-a="${a.id}" style="${a.id === A.sel ? "background:rgba(232,194,122,.07)" : ""}">
+        <span class="tg ${live(a) ? "ok" : "m"}">${live(a) ? "Ko'rinmoqda" : a.st === "pub" ? "Muddati o'tgan" : "Qoralama"}</span>
+        <div class="t"><b style="white-space:normal">${esc(a.uz.slice(0, 110))}</b><small>${a.until ? "↦ " + lastT(a.until) + " gacha" : "muddatsiz"} · ${dt(a.t)}</small></div></button>`).join("") : `<p class="empty">Hali e'lon yo'q</p>`}</div>
+      ${A.form ? `<div id="aed"></div>` : ""}</div>`);
+    $("anew").onclick = () => { A.sel = null; A.form = { id: null, uz: "", ru: "", until: day(-14), st: "draft" }; anns(); };
+    $("mn").querySelectorAll("[data-a]").forEach(b => b.onclick = () => { const a = list.find(x => x.id === b.dataset.a); A.sel = a.id; A.form = { ...a }; anns(); });
+    if (A.form) annEditor();
+  }
+  function annEditor() {
+    const F = A.form, el = $("aed");
+    el.innerHTML = `<div class="cd" style="display:grid;gap:14px"><h3>${F.id ? "E'lon" : "Yangi e'lon"}</h3>
+      <div class="fl"><label>O'ZBEKCHA (lotin)</label><textarea class="in" id="auz" maxlength="600" placeholder="Masalan: Yangi rolli o'yin qo'shildi — «Tog'dagi dacha» 🏔️">${esc(F.uz)}</textarea></div>
+      <div class="fl"><label>РУССКИЙ</label><textarea class="in" id="aru" maxlength="600">${esc(F.ru)}</textarea></div>
+      <div class="fl"><label>QACHONGACHA KO'RINADI</label><input class="in" type="date" id="aun" value="${esc(F.until || "")}" style="max-width:220px"></div>
+      <div class="ann-pv" style="display:flex;gap:10px;padding:12px 14px;border-radius:18px;background:rgba(232,194,122,.12);border:1px solid rgba(232,194,122,.4)"><span>📢</span><p id="apv" style="margin:0;flex:1;font-weight:600;white-space:pre-line"></p><span style="opacity:.6">✕</span></div>
+      <p class="err" id="aerr"></p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="bt g" id="adraft">Qoralama saqlash</button><button class="bt" id="apub">✓ Chiqarish</button>
+      ${F.id && F.st === "pub" ? `<button class="bt g" id="astop">⏸ To'xtatish</button>` : ""}${F.id ? `<button class="bt d" id="adel" style="margin-left:auto">🗑 O'chirish</button>` : ""}<button class="bt g" id="aclose">Yopish</button></div></div>`;
+    const pv = () => { F.uz = $("auz").value; F.ru = $("aru").value; F.until = $("aun").value; $("apv").textContent = F.uz || "E'lon matni shu yerda ko'rinadi"; };
+    pv(); $("auz").oninput = pv;
+    const save = async st => {
+      pv(); if (!F.uz.trim() || !F.ru.trim()) { $("aerr").textContent = "Ikkala tilda ham matn yozing"; return; }
+      const id = F.id || nid(); await db.doc("ann/" + id).set({ uz: F.uz.trim(), ru: F.ru.trim(), until: F.until || "", st, t: ts() });
+      await rebuild(); A.sel = id; A.form = null; toast(st === "pub" ? "E'lon chiqdi ✓" : st === "stop" ? "To'xtatildi" : "Saqlandi"); anns();
+    };
+    const run = fn => async e => { const t = e.target; t.disabled = true; try { await fn(); } catch (x) { $("aerr").textContent = errT(x); } t.disabled = false; };
+    $("adraft").onclick = run(() => save("draft")); $("apub").onclick = run(() => save("pub"));
+    if ($("astop")) $("astop").onclick = run(() => save("draft"));
+    $("aclose").onclick = () => { A.form = null; A.sel = null; anns(); };
+    if ($("adel")) $("adel").onclick = async e => { if (!armed("ad" + F.id, e.target)) return; await run(async () => { await db.doc("ann/" + F.id).delete(); await rebuild(); A.form = null; toast("O'chirildi"); anns(); })(e); };
   }
 })();

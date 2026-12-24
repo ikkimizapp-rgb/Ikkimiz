@@ -56,3 +56,9 @@ Birinchi sozlash (bir marta, Firebase Console'da):
 Admin ko'radi: akkaunt e-maili, ro'yxatdan o'tgan va oxirgi kirgan kun, juftlik holati, hikoyalar, mutaxassisga savollar.
 Admin ko'rmaydi: xatlar, kuponlar, sanalar, baholar (shifrlangan), hikoya va savol muallifi kimligi.
 Hisobni butunlay o'chirishda kirish akkauntining o'zi Authentication bo'limida qo'lda o'chiriladi.
+
+### Kartalar va e'lonlar (admin panel)
+- **Kartalar:** yangi karta qo'shish, ilovadagi kartani tahrirlash yoki yashirish. «Chiqarish» bosilganda `pub/app` hujjati qayta yig'iladi.
+- **E'lonlar:** «Bugun» sahifasining tepasida chiqadi, muddat qo'yish mumkin.
+- Ilova `pub/app` ni 3 soatda bir marta o'qiydi va telefonda saqlaydi (internetsiz ham ishlaydi). Foydalanuvchi haqida hech narsa yuborilmaydi.
+- `firestore.rules` yangilanganda uni Firebase Console → Firestore → Rules ga qayta qo'yib, Publish bosish kerak.

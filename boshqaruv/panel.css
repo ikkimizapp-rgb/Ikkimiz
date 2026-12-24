@@ -103,3 +103,7 @@ tr.sel td{background:rgba(232,194,122,.07)!important}
 .ni.soon small{display:none}
 .ni.soon{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .login .err:empty,.login .okm:empty{display:none}
+/* Kontent muharriri */
+.g2.ked{grid-template-columns:1fr;align-items:start}
+.g2.ked.two{grid-template-columns:1fr 1.25fr}
+@media (max-width:900px){.g2.ked.two{grid-template-columns:1fr}.g2.ked.two>:first-child{max-height:38vh!important}}
