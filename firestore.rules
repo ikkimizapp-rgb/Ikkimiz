@@ -33,6 +33,7 @@ service cloud.firestore {
     // Kontent qoralamalari (kartalar, e'lonlar) — faqat admin
     match /cards/{id} { allow read, write: if admin(); }
     match /ann/{id} { allow read, write: if admin(); }
+    match /scenes/{id} { allow read, write: if admin(); }
 
     // Foydalanuvchi: juftligi, e-mail, ro'yxatdan o'tgan va oxirgi kirgan kun (admin ko'radi); blk — faqat admin qo'yadi
     match /users/{uid} {

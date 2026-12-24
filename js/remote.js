@@ -19,8 +19,27 @@
     if (c.s === "blind" && (c.g === "w" || c.g === "m")) o.g = c.g;
     return o;
   }
+  // Rolli o'yin senariysini tekshirish: asosiy tuzilma to'g'ri bo'lmasa, ilova uni umuman olmaydi
+  const isS = (v, n) => typeof v === "string" && v.length <= (n || 3000);
+  const arr = (v, a, b) => Array.isArray(v) && v.length >= a && v.length <= b;
+  function lang(L, hid) {
+    if (!L || !["t", "d", "ra", "rb", "set", "rule"].every(k => isS(L[k]) && L[k].trim())) return false;
+    if (!L.cards || !["a", "b"].every(r => arr(L.cards[r], 1, 8) && L.cards[r].every(c => c && isS(c.c) && isS(c.g) && isS(c.l) && (c.gs == null || isS(c.gs))))) return false;
+    if (!arr(L.st, hid ? 4 : 3, 10) || !L.st.every(x => x && isS(x.t) && isS(x.x) && arr(x.s, 2, 2) && (x.s[0] === "a" || x.s[0] === "b") && isS(x.s[1]) && +x.m >= 1 && +x.m <= 30
+      && (!x.ch || (isS(x.ch.q) && arr(x.ch.o, 2, 4) && x.ch.o.every(o => arr(o, 2, 2) && isS(o[0]) && isS(o[1])))))) return false;
+    if (L.tw != null && !(arr(L.tw, 0, 12) && L.tw.every(t => t && isS(t.x) && (t.to == null || t.to === "a" || t.to === "b")))) return false;
+    return !!L.end && ["soft", "hot", "fail"].every(k => isS(L.end[k]) && L.end[k].trim());
+  }
+  function scene(o) {
+    const x = o && o.s;
+    if (!x || !ID.test(x.id) || !isS(x.e, 12) || !(window.ART || {})[x.art] || (o.list !== "main" && o.list !== "hidden")) return null;
+    const hid = o.list === "hidden";
+    if (!lang(x.uz, hid) || !lang(x.ru, hid)) return null;
+    if (x.uz.st.length !== x.ru.st.length || ["a", "b"].some(r => x.uz.cards[r].length !== x.ru.cards[r].length)) return null;
+    return { list: o.list, s: x };
+  }
   function parse(j) {
-    const out = { v: 0, add: [], edit: [], hide: [], ann: [] };
+    const out = { v: 0, add: [], edit: [], hide: [], ann: [], sc: [], schide: [] };
     if (!j || typeof j !== "object") return out;
     out.v = +j.v || 0;
     out.add = (Array.isArray(j.add) ? j.add : []).map(card).filter(Boolean).slice(0, 2000);
@@ -28,6 +47,8 @@
     out.hide = (Array.isArray(j.hide) ? j.hide : []).filter(x => typeof x === "string" && x.length <= 12).slice(0, 2000);
     out.ann = (Array.isArray(j.ann) ? j.ann : []).filter(a => a && ID.test(a.id) && str(a.uz, 600) && str(a.ru, 600))
       .map(a => ({ id: a.id, uz: a.uz.trim(), ru: a.ru.trim(), until: typeof a.until === "string" ? a.until : "" })).slice(0, 5);
+    out.sc = (Array.isArray(j.sc) ? j.sc : []).map(scene).filter(Boolean).slice(0, 60);
+    out.schide = (Array.isArray(j.schide) ? j.schide : []).filter(x => typeof x === "string" && x.length <= 12).slice(0, 100);
     return out;
   }
 
@@ -37,6 +58,23 @@
   for (const e of R.edit) { const i = have.get(e.id); if (i != null) Object.assign(C[i], e); }
   for (const a of R.add) if (!have.has(a.id)) { C.push(a); have.set(a.id, C.length - 1); }
   if (R.hide.length) { const h = new Set(R.hide); for (let i = C.length - 1; i >= 0; i--) if (h.has(C[i].id)) C.splice(i, 1); }
+
+  // Rolli o'yinlar: tahrirlangan senariy o'rniga qo'yiladi, yangisi ro'yxatga qo'shiladi, yashirilgani ro'yxatdan olinadi
+  const SC = window.SCENES, SL = window.SCENE_LIST;
+  if (SC && SL) {
+    const row = x => [x.id, x.e, x.uz.t, x.ru.t];
+    const unlist = id => ["main", "hidden"].forEach(k => { const i = SL[k].findIndex(r => r[0] === id); if (i >= 0) SL[k].splice(i, 1); });
+    for (const { list, s: x } of R.sc) {
+      const i = SC.findIndex(c => c.id === x.id);
+      if (list === "hidden") x.hidden = 1; else delete x.hidden;
+      if (i >= 0) {
+        const old = SC[i]; Object.keys(old).forEach(k => delete old[k]); Object.assign(old, x);
+        let done = false; ["main", "hidden"].forEach(k => SL[k].forEach((r, j) => { if (r[0] === x.id) { if (k === list) { SL[k][j] = row(x); done = true; } else SL[k].splice(j, 1); } }));
+        if (!done) SL[list].push(row(x));
+      } else { SC.push(x); SL[list].push(row(x)); }
+    }
+    R.schide.forEach(unlist);
+  }
 
   const today = () => new Date().toISOString().slice(0, 10);
   window.REMOTE = {
