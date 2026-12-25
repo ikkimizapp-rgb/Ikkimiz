@@ -171,8 +171,8 @@
     ["q", "🤝", "Savollar", "spec"], ["st", "📖", "Hikoyalar", "admin"]
   ];
   const KON = [["cards", "🃏", "Kartalar"], ["role", "🎭", "Rolli o'yinlar"], ["sets", "🌙", "Mavzuli kechalar"], ["guides", "💆", "Massaj va qo'llanma"], ["cp", "🎟", "Kuponlar"], ["arts", "📚", "Maqolalar"], ["ann", "📢", "E'lonlar"]];
-  const TABOF = v => KON.some(k => k[0] === v) || v === "kon" ? "kon" : ["users", "spec", "more"].includes(v) ? "more" : v;
-  const VIEWS = () => ({ dash, users, q: questions, st: stories, cards, ann: anns, role: roles, sets: nights, guides, cp: coupons, arts: articles, spec: specs, kon: konHub, more: moreView });
+  const TABOF = v => KON.some(k => k[0] === v) || v === "kon" ? "kon" : ["users", "spec", "bak", "more"].includes(v) ? "more" : v;
+  const VIEWS = () => ({ dash, users, q: questions, st: stories, cards, ann: anns, role: roles, sets: nights, guides, cp: coupons, arts: articles, spec: specs, kon: konHub, more: moreView, bak: backup });
   function shell() {
     const can = r => V.role === "admin" || r === "spec";
     const cnt = k => { const c = C.counts; if (!c) return 0; return k === "q" ? c.q : k === "st" ? c.pend + c.rep : 0; };
@@ -182,7 +182,7 @@
     app.innerHTML = `<div class="ap"><nav class="sb">
       <div class="lg"><i>♥</i><div><b>Ikkimiz</b><small>BOSHQARUV</small></div></div>
       ${NAV.filter(n => can(n[3])).map(ni).join("")}
-      ${V.role === "admin" ? `<div class="sg">KONTENT</div>${KON.map(ni).join("")}<div class="sg">BOSHQA</div>${ni(["spec", "🩺", "Mutaxassislar"])}` : ""}
+      ${V.role === "admin" ? `<div class="sg">KONTENT</div>${KON.map(ni).join("")}<div class="sg">BOSHQA</div>${ni(["spec", "🩺", "Mutaxassislar"])}${ni(["bak", "💾", "Zaxira"])}` : ""}
       <div class="sp"></div>
       <div class="me"><i>${esc((V.user.email || "?")[0].toUpperCase())}</i><div><b>${esc(V.user.email)}</b><small>${V.role === "admin" ? "Bosh admin" : "Mutaxassis"}</small></div><button id="out" title="Chiqish">Chiqish</button></div>
     </nav><main class="mn" id="mn"></main>
@@ -201,7 +201,7 @@
   function moreView() {
     const it = (k, e, t, d) => `<button class="li" data-go="${k}"><span style="font-size:22px">${e}</span><div class="t"><b>${t}</b><small>${d}</small></div><span class="tg m">›</span></button>`;
     $("mn").innerHTML = `<div class="th"><h1>Boshqa</h1></div>
-      <div class="cd" style="padding:8px">${V.role === "admin" ? it("users", "👥", "Foydalanuvchilar", "Akkauntlar, bloklash, o'chirish") + it("spec", "🩺", "Mutaxassislar", "Psixolog va shifokorlarni qo'shish") : ""}</div>
+      <div class="cd" style="padding:8px">${V.role === "admin" ? it("users", "👥", "Foydalanuvchilar", "Akkauntlar, bloklash, o'chirish") + it("spec", "🩺", "Mutaxassislar", "Psixolog va shifokorlarni qo'shish") + it("bak", "💾", "Zaxira", bakNote()) : ""}</div>
       <div class="cd"><h3>Hisob</h3><p style="word-break:break-all"><b>${esc(V.user.email)}</b><br><small class="note">${V.role === "admin" ? "Bosh admin" : "Mutaxassis"}</small></p>
         <div class="acts" style="display:grid;gap:8px;margin-top:10px">
         ${remembered() ? `<button class="bt g" id="mpin">🔢 PIN-ni almashtirish</button><button class="bt g" id="mlock">🔒 Hozir qulflash</button>` : `<p class="note">Bu qurilmada «eslab qolish» o'chiq: har safar e-mail va parol so'raladi.</p>`}
@@ -1108,5 +1108,71 @@
       } catch (x) { $("sperr").textContent = errT(x); }
     };
     $("mn").querySelectorAll("[data-rm]").forEach(b => b.onclick = async e => { if (!armed("rm" + b.dataset.rm, e.target)) return; try { await db.doc("admins/" + b.dataset.rm).delete(); toast("Olib tashlandi"); specs(); } catch (x) { toast(errT(x)); } });
+  }
+
+  // ---------- Zaxira ----------
+  // Panelda yozilgan kontent (kartalar, e'lonlar, rolli o'yinlar, kechalar, maqolalar, qo'llanmalar, kuponlar) bitta JSON faylga.
+  // Foydalanuvchilar, hikoyalar va savollar kirmaydi.
+  const BAKC = [["cards", "Kartalar"], ["ann", "E'lonlar"], ["scenes", "Rolli o'yinlar"], ["content", "Kechalar, maqolalar, qo'llanmalar, kuponlar"]];
+  const BAKK = "ikkimiz:abak";
+  const benc = v => v && typeof v.toMillis === "function" ? { __ts: v.toMillis() } : Array.isArray(v) ? v.map(benc)
+    : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, benc(x)])) : v;
+  const bdec = v => v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length === 1 && typeof v.__ts === "number" ? fb.firestore.Timestamp.fromMillis(v.__ts)
+    : Array.isArray(v) ? v.map(bdec) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, bdec(x)])) : v;
+  function bakNote() { const t = +localStorage.getItem(BAKK) || 0; return t ? "Oxirgi zaxira: " + ago(t) : "Hali zaxira olinmagan"; }
+  async function bakWrite(ops) { for (let i = 0; i < ops.length; i += 400) { const b = db.batch(); ops.slice(i, i + 400).forEach(f => f(b)); await b.commit(); } }
+  function backup() {
+    const last = +localStorage.getItem(BAKK) || 0, old = !last || Date.now() - last > 14 * 864e5;
+    M(`<div class="th"><h1>Zaxira</h1></div>
+      <div class="cd"><h3>💾 Zaxira yuklab olish</h3>
+        <p class="note">Panelda yozgan hamma kontentingiz bitta faylga tushadi: kartalar, e'lonlar, rolli o'yinlar, mavzuli kechalar, maqolalar, massaj va qo'llanmalar, kuponlar. Foydalanuvchilar, hikoyalar va savollar faylga <b>kirmaydi</b>.</p>
+        <p style="margin:10px 0">${old ? "⚠️ " : "✅ "}${esc(bakNote())}${last && old ? " — yangisini oling" : ""}</p>
+        <button class="bt" id="bdl">⬇️ Zaxirani yuklab olish</button>
+        <p class="note" style="margin-top:10px">iPhone'da: fayl ochilgach «Ulashish» → «Fayllarga saqlash» (Files). Har katta o'zgarishdan keyin va kamida 2 haftada bir marta oling.</p></div>
+      <div class="cd"><h3>♻️ Zaxiradan tiklash</h3>
+        <p class="note">Hozirgi kontent fayldagi holatga qaytariladi: fayldan keyin qo'shilganlari o'chadi. Ilovada bir daqiqada yangilanadi.</p>
+        <input type="file" id="bf" accept=".json,application/json" class="in" style="margin:10px 0">
+        <div id="binfo"></div>
+        <button class="bt d" id="bres" disabled>Tiklash</button><p class="err" id="berr" role="alert"></p></div>`);
+    $("bdl").onclick = async e => {
+      const b = e.target; b.disabled = true;
+      try {
+        const out = { app: "ikkimiz", kind: "backup", v: 1, at: Date.now(), c: {} };
+        for (const [c] of BAKC) { const q = await db.collection(c).get(); out.c[c] = q.docs.map(d => ({ id: d.id, d: benc(d.data()) })); }
+        const n = BAKC.reduce((s, [c]) => s + out.c[c].length, 0);
+        const u = URL.createObjectURL(new Blob([JSON.stringify(out)], { type: "application/json" })), a = document.createElement("a");
+        a.href = u; a.download = `ikkimiz-zaxira-${day()}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 6e4);
+        localStorage.setItem(BAKK, String(Date.now())); toast(`Zaxira tayyor: ${n} ta yozuv ✓`); backup();
+      } catch (x) { toast(errT(x)); b.disabled = false; }
+    };
+    let F = null;
+    $("bf").onchange = async () => {
+      F = null; $("bres").disabled = true; $("berr").textContent = ""; $("binfo").innerHTML = "";
+      const f = $("bf").files[0]; if (!f) return;
+      try {
+        const o = JSON.parse(await f.text());
+        if (!o || o.app !== "ikkimiz" || o.kind !== "backup" || !o.c || !BAKC.every(([c]) => Array.isArray(o.c[c] || []))) throw 0;
+        BAKC.forEach(([c]) => (o.c[c] || []).forEach(x => { if (!x || typeof x.id !== "string" || !/^[\w-]{1,80}$/.test(x.id) || !x.d || typeof x.d !== "object") throw 0; }));
+        F = o;
+        $("binfo").innerHTML = `<p><b>Zaxira sanasi:</b> ${esc(dt(o.at))}</p><ul class="note" style="margin:6px 0 12px">${BAKC.map(([c, t]) => `<li>${t}: ${(o.c[c] || []).length} ta</li>`).join("")}</ul>`;
+        $("bres").disabled = false;
+      } catch (x) { $("berr").textContent = "Bu fayl Ikkimiz zaxirasi emas yoki buzilgan."; }
+    };
+    $("bres").onclick = async e => {
+      const b = e.target; if (!F || !armed("bres", b, "Aniqmi? Hozirgi kontent almashtiriladi — yana bosing")) return;
+      b.disabled = true; b.textContent = "Tiklanmoqda…";
+      try {
+        const ops = [];
+        for (const [c] of BAKC) {
+          const keep = new Set((F.c[c] || []).map(x => x.id)), cur = await db.collection(c).get();
+          cur.docs.forEach(d => { if (!keep.has(d.id)) ops.push(B => B.delete(d.ref)); });
+          (F.c[c] || []).forEach(x => ops.push(B => B.set(db.collection(c).doc(x.id), bdec(x.d))));
+        }
+        await bakWrite(ops); await rebuild();
+        Object.keys(localStorage).filter(k => k.startsWith("ikkimiz:scd:")).forEach(k => localStorage.removeItem(k));
+        toast("Zaxiradan tiklandi ✓ — ilovada bir daqiqada yangilanadi");
+        setTimeout(() => location.reload(), 1600); // ochiq muharrirlar eski matnni ko'rsatmasin
+      } catch (x) { $("berr").textContent = errT(x); b.disabled = false; b.textContent = "Tiklash"; }
+    };
   }
 })();

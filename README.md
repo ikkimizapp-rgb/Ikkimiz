@@ -67,5 +67,6 @@ Hisobni butunlay o'chirishda kirish akkauntining o'zi Authentication bo'limida q
 - **Mutaxassislar:** psixolog yoki shifokorni e-mail orqali qo'shish/olib tashlash. Qoidalar faqat `spec` rolini berishga ruxsat beradi; bosh admin faqat Console'da qo'shiladi.
 - **Kirish:** «Bu telefonda eslab qolish» belgilansa, keyin faqat 4 xonali PIN so'raladi (PIN shu qurilmada, xesh ko'rinishida). 5 marta xato yoki 30 kun kirilmasa — qaytadan parol. Fonda 5 daqiqadan keyin PIN qayta so'raladi.
 - **Ruscha ixtiyoriy:** ruscha maydon bo'sh qolsa, saqlashda o'zbekcha matn qo'yiladi. «🌐 Ruschaga tarjima» tugmasi matnni Google Tarjimonda ochadi.
+- **Zaxira** («Boshqa» → «Zaxira»): kontent to'plamlari (cards, ann, scenes, content) bitta JSON faylga yuklab olinadi va undan tiklanadi. Foydalanuvchi ma'lumotlari faylga kirmaydi. Kamida 2 haftada bir marta olish tavsiya etiladi.
 - Telefonda panel pastki tugmalar bilan ishlaydi, uni «Bosh ekranga qo'shish» mumkin.
 - `firestore.rules` yangilanganda uni Firebase Console → Firestore → Rules ga qayta qo'yib, Publish bosish kerak.
